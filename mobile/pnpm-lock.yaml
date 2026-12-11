@@ -47,8 +47,8 @@ importers:
         specifier: ~8.0.11
         version: 8.0.12(expo@57.0.34)(react-native@0.88.2(@babel/core@7.29.19)(@react-native-community/cli@13.6.9)(@react-native/metro-config@0.84.1(@babel/core@7.29.19))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
       expo-localization:
-        specifier: ~57.0.0
-        version: 57.0.2(expo@57.0.34)(react@19.3.1)
+        specifier: ~58.0.5
+        version: 58.0.5(expo@57.0.34)(react@19.3.1)
       expo-router:
         specifier: ~6.0.23
         version: 6.0.24(12148640dc90d939719cc88ee538447c)
@@ -3294,8 +3294,8 @@ packages:
       react: '*'
       react-native: '*'
 
-  expo-localization@57.0.2:
-    resolution: {integrity: sha512-sIKYH3Ivddoge568WY6j+Kp2MAAZzWWqEnY2bokLkJFwX366tGL1mEnoY2WUi/qHatFFPop2yqDdurzbhnnimQ==}
+  expo-localization@58.0.5:
+    resolution: {integrity: sha512-2wyZl/5wn95l38AAtdaUAq2VMJWbGbgQQDEuIEkkemmsA/BZ8gS21Nq+7I2X9hDfL5Z+4hlyLVdPtDIH0vvt1A==}
     peerDependencies:
       expo: '*'
       react: '*'
@@ -10410,7 +10410,7 @@ snapshots:
       - expo
       - supports-color
 
-  expo-localization@57.0.2(expo@57.0.34)(react@19.3.1):
+  expo-localization@58.0.5(expo@57.0.34)(react@19.3.1):
     dependencies:
       expo: 57.0.34(@babel/core@7.29.19)(@expo/dom-webview@55.0.3)(@expo/metro-runtime@6.1.2)(expo-router@6.0.24)(react-dom@19.3.1(react@19.3.1))(react-native-web@0.21.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-native-worklets@0.14.1(@babel/core@7.29.19)(@react-native/metro-config@0.84.1(@babel/core@7.29.19))(react-native@0.88.2(@babel/core@7.29.19)(@react-native-community/cli@13.6.9)(@react-native/metro-config@0.84.1(@babel/core@7.29.19))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1))(react-native@0.88.2(@babel/core@7.29.19)(@react-native-community/cli@13.6.9)(@react-native/metro-config@0.84.1(@babel/core@7.29.19))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(typescript@5.9.3)
       react: 19.3.1
