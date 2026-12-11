@@ -50,8 +50,8 @@ importers:
         specifier: ^5.108.7
         version: 5.108.7(@types/react@19.3.3)(react@19.3.1)
       apexcharts:
-        specifier: ^7.4.0
-        version: 7.4.0
+        specifier: ^8.10.0
+        version: 8.10.0
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1
@@ -84,7 +84,7 @@ importers:
         version: 19.3.1
       react-apexcharts:
         specifier: ^2.2.1
-        version: 2.2.1(apexcharts@7.4.0)(react@19.3.1)
+        version: 2.2.1(apexcharts@8.10.0)(react@19.3.1)
       react-dom:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
@@ -1566,11 +1566,11 @@ packages:
     resolution: {integrity: sha512-zbB9rCJAT1rbjiVDb2hqKFHNYLxgtk8NURxZ3IZwD3F6NtxbXZQCnnSi1Lkx+IDohdPlFp222wVALIheZJQSEg==}
     engines: {node: '>=8'}
 
-  apex-commons@0.8.1:
-    resolution: {integrity: sha512-F7fqJVh0smeTu1d86uuRSNNZvaM/l11GNQMbu6oAiSvuXp+K8KCufg0oZTy2VQBEEipRLAdFqkHnphlVpTG0Gw==}
+  apex-commons@0.11.1:
+    resolution: {integrity: sha512-NZSuYHD8Yhag7c9a7eeRoYjd01XaIRQ5bE2KBgZU3J59FSs9CzZa7kzYIIs5ibLfEGES3ShbD8aDYhqrMisKSQ==}
 
-  apexcharts@7.4.0:
-    resolution: {integrity: sha512-p7c9d44vWfR6vLyg4gZr1nNwD8dL8+BYXP1kysbDS0jZgca8YF+IVUQMtOnkGc8L4SMRHgadnPj54xbDP75tsQ==}
+  apexcharts@8.10.0:
+    resolution: {integrity: sha512-aX0/ukrXT0Cg9rHdFAmDgOFnEAq4zb263oZtlWHENP1xx+15iYS2hRKlQC4JCU54AO8Iwkw70LCk2FEr8hYL8A==}
     engines: {node: ^20.19.0 || ^22.12.0 || >=24.0.0}
 
   argparse@2.0.1:
@@ -4043,11 +4043,11 @@ snapshots:
     dependencies:
       color-convert: 2.0.1
 
-  apex-commons@0.8.1: {}
+  apex-commons@0.11.1: {}
 
-  apexcharts@7.4.0:
+  apexcharts@8.10.0:
     dependencies:
-      apex-commons: 0.8.1
+      apex-commons: 0.11.1
 
   argparse@2.0.1: {}
 
@@ -4687,9 +4687,9 @@ snapshots:
     dependencies:
       hookified: 2.2.0
 
-  react-apexcharts@2.2.1(apexcharts@7.4.0)(react@19.3.1):
+  react-apexcharts@2.2.1(apexcharts@8.10.0)(react@19.3.1):
     dependencies:
-      apexcharts: 7.4.0
+      apexcharts: 8.10.0
       prop-types: 15.8.1
       react: 19.3.1
 
