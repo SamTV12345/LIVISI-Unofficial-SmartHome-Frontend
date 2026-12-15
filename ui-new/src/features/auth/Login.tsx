@@ -1,7 +1,6 @@
 import {useTranslation} from "react-i18next";
 import {useNavigate} from "react-router-dom";
-import {useContentModel} from "@/app/store";
-import {LoadingScreen} from "@/components/ui/LoadingScreen";
+import {useServerConfig} from "@/lib/api/serverConfig";
 import {
     FormControl,
     FormDescription,
@@ -20,7 +19,7 @@ import {useToast} from "@/lib/useToast";
 import {SubmitHandler, useForm} from "react-hook-form";
 import {Checkbox} from "@/components/ui/CheckBox";
 import {FC, useEffect} from "react";
-import {openapiFetchClient} from "@/lib/api/openapiClient";
+import {apiQueryClient} from "@/lib/api/openapiClient";
 import {setAuthorizationHeader} from "@/lib/api/authHeaderStore";
 
 const formSchema = z.object({
@@ -41,7 +40,8 @@ type LoginComponentProps = {
 export const LoginComponent:FC<LoginComponentProps> = () => {
     const {t} = useTranslation()
     const navigate = useNavigate()
-    const configModel = useContentModel(state=>state.loginConfig)
+    const configModel = useServerConfig()
+    const login = apiQueryClient.useMutation("post", "/login")
     const {toast} = useToast()
 
     const form = useForm<z.infer<typeof formSchema>>({
@@ -55,11 +55,8 @@ export const LoginComponent:FC<LoginComponentProps> = () => {
 
     const onSubmit: SubmitHandler<z.infer<typeof formSchema>> = (data, p) => {
         p?.preventDefault()
-        openapiFetchClient.POST("/login", {body: data, parseAs: "text", signal: AbortSignal.timeout(15_000)})
-            .then(({error, response}) => {
-                if (error !== undefined || !response.ok) {
-                    throw new Error(`Login failed with status ${response.status}`);
-                }
+        login.mutate({body: data, parseAs: "text", signal: AbortSignal.timeout(15_000)}, {
+            onSuccess: () => {
                 const basicAuthString = btoa(data.username + ":" + data.password)
                 if (data.rememberMe){
                     localStorage.setItem("auth", basicAuthString)
@@ -69,25 +66,21 @@ export const LoginComponent:FC<LoginComponentProps> = () => {
                 }
                 setAuthorizationHeader('Basic ' + basicAuthString);
                 setTimeout(()=>navigate('/'), 1000)
-
-            })
-            .catch(() => {
+            },
+            onError: () => {
                 toast({
                     title: t("ui_new.login.toast_failed_title"),
                     description: t("ui_new.login.toast_failed_description"),
                 })
-            })
+            }
+        })
     }
 
     useEffect(() => {
-        if (configModel?.authMode === "none") {
+        if (configModel.authMode === "none") {
             navigate("/")
         }
-    }, [configModel?.authMode, navigate])
-
-    if (!configModel){
-        return <LoadingScreen/>
-    }
+    }, [configModel.authMode, navigate])
 
     return <section className="min-h-full">
         <div className="login-screen-shell mx-auto flex flex-col items-center justify-center px-6 py-8 lg:py-0">

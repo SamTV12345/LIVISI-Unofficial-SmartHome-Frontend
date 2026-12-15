@@ -1,6 +1,6 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { openapiFetchClient } from '@/lib/api/openapiClient'
+import { apiQueryClient } from '@/lib/api/openapiClient'
 import type { components } from '@/lib/api/schema'
 import { toast } from '@/lib/useToast'
 
@@ -24,15 +24,7 @@ export const useRetryDelivery = () => {
     const { t } = useTranslation()
     const queryClient = useQueryClient()
 
-    return useMutation({
-        mutationFn: async ({ eventSeq, handler }: Pick<Delivery, 'eventSeq' | 'handler'>) => {
-            const { response } = await openapiFetchClient.POST('/events/deliveries/{event_seq}/{handler}/retry', {
-                params: { path: { event_seq: eventSeq, handler } },
-            })
-            if (!response.ok) {
-                throw new Error(`Retry failed with status ${response.status}`)
-            }
-        },
+    return apiQueryClient.useMutation('post', '/events/deliveries/{event_seq}/{handler}/retry', {
         onSuccess: async () => {
             toast({ title: t('ui_new.events.retry_queued') })
             await queryClient.invalidateQueries({ predicate: (query) => isEventsQuery(query.queryKey) })

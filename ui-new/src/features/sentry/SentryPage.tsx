@@ -1,4 +1,4 @@
-import {Suspense, useEffect, useMemo, useState} from "react";
+import {Suspense, useMemo, useState} from "react";
 import {BellRing, Bot, DoorOpen, Globe, ShieldAlert, ShieldCheck} from "lucide-react";
 import {PageComponent} from "@/components/ui/PageComponent";
 import {PageBox} from "@/components/ui/PageBox";
@@ -8,22 +8,12 @@ import {AlertDialog} from "@/components/ui/AlertDialog";
 import {Input} from "@/components/ui/Input";
 import {Label} from "@/components/ui/Label";
 import {PageSkeleton} from "@/app/layout/PageSkeleton";
-import {apiQueryClient, openapiFetchClient} from "@/lib/api/openapiClient";
+import {apiQueryClient} from "@/lib/api/openapiClient";
+import {patchAllThings, useAllThings} from "@/app/allThings";
 import {queryClient} from "@/app/queryClient";
 import {Device} from "@/models/Device";
-import {SentrySettings, TelegramProviderConfig, useContentModel, WebhookProviderConfig} from "@/app/store";
+import type {SentrySettings, TelegramProviderConfig, WebhookProviderConfig} from "@/models/AllThings";
 import {useTranslation} from "react-i18next";
-
-const defaultSentrySettings: SentrySettings = {
-    enabled: false,
-    monitored_device_ids: [],
-    provider: {
-        kind: "telegram",
-        bot_token: "",
-        chat_id: "",
-        message_thread_id: null
-    }
-};
 
 const asTelegramProvider = (settings: SentrySettings): TelegramProviderConfig => {
     if (settings.provider.kind === "telegram") {
@@ -60,24 +50,29 @@ const sortSensors = (left: Device, right: Device) => {
 
 const SentryPageContent = () => {
     const {t} = useTranslation();
-    const setAllThings = useContentModel((state) => state.setAllThings);
-    const allThings = useContentModel((state) => state.allThings);
-    const {data: sentrySettingsResponse} = apiQueryClient.useSuspenseQuery("get", "/sentry/settings");
-    const [sentrySettings, setSentrySettings] = useState<SentrySettings>(defaultSentrySettings);
+    const {data: storedResponse} = apiQueryClient.useSuspenseQuery("get", "/sentry/settings");
+    const stored = storedResponse as SentrySettings;
+    const allThings = useAllThings();
+    // What the user changed over the stored settings; empty until the first edit and again after saving.
+    const [draft, setSentrySettings] = useState<SentrySettings | undefined>(undefined);
+    const sentrySettings = draft ?? stored;
     const [dialogOpen, setDialogOpen] = useState(false);
     const [dialogMessage, setDialogMessage] = useState("");
     const [dialogStatus, setDialogStatus] = useState<"error" | "success">("success");
 
     const availableSensors = useMemo(
-        () => Object.values(allThings?.devices ?? {}).filter(isWindowSensor).sort(sortSensors),
-        [allThings?.devices]
+        () => Object.values(allThings.devices ?? {}).filter(isWindowSensor).sort(sortSensors),
+        [allThings.devices]
     );
 
-    useEffect(() => {
-        if (sentrySettingsResponse) {
-            setSentrySettings(sentrySettingsResponse as SentrySettings);
+    const saveMutation = apiQueryClient.useMutation("put", "/sentry/settings", {
+        onSuccess: (saved) => {
+            queryClient.setQueryData(apiQueryClient.queryOptions("get", "/sentry/settings").queryKey, saved);
+            patchAllThings((current) => ({...current, sentry_settings: saved as SentrySettings}));
+            setSentrySettings(undefined);
         }
-    }, [sentrySettingsResponse]);
+    });
+    const testMutation = apiQueryClient.useMutation("post", "/sentry/test");
 
     const updateProvider = (provider: TelegramProviderConfig | WebhookProviderConfig) => {
         setSentrySettings({
@@ -100,64 +95,33 @@ const SentryPageContent = () => {
         });
     };
 
-    const saveSettings = async () => {
-        const response = await openapiFetchClient.PUT("/sentry/settings", {
-            body: sentrySettings
-        });
-
-        if (!response.response.ok || !response.data) {
-            setDialogStatus("error");
-            setDialogMessage(t("ui_new.sentry.save_failed"));
-            setDialogOpen(true);
-            return;
-        }
-
-        queryClient.setQueryData(
-            apiQueryClient.queryOptions("get", "/sentry/settings").queryKey,
-            response.data
-        );
-
-        const currentState = useContentModel.getState().allThings;
-        if (currentState) {
-            setAllThings({
-                ...currentState,
-                sentry_settings: response.data as SentrySettings
-            });
-        }
-
-        setDialogStatus("success");
-        setDialogMessage(t("ui_new.sentry.save_success"));
+    const showDialog = (status: "error" | "success", message: string) => {
+        setDialogStatus(status);
+        setDialogMessage(message);
         setDialogOpen(true);
     };
 
-    const testNotification = async () => {
-        const saveResponse = await openapiFetchClient.PUT("/sentry/settings", {
-            body: sentrySettings
+    const saveSettings = () => {
+        saveMutation.mutate({body: sentrySettings}, {
+            onSuccess: () => showDialog("success", t("ui_new.sentry.save_success")),
+            onError: () => showDialog("error", t("ui_new.sentry.save_failed"))
         });
+    };
 
-        if (!saveResponse.response.ok) {
-            setDialogStatus("error");
-            setDialogMessage(t("ui_new.sentry.test_requires_valid_provider"));
-            setDialogOpen(true);
+    const testNotification = async () => {
+        try {
+            await saveMutation.mutateAsync({body: sentrySettings});
+        } catch {
+            showDialog("error", t("ui_new.sentry.test_requires_valid_provider"));
             return;
         }
-
-        const response = await openapiFetchClient.POST("/sentry/test");
-        if (!response.response.ok) {
-            setDialogStatus("error");
-            setDialogMessage(t("ui_new.sentry.test_failed"));
-            setDialogOpen(true);
+        try {
+            await testMutation.mutateAsync({});
+        } catch {
+            showDialog("error", t("ui_new.sentry.test_failed"));
             return;
         }
-
-        queryClient.setQueryData(
-            apiQueryClient.queryOptions("get", "/sentry/settings").queryKey,
-            saveResponse.data ?? sentrySettings
-        );
-
-        setDialogStatus("success");
-        setDialogMessage(t("ui_new.sentry.test_success"));
-        setDialogOpen(true);
+        showDialog("success", t("ui_new.sentry.test_success"));
     };
 
     const telegramProvider = asTelegramProvider(sentrySettings);

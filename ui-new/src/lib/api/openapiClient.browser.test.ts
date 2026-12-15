@@ -1,7 +1,7 @@
 import {beforeEach, describe, expect, it} from "vitest";
 import {http, HttpResponse} from "msw";
 import {worker} from "@/test/msw/browser";
-import {ApiError, openapiFetchClient, postAction} from "@/lib/api/openapiClient";
+import {actionRequest, ApiError, openapiFetchClient} from "@/lib/api/openapiClient";
 import {clearAuthorizationHeader, setAuthorizationHeader} from "@/lib/api/authHeaderStore";
 
 describe("API client", () => {
@@ -55,7 +55,9 @@ describe("API client", () => {
         expect(seen).toBe("Bearer mine");
     });
 
-    describe("postAction", () => {
+    describe("a failed request", () => {
+        const post = (body: unknown = {}) => openapiFetchClient.POST("/action", actionRequest(body));
+
         it("posts the action as JSON and returns the answer", async () => {
             let received: unknown;
             worker.use(http.post("/action", async ({request}) => {
@@ -63,13 +65,13 @@ describe("API client", () => {
                 return HttpResponse.json({resultCode: "Success"});
             }));
             const body = {type: "SetState", namespace: "core.RWE", target: "/capability/x", id: ""};
-            expect(await postAction(body)).toEqual({resultCode: "Success"});
+            expect((await post(body)).data).toEqual({resultCode: "Success"});
             expect(received).toEqual(body);
         });
 
         it("throws an ApiError with the status and the body when the gateway refuses", async () => {
             worker.use(http.post("/action", () => HttpResponse.json({errorcode: 3001}, {status: 400})));
-            const failure = await postAction({}).catch((error: unknown) => error);
+            const failure = await post().catch((error: unknown) => error);
             expect(failure).toBeInstanceOf(ApiError);
             expect((failure as ApiError).status).toBe(400);
             expect((failure as ApiError).responseText).toBe(JSON.stringify({errorcode: 3001}));
@@ -78,14 +80,21 @@ describe("API client", () => {
 
         it("keeps a plain text error as it is", async () => {
             worker.use(http.post("/action", () => new HttpResponse("bad gateway", {status: 502})));
-            const failure = await postAction({}).catch((error: unknown) => error);
+            const failure = await post().catch((error: unknown) => error);
             expect((failure as ApiError).status).toBe(502);
             expect((failure as ApiError).responseText).toBe("bad gateway");
         });
 
+        it("is an error even when the body is empty", async () => {
+            worker.use(http.post("/action", () => new HttpResponse(null, {status: 404})));
+            const failure = await post().catch((error: unknown) => error);
+            expect(failure).toBeInstanceOf(ApiError);
+            expect((failure as ApiError).status).toBe(404);
+        });
+
         it("fails when the network does", async () => {
             worker.use(http.post("/action", () => HttpResponse.error()));
-            await expect(postAction({})).rejects.toThrow();
+            await expect(post()).rejects.toThrow();
         });
     });
 });

@@ -5,10 +5,11 @@ import { createRoot, Root } from "react-dom/client";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { HomeScreen } from "@/features/home/HomeScreen";
 import { i18next } from "@/language/i18n";
-import { useContentModel } from "@/app/store";
+import { allThingsQueryKey } from "@/app/allThings";
+import { queryClient } from "@/app/queryClient";
 import { worker } from "@/test/msw/browser";
 import { TestProviders } from "@/test/renderWithProviders";
-import type { AllThingsResponse } from "@/app/store";
+import type { AllThingsResponse } from "@/models/AllThings";
 import type { Device } from "@/models/Device";
 
 let root: Root | null = null;
@@ -84,7 +85,7 @@ const createAllThings = (devices: Device[]): AllThingsResponse => ({
 });
 
 const renderHomeScreen = async (devices: Device[]) => {
-  useContentModel.setState({ allThings: createAllThings(devices) });
+  queryClient.setQueryData(allThingsQueryKey(), createAllThings(devices));
 
   const container = document.createElement("div");
   document.body.appendChild(container);
@@ -111,7 +112,7 @@ describe("HomeScreen", () => {
   afterEach(() => {
     root?.unmount();
     root = null;
-    useContentModel.setState({ allThings: undefined });
+    queryClient.clear();
     document.body.innerHTML = "";
   });
 

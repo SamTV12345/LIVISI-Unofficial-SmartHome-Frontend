@@ -1,14 +1,13 @@
-import {Suspense, useCallback, useMemo, useState} from "react";
+import {Suspense, useMemo, useState} from "react";
+import {useIsFetching} from "@tanstack/react-query";
 import {PageComponent} from "@/components/ui/PageComponent";
-import {Interaction} from "@/models/Interaction";
 import {PrimaryButton} from "@/components/ui/PrimaryButton";
-import {useContentModel} from "@/app/store";
+import {allThingsQueryKey, invalidateAllThings, useAllThings} from "@/app/allThings";
 import {useNavigate} from "react-router-dom";
 import {ModernHero, ModernSection} from "@/components/ui/ModernSurface";
 import {Bolt, Layers, PlayCircle, Search, Sparkles, Workflow} from "lucide-react";
 import {formatTime} from "@/lib/timeUtils";
-import {apiQueryClient, openapiFetchClient} from "@/lib/api/openapiClient";
-import {queryClient} from "@/app/queryClient";
+import {apiQueryClient} from "@/lib/api/openapiClient";
 import {PageSkeleton} from "@/app/layout/PageSkeleton";
 import {
     buildAutomationPresentationLookup,
@@ -22,17 +21,16 @@ const ALL_CATEGORIES = "__all_categories__";
 
 const ScenarioScreenContent = () => {
     const {t} = useTranslation();
-    const allThings = useContentModel((state) => state.allThings);
-    const setAllThings = useContentModel((state) => state.setAllThings);
-    const [activeInteractionId, setActiveInteractionId] = useState<string | undefined>(undefined);
-    const [actionError, setActionError] = useState<string | undefined>(undefined);
-    const [refreshPending, setRefreshPending] = useState(false);
+    const allThings = useAllThings();
     const [searchTerm, setSearchTerm] = useState("");
     const [selectedCategory, setSelectedCategory] = useState(ALL_CATEGORIES);
     const navigate = useNavigate();
 
-    const {data: interactionsResponse} = apiQueryClient.useSuspenseQuery("get", "/interaction");
-    const interactions = (interactionsResponse as Interaction[] | undefined) ?? [];
+    const trigger = apiQueryClient.useMutation("post", "/interaction/{id}/trigger");
+    const interactions = allThings.interactions ?? [];
+    const activeInteractionId = trigger.isPending ? trigger.variables.params.path.id : undefined;
+    const actionError = trigger.isError ? t("ui_new.automation.trigger_failed") : undefined;
+    const refreshPending = useIsFetching({queryKey: allThingsQueryKey()}) > 0;
 
     const sortedInteractions = useMemo(() => {
         return [...interactions].sort((a, b) => (a.name ?? a.id).localeCompare((b.name ?? b.id)));
@@ -78,49 +76,6 @@ const ScenarioScreenContent = () => {
         }, {rules: 0, triggers: 0, actions: 0});
     }, [filteredInteractions, presentationLookup]);
 
-    const triggerInteraction = useCallback(async (interactionId: string) => {
-        setActionError(undefined);
-        setActiveInteractionId(interactionId);
-        try {
-            const response = await openapiFetchClient.POST("/interaction/{id}/trigger", {
-                params: {
-                    path: {id: interactionId}
-                }
-            });
-            if (!response.response.ok) {
-                throw new Error("Interaction trigger failed");
-            }
-        } catch (triggerError) {
-            console.error("Could not trigger interaction", triggerError);
-            setActionError(t("ui_new.automation.trigger_failed"));
-        } finally {
-            setActiveInteractionId(undefined);
-        }
-    }, [t]);
-
-    const refreshFromBackend = useCallback(async () => {
-        setRefreshPending(true);
-        try {
-            await queryClient.invalidateQueries({
-                queryKey: apiQueryClient.queryOptions("get", "/interaction").queryKey
-            });
-            const refreshedData = queryClient.getQueryData(apiQueryClient.queryOptions("get", "/interaction").queryKey) as Interaction[] | undefined;
-            const latestAllThings = useContentModel.getState().allThings;
-            if (latestAllThings && refreshedData) {
-                setAllThings({
-                    ...latestAllThings,
-                    interactions: refreshedData
-                });
-            }
-            setActionError(undefined);
-        } catch (refreshError) {
-            console.error("Could not refresh interactions", refreshError);
-            setActionError(t("ui_new.automation.refresh_failed"));
-        } finally {
-            setRefreshPending(false);
-        }
-    }, [setAllThings, t]);
-
     return <PageComponent title={t("ui_new.automation.page_title")}>
         <div className="space-y-5 p-4 md:p-6">
             <ModernHero
@@ -137,7 +92,7 @@ const ScenarioScreenContent = () => {
                             filled
                             disabled={refreshPending}
                             onClick={() => {
-                                void refreshFromBackend();
+                                void invalidateAllThings();
                             }}
                             className="bg-white/15 border-white/40 text-white hover:bg-white/25"
                         >
@@ -249,7 +204,7 @@ const ScenarioScreenContent = () => {
                                             status="success"
                                             disabled={activeInteractionId === interaction.id}
                                             onClick={() => {
-                                                void triggerInteraction(interaction.id);
+                                                trigger.mutate({params: {path: {id: interaction.id}}});
                                             }}
                                         >
                                             <span className="inline-flex items-center gap-2"><PlayCircle size={14}/>{activeInteractionId === interaction.id ? t("ui_new.automation.executing") : t("ui_new.automation.execute_now")}</span>

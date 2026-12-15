@@ -1,6 +1,6 @@
 import {describe, expect, it} from "vitest";
 import type {Interaction, InteractionRule} from "@/models/Interaction";
-import type {AllThingsResponse} from "@/app/store";
+import type {AllThingsResponse} from "@/models/AllThings";
 import {
     buildCapabilityCatalog,
     buildInteractionRulesFromDrafts,

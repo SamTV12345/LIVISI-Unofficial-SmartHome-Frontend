@@ -1,12 +1,11 @@
 import {Device} from "@/models/Device";
-import {FC, useEffect, useMemo, useState} from "react";
+import {FC, useMemo} from "react";
 import {Thermometer, Waves} from "lucide-react";
 import {Card, CardContent, CardDescription, CardHeader, CardTitle} from "@/components/ui/Card";
 import {SliderCDN} from "@/components/ui/Slider";
-import {CAPABILITY_PREFIX} from "@/lib/FieldConstants";
 import {formatTime} from "@/lib/timeUtils";
 import {useNavigate} from "react-router-dom";
-import {postAction} from "@/lib/api/openapiClient";
+import {useCapabilitySetting} from "@/features/devices/cards/useCapabilitySetting";
 import {useTranslation} from "react-i18next";
 
 type HeatingdeviceProps = {
@@ -52,47 +51,14 @@ export const Heatingdevice: FC<HeatingdeviceProps> = ({device}) => {
     const humidity = useMemo(() => readNumberFromState(device, "humidity"), [device]);
     const latestEvent = useMemo(() => readLatestChangedFromState(device), [device]);
 
-    const [setpointValue, setSetpointValue] = useState<number>(setpointFromStore ?? 20);
-    const [pending, setPending] = useState(false);
-    const [error, setError] = useState<string | undefined>(undefined);
-
-    useEffect(() => {
-        if (!pending && typeof setpointFromStore === "number") {
-            setSetpointValue(setpointFromStore);
-        }
-    }, [setpointFromStore, pending]);
-
-    useEffect(() => {
-        if (!setpointCapability || setpointFromStore === undefined || setpointValue === setpointFromStore) {
-            return;
-        }
-
-        const timeout = setTimeout(() => {
-            setPending(true);
-            setError(undefined);
-
-            postAction({
-                id: setpointCapability.id,
-                target: CAPABILITY_PREFIX + setpointCapability.id,
-                type: "SetState",
-                namespace: "core." + device.manufacturer,
-                params: {
-                    setpointTemperature: {
-                        type: "Constant",
-                        value: Number(setpointValue)
-                    }
-                }
-            }).catch(() => {
-                setError(t("ui_new.heating_device.setpoint_save_failed"));
-            }).finally(() => {
-                setPending(false);
-            });
-        }, 700);
-
-        return () => {
-            clearTimeout(timeout);
-        };
-    }, [device.manufacturer, setpointCapability, setpointFromStore, setpointValue, t]);
+    const {value: setpointValue, setValue: setSetpointValue, pending, failed} = useCapabilitySetting({
+        capabilityId: setpointCapability?.id,
+        namespace: "core." + device.manufacturer,
+        property: "setpointTemperature",
+        serverValue: setpointFromStore ?? 20,
+        transform: Number
+    });
+    const error = failed ? t("ui_new.heating_device.setpoint_save_failed") : undefined;
 
     return <Card
         key={device.id}

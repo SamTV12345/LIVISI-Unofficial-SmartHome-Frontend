@@ -1,41 +1,67 @@
-import {Suspense, useEffect, useState} from "react";
+import {Suspense, useState} from "react";
 import {PageComponent} from "@/components/ui/PageComponent";
 import {PageBox} from "@/components/ui/PageBox";
 import {Input} from "@/components/ui/TextInput";
 import {Link} from "@/components/ui/ExternalLink";
 import {Checkbox} from "@/components/ui/CheckBox";
-import {EmailConfig, useContentModel} from "@/app/store";
+import type {EmailConfig} from "@/models/AllThings";
+import {patchAllThings} from "@/app/allThings";
 import {PrimaryButton} from "@/components/ui/PrimaryButton";
 import {AlertDialog} from "@/components/ui/AlertDialog";
-import {apiQueryClient, openapiFetchClient} from "@/lib/api/openapiClient";
+import {apiQueryClient} from "@/lib/api/openapiClient";
 import {queryClient} from "@/app/queryClient";
 import {PageSkeleton} from "@/app/layout/PageSkeleton";
 import {useTranslation} from "react-i18next";
 
-const defaultEmailConfig: EmailConfig = {
-    server_address: "",
-    server_port_number: 0,
-    email_username: "",
-    email_password: "",
-    recipient_list: [],
-    notifications_device_unreachable: false,
-    notification_device_low_battery: false
-};
-
 const EmailPageContent = () => {
     const {t} = useTranslation();
-    const setAllThings = useContentModel((state) => state.setAllThings);
-    const {data: emailSettingsResponse} = apiQueryClient.useSuspenseQuery("get", "/email/settings");
+    const {data: storedResponse} = apiQueryClient.useSuspenseQuery("get", "/email/settings");
+    const stored = storedResponse as EmailConfig;
     const [emailAlertDialog, setEmailAlertDialog] = useState<boolean>(false);
     const [alertMessage, setAlertMessage] = useState<string>("");
-    const [emailConfig, setEmailConfig] = useState<EmailConfig>(defaultEmailConfig);
+    // What the user typed over the stored settings; empty until the first edit and again after saving.
+    const [draft, setEmailConfig] = useState<EmailConfig | undefined>(undefined);
+    const emailConfig = draft ?? stored;
     const [status, setStatus] = useState<"error" | "success">("success");
 
-    useEffect(() => {
-        if (emailSettingsResponse) {
-            setEmailConfig(emailSettingsResponse as EmailConfig);
+    const connectionTest = apiQueryClient.useQuery("get", "/email/test", undefined, {enabled: false, gcTime: 0});
+    const save = apiQueryClient.useMutation("put", "/email/settings", {
+        onSuccess: () => {
+            queryClient.setQueryData(apiQueryClient.queryOptions("get", "/email/settings").queryKey, emailConfig);
+            patchAllThings((current) => ({...current, email: emailConfig}));
+            setEmailConfig(undefined);
         }
-    }, [emailSettingsResponse]);
+    });
+
+    const testConnection = async () => {
+        const result = await connectionTest.refetch();
+        if (result.isError || !result.data) {
+            setStatus("error");
+            setAlertMessage(t("ui_new.email.test_unavailable"));
+        } else if (result.data.result === "AVAILABLE") {
+            setStatus("success");
+            setAlertMessage(t("ui_new.email.test_success"));
+        } else {
+            setStatus("error");
+            setAlertMessage(t("ui_new.email.test_failed"));
+        }
+        setEmailAlertDialog(true);
+    };
+
+    const saveSettings = () => {
+        save.mutate({body: emailConfig}, {
+            onSuccess: () => {
+                setStatus("success");
+                setAlertMessage(t("ui_new.email.save_success"));
+                setEmailAlertDialog(true);
+            },
+            onError: () => {
+                setStatus("error");
+                setAlertMessage(t("ui_new.email.save_failed"));
+                setEmailAlertDialog(true);
+            }
+        });
+    };
 
     return <PageComponent title={t("ui_new.email.page_title")} to="/settings">
         <AlertDialog open={emailAlertDialog} setOpen={setEmailAlertDialog} msg={alertMessage} status={status}/>
@@ -120,54 +146,10 @@ const EmailPageContent = () => {
             </PageBox>
 
             <div className="flex flex-col gap-5 pt-2">
-                <PrimaryButton filled onClick={async () => {
-                    try {
-                        const result = await openapiFetchClient.GET("/email/test");
-                        if (!result.response.ok || !result.data) {
-                            throw new Error("Email test failed");
-                        }
-
-                        if (result.data.result === "AVAILABLE") {
-                            setStatus("success");
-                            setAlertMessage(t("ui_new.email.test_success"));
-                        } else {
-                            setStatus("error");
-                            setAlertMessage(t("ui_new.email.test_failed"));
-                        }
-                    } catch {
-                        setStatus("error");
-                        setAlertMessage(t("ui_new.email.test_unavailable"));
-                    } finally {
-                        setEmailAlertDialog(true);
-                    }
-                }}>
+                <PrimaryButton filled onClick={() => void testConnection()}>
                     {t("ui_new.email.test_connection")}
                 </PrimaryButton>
-                <PrimaryButton filled onClick={async () => {
-                    const response = await openapiFetchClient.PUT("/email/settings", {
-                        body: emailConfig
-                    });
-
-                    if (!response.response.ok) {
-                        setStatus("error");
-                        setAlertMessage(t("ui_new.email.save_failed"));
-                        setEmailAlertDialog(true);
-                        return;
-                    }
-
-                    queryClient.setQueryData(apiQueryClient.queryOptions("get", "/email/settings").queryKey, emailConfig);
-                    const currentState = useContentModel.getState().allThings;
-                    if (currentState) {
-                        setAllThings({
-                            ...currentState,
-                            email: emailConfig
-                        });
-                    }
-
-                    setStatus("success");
-                    setAlertMessage(t("ui_new.email.save_success"));
-                    setEmailAlertDialog(true);
-                }}>{t("ui_new.common.save")}</PrimaryButton>
+                <PrimaryButton filled onClick={saveSettings}>{t("ui_new.common.save")}</PrimaryButton>
             </div>
         </div>
     </PageComponent>;

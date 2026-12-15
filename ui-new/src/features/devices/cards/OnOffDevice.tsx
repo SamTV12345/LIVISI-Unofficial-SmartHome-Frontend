@@ -1,11 +1,12 @@
 import {Device} from "@/models/Device";
-import {FC, MouseEvent, useCallback, useEffect, useMemo, useState} from "react";
+import {FC, MouseEvent, useMemo} from "react";
 import {Card, CardContent, CardDescription, CardHeader, CardTitle} from "@/components/ui/Card";
 import {CAPABILITY_PREFIX} from "@/lib/FieldConstants";
 import {Power} from "lucide-react";
 import {useNavigate} from "react-router-dom";
 import {cn} from "@/lib/utils";
-import {postAction} from "@/lib/api/openapiClient";
+import {actionRequest, useAction} from "@/lib/api/openapiClient";
+import {patchCapabilityState} from "@/app/allThings";
 import {useTranslation} from "react-i18next";
 
 type OnOffDeviceProps = {
@@ -38,48 +39,34 @@ export const OnOffDevice: FC<OnOffDeviceProps> = ({device, showRoom = false}) =>
     const powerInWatt = useMemo(() => readFirstNumberFromState(device, ["powerInWatt", "powerConsumptionWatt"]), [device]);
     const energyMonthKwh = useMemo(() => readFirstNumberFromState(device, ["energyConsumptionMonthKwh", "energyPerMonthInKWh"]), [device]);
 
-    const [turnedOn, setTurnedOn] = useState<boolean>(onStateFromStore);
-    const [pending, setPending] = useState(false);
-    const [error, setError] = useState<string | undefined>(undefined);
+    const action = useAction();
+    // While a switch is on its way the requested state is shown; afterwards the controller's one.
+    const requested = action.isPending ? (action.variables.body as {params: {onState: {value: boolean}}}).params.onState.value : undefined;
+    const turnedOn = requested ?? onStateFromStore;
+    const pending = action.isPending;
+    const error = action.isError ? t("ui_new.on_off.switch_failed") : undefined;
 
-    useEffect(() => {
-        if (!pending) {
-            setTurnedOn(onStateFromStore);
-        }
-    }, [onStateFromStore, pending]);
-
-    const toggleState = useCallback(async (event: MouseEvent<HTMLButtonElement>) => {
+    const toggleState = (event: MouseEvent<HTMLButtonElement>) => {
         event.stopPropagation();
         if (!onStateCapability || pending) {
             return;
         }
-
-        const previousValue = turnedOn;
         const nextValue = !turnedOn;
-        setTurnedOn(nextValue);
-        setPending(true);
-        setError(undefined);
-
-        try {
-            await postAction({
-                id: onStateCapability.id,
-                target: CAPABILITY_PREFIX + onStateCapability.id,
-                namespace: device.product,
-                type: "SetState",
-                params: {
-                    onState: {
-                        type: "Constant",
-                        value: nextValue
-                    }
+        action.mutate(actionRequest({
+            id: onStateCapability.id,
+            target: CAPABILITY_PREFIX + onStateCapability.id,
+            namespace: device.product,
+            type: "SetState",
+            params: {
+                onState: {
+                    type: "Constant",
+                    value: nextValue
                 }
-            });
-        } catch {
-            setTurnedOn(previousValue);
-            setError(t("ui_new.on_off.switch_failed"));
-        } finally {
-            setPending(false);
-        }
-    }, [device.product, onStateCapability, pending, t, turnedOn]);
+            }
+        }), {
+            onSuccess: () => patchCapabilityState(onStateCapability.id, {onState: nextValue})
+        });
+    };
 
     return <Card key={device.id} onClick={() => navigate('/devices/' + device.id)}>
         <CardHeader className="flex flex-row items-start gap-3">

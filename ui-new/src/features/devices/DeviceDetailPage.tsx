@@ -1,11 +1,12 @@
-import {Suspense, useCallback, useEffect, useMemo, useState} from "react";
+import {Suspense, useEffect, useMemo, useState} from "react";
 import {useNavigate, useParams} from "react-router-dom";
 import {PageComponent} from "@/components/ui/PageComponent";
 import {Accordion, AccordionContent, AccordionItem, AccordionTrigger} from "@/components/ui/Accordion";
 import {SliderCDN} from "@/components/ui/Slider";
 import {Card, CardContent, CardDescription, CardHeader, CardTitle} from "@/components/ui/Card";
 import {CAPABILITY_PREFIX, HEATING} from "@/lib/FieldConstants";
-import {useContentModel} from "@/app/store";
+import {useAllThings} from "@/app/allThings";
+import {useClientState} from "@/app/store";
 import {Device} from "@/models/Device";
 import {Interaction} from "@/models/Interaction";
 import {formatTime} from "@/lib/timeUtils";
@@ -32,7 +33,9 @@ import {
     Wifi
 } from "lucide-react";
 import TimeSeriesChart, {DataPoint} from "@/components/charts/TimeSeriesChart";
-import {apiQueryClient, postAction} from "@/lib/api/openapiClient";
+import {actionRequest, apiQueryClient, useAction} from "@/lib/api/openapiClient";
+import {patchCapabilityState} from "@/app/allThings";
+import {useCapabilitySetting} from "@/features/devices/cards/useCapabilitySetting";
 import {useTranslation} from "react-i18next";
 import {i18next} from "@/language/i18n";
 
@@ -247,8 +250,8 @@ export const DeviceDetailPage = () => {
     const {t} = useTranslation();
     const params = useParams<{ id: string }>();
     const navigate = useNavigate();
-    const allThings = useContentModel((state) => state.allThings);
-    const socketConnected = useContentModel((state) => state.socketConnected);
+    const allThings = useAllThings();
+    const socketConnected = useClientState((state) => state.socketConnected);
     const device = useMemo(() => params.id ? allThings?.devices?.[params.id] : undefined, [allThings?.devices, params.id]);
     const [climateHistoryWindow, setClimateHistoryWindow] = useState<HistoryWindow>(() => createHistoryWindow());
 
@@ -270,69 +273,43 @@ export const DeviceDetailPage = () => {
 
     const onStateCapability = useMemo(() => (device?.capabilityState ?? []).find((capability) => typeof capability.state?.onState?.value === "boolean"), [device?.capabilityState]);
     const onStateFromStore = onStateCapability ? Boolean(onStateCapability.state?.onState?.value) : undefined;
-    const [onStateValue, setOnStateValue] = useState<boolean | undefined>(onStateFromStore);
-    const [switchPending, setSwitchPending] = useState(false);
-    const [switchError, setSwitchError] = useState<string | undefined>(undefined);
-
-    useEffect(() => {
-        if (!switchPending) setOnStateValue(onStateFromStore);
-    }, [onStateFromStore, switchPending]);
+    const switchAction = useAction();
+    // While a switch is on its way the requested state is shown; afterwards the controller's one.
+    const requestedOnState = switchAction.isPending
+        ? (switchAction.variables.body as {params: {onState: {value: boolean}}}).params.onState.value
+        : undefined;
+    const onStateValue = requestedOnState ?? onStateFromStore;
+    const switchPending = switchAction.isPending;
+    const switchError = switchAction.isError ? t("ui_new.device_detail.device_state_change_failed") : undefined;
 
     const setpointCapability = useMemo(() => (device?.capabilityState ?? []).find((capability) => typeof capability.state?.setpointTemperature?.value === "number"), [device?.capabilityState]);
     const setpointFromStore = useMemo(() => {
         const value = setpointCapability?.state?.setpointTemperature?.value;
         return typeof value === "number" ? value : undefined;
     }, [setpointCapability]);
-    const [setpointValue, setSetpointValue] = useState<number | undefined>(setpointFromStore);
-    const [setpointPending, setSetpointPending] = useState(false);
-    const [setpointError, setSetpointError] = useState<string | undefined>(undefined);
+    const {value: setpointDraft, setValue: setSetpointValue, pending: setpointPending, failed: setpointFailed} = useCapabilitySetting({
+        capabilityId: setpointCapability?.id,
+        namespace: "core." + (device?.manufacturer ?? ""),
+        property: "setpointTemperature",
+        serverValue: setpointFromStore,
+        transform: Number
+    });
+    const setpointValue = setpointFromStore === undefined ? undefined : setpointDraft;
+    const setpointError = setpointFailed ? t("ui_new.heating_device.setpoint_save_failed") : undefined;
 
-    useEffect(() => {
-        if (!setpointPending) setSetpointValue(setpointFromStore);
-    }, [setpointFromStore, setpointPending]);
-
-    useEffect(() => {
-        if (!device || !setpointCapability || setpointValue === undefined || setpointFromStore === undefined || setpointValue === setpointFromStore) return;
-        const timeout = setTimeout(() => {
-            setSetpointPending(true);
-            setSetpointError(undefined);
-            postAction({
-                id: setpointCapability.id,
-                target: CAPABILITY_PREFIX + setpointCapability.id,
-                type: "SetState",
-                namespace: "core." + device.manufacturer,
-                params: {setpointTemperature: {type: "Constant", value: Number(setpointValue)}}
-            }).catch(() => {
-                setSetpointError(t("ui_new.heating_device.setpoint_save_failed"));
-            }).finally(() => {
-                setSetpointPending(false);
-            });
-        }, 700);
-        return () => clearTimeout(timeout);
-    }, [device, setpointCapability, setpointFromStore, setpointValue]);
-
-    const toggleOnState = useCallback(async () => {
+    const toggleOnState = () => {
         if (!device || !onStateCapability || onStateValue === undefined || switchPending) return;
-        const previousValue = onStateValue;
-        const nextValue = !previousValue;
-        setOnStateValue(nextValue);
-        setSwitchPending(true);
-        setSwitchError(undefined);
-        try {
-            await postAction({
-                id: onStateCapability.id,
-                target: CAPABILITY_PREFIX + onStateCapability.id,
-                namespace: device.product,
-                type: "SetState",
-                params: {onState: {type: "Constant", value: nextValue}}
-            });
-        } catch {
-            setSwitchError(t("ui_new.device_detail.device_state_change_failed"));
-            setOnStateValue(previousValue);
-        } finally {
-            setSwitchPending(false);
-        }
-    }, [device, onStateCapability, onStateValue, switchPending, t]);
+        const nextValue = !onStateValue;
+        switchAction.mutate(actionRequest({
+            id: onStateCapability.id,
+            target: CAPABILITY_PREFIX + onStateCapability.id,
+            namespace: device.product,
+            type: "SetState",
+            params: {onState: {type: "Constant", value: nextValue}}
+        }), {
+            onSuccess: () => patchCapabilityState(onStateCapability.id, {onState: nextValue})
+        });
+    };
 
     const relatedScenarios = useMemo(() => device ? (allThings?.interactions ?? []).filter((interaction) => isScenarioRelatedToDevice(interaction, device)) : [], [allThings?.interactions, device]);
     const recommendedScenarios = useMemo(() => {

@@ -1,79 +1,39 @@
-import {useCallback, useEffect, useRef} from "react";
-import {AllThingsResponse, useContentModel} from "@/app/store";
+import {useEffect} from "react";
+import {useClientState} from "@/app/store";
 import {SocketClient} from "@/app/realtime/socketClient";
 import {SocketMessage} from "@/models/SocketMessage";
 import {applyRealtimeMessage} from "@/app/realtime/applyRealtimeMessage";
-import {openapiFetchClient} from "@/lib/api/openapiClient";
+import {getAllThings, invalidateAllThings, patchAllThings} from "@/app/allThings";
 
 const REFRESH_DEBOUNCE_MS = 400;
-const FULL_SYNC_INTERVAL_MS = 5 * 60_000;
 
-type RealtimeSyncOptions = {
-    skipInitialFetch?: boolean
-};
-
-export const useRealtimeSync = ({skipInitialFetch = false}: RealtimeSyncOptions = {}) => {
-    const setAllThings = useContentModel((state) => state.setAllThings);
-    const setSocketConnected = useContentModel((state) => state.setSocketConnected);
-    const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-    const refreshInFlightRef = useRef(false);
-    const refreshQueuedRef = useRef(false);
-
-    const refreshAllThings = useCallback(async () => {
-        if (refreshInFlightRef.current) {
-            refreshQueuedRef.current = true;
-            return;
-        }
-
-        refreshInFlightRef.current = true;
-        try {
-            const response = await openapiFetchClient.GET("/api/all");
-            if (!response.data) {
-                console.error("Could not refresh /api/all");
-                return;
-            }
-            setAllThings(response.data as AllThingsResponse);
-        } catch (error) {
-            console.error("Could not refresh /api/all", error);
-        } finally {
-            refreshInFlightRef.current = false;
-            if (refreshQueuedRef.current) {
-                refreshQueuedRef.current = false;
-                void refreshAllThings();
-            }
-        }
-    }, [setAllThings]);
-
-    const queueRefresh = useCallback(() => {
-        if (refreshTimerRef.current) {
-            clearTimeout(refreshTimerRef.current);
-        }
-        refreshTimerRef.current = setTimeout(() => {
-            void refreshAllThings();
-        }, REFRESH_DEBOUNCE_MS);
-    }, [refreshAllThings]);
+/**
+ * Keeps the `/api/all` cache entry current: events from the socket are patched
+ * into it, and anything a patch cannot express triggers a (debounced) refetch.
+ * The periodic full sync is the query's own `refetchInterval`.
+ */
+export const useRealtimeSync = () => {
+    const setSocketConnected = useClientState((state) => state.setSocketConnected);
 
     useEffect(() => {
-        if (!skipInitialFetch) {
-            void refreshAllThings();
-        }
-        const fullSyncInterval = setInterval(() => {
-            void refreshAllThings();
-        }, FULL_SYNC_INTERVAL_MS);
-
-        return () => {
-            clearInterval(fullSyncInterval);
+        let refreshTimer: ReturnType<typeof setTimeout> | undefined;
+        const queueRefresh = () => {
+            if (refreshTimer) {
+                clearTimeout(refreshTimer);
+            }
+            refreshTimer = setTimeout(() => {
+                refreshTimer = undefined;
+                void invalidateAllThings();
+            }, REFRESH_DEBOUNCE_MS);
         };
-    }, [refreshAllThings, skipInitialFetch]);
 
-    useEffect(() => {
         const socketClient = new SocketClient<SocketMessage>({
             onConnectionChange: setSocketConnected,
             onMessage: (message) => {
-                const currentState = useContentModel.getState().allThings;
-                const patchResult = applyRealtimeMessage(currentState, message);
+                const patchResult = applyRealtimeMessage(getAllThings(), message);
                 if (patchResult.patched && patchResult.nextAllThings) {
-                    setAllThings(patchResult.nextAllThings);
+                    const next = patchResult.nextAllThings;
+                    patchAllThings(() => next);
                 }
                 if (patchResult.needsRefresh) {
                     queueRefresh();
@@ -85,10 +45,9 @@ export const useRealtimeSync = ({skipInitialFetch = false}: RealtimeSyncOptions 
         return () => {
             socketClient.disconnect();
             setSocketConnected(false);
-            if (refreshTimerRef.current) {
-                clearTimeout(refreshTimerRef.current);
-                refreshTimerRef.current = undefined;
+            if (refreshTimer) {
+                clearTimeout(refreshTimer);
             }
         };
-    }, [queueRefresh, setSocketConnected]);
+    }, [setSocketConnected]);
 };

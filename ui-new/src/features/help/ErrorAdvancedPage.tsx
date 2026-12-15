@@ -1,10 +1,11 @@
 import {PageComponent} from "@/components/ui/PageComponent";
 import {PageBox} from "@/components/ui/PageBox";
 import {PrimaryButton} from "@/components/ui/PrimaryButton";
-import {useContentModel} from "@/app/store";
+import {useAllThings} from "@/app/allThings";
 import {useMemo, useState} from "react";
 import {useNavigate} from "react-router-dom";
-import {postAction} from "@/lib/api/openapiClient";
+import {actionRequest} from "@/lib/api/openapiClient";
+import {useLoggingAction} from "@/features/help/loggingConfig";
 import {useTranslation} from "react-i18next";
 
 const LOGGING_TIME = [
@@ -33,9 +34,10 @@ const LOGGING_TIME = [
 
 export const ErrorAdvancedPage = ()=>{
     const {t} = useTranslation();
-    const allThings = useContentModel(state => state.allThings)
+    const allThings = useAllThings()
     const [loggingTime, setLoggingTime] = useState<number>(0)
     const navigate = useNavigate()
+    const action = useLoggingAction()
 
     const shc = useMemo(()=> {
         return allThings?.devices['00000000000000000000000000000000']
@@ -54,7 +56,7 @@ export const ErrorAdvancedPage = ()=>{
             }
             <PrimaryButton filled onClick={()=>{
                 loggingTime &&
-                postAction({
+                action.mutate(actionRequest({
                     id: shc!.id,
                     type: "SetLoggingConfig",
                     target: "/device/" + shc!.id,
@@ -70,7 +72,7 @@ export const ErrorAdvancedPage = ()=>{
                         }
 
                     }
-                })
+                }))
                 navigate("/help/errors")
             }}>{t("ui_new.common.ok")}</PrimaryButton>
         </div>
