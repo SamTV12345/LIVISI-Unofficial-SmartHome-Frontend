@@ -71,7 +71,7 @@ export const EventsPage = () => {
                                             key={`${delivery.eventSeq}-${delivery.handler}`}
                                             delivery={delivery}
                                             retrying={retry.isPending}
-                                            onRetry={() => retry.mutate(delivery)}
+                                            onRetry={() => retry.mutate({ params: { path: { event_seq: delivery.eventSeq, handler: delivery.handler } } })}
                                         />
                                     ))}
                                 </tbody>

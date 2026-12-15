@@ -1,5 +1,5 @@
 import {useMemo, useState} from "react";
-import {useContentModel} from "@/app/store";
+import {useAllThings} from "@/app/allThings";
 import {Accordion, AccordionContent, AccordionItem, AccordionTrigger} from "@/components/ui/Accordion";
 import {BEWEGUNGSMELDER, BEWEGUNGSMELDER_OUTDOOR, LICHTSCHALTER, LICHTSCHALTER_2, TYPES, ZWISCHENSTECKER, ZWISCHENSTECKER_OUTDOOR} from "@/lib/FieldConstants";
 import {DeviceDecider} from "@/features/devices/DeviceDecider";
@@ -12,7 +12,7 @@ import {cn} from "@/lib/utils";
 
 export const DeviceScreen = () => {
     const [selectedTab, setSelectedTab] = useState<"location" | "type">("location");
-    const allDevices = useContentModel((state) => state.allThings);
+    const allDevices = useAllThings();
     const {t} = useTranslation();
 
     const mappedDevicesToType = useMemo(() => {

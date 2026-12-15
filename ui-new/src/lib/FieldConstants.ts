@@ -7,7 +7,6 @@ export const USER_STORAGE_FULL_PATH = "/userstorage"
 
 export const HOME_PAGE_DEVIVE_VISIBILITY = "HomepageDeviceVisibility"
 
-export const TOTAL_THINGS_TO_LOAD = 7
 
 export const CATEGORY = 'CategoryOrderAndVisibility'
 

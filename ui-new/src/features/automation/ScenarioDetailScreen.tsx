@@ -1,12 +1,12 @@
-import {Suspense, useCallback, useEffect, useMemo, useState} from "react";
+import {Suspense, useCallback, useMemo, useState} from "react";
 import {useParams} from "react-router-dom";
 import {PageComponent} from "@/components/ui/PageComponent";
 import {PrimaryButton} from "@/components/ui/PrimaryButton";
 import {Interaction} from "@/models/Interaction";
-import {useContentModel} from "@/app/store";
+import {patchAllThings, useAllThings} from "@/app/allThings";
 import {ModernHero, ModernSection} from "@/components/ui/ModernSurface";
 import {Bolt, Calendar, Save, Workflow} from "lucide-react";
-import {apiQueryClient, openapiFetchClient} from "@/lib/api/openapiClient";
+import {apiQueryClient} from "@/lib/api/openapiClient";
 import {queryClient} from "@/app/queryClient";
 import {PageSkeleton} from "@/app/layout/PageSkeleton";
 import {HeatingAutomationEditor} from "@/features/automation/HeatingAutomationEditor";
@@ -70,17 +70,10 @@ const isLegacyDisabledWindow = (validFromInput: string, validToInput: string): b
     return validFromDate.getFullYear() === 2000 && validToDate.getFullYear() === 2000;
 };
 
-const ScenarioDetailContent = ({interactionId}: {interactionId: string}) => {
+/** The editor drafts start from the stored interaction and start again when it changes. */
+const ScenarioDetailForm = ({interaction, interactionId}: {interaction: Interaction; interactionId: string}) => {
     const {t} = useTranslation();
-    const allThings = useContentModel((state) => state.allThings);
-    const setAllThings = useContentModel((state) => state.setAllThings);
-    const {data: interactionResponse} = apiQueryClient.useSuspenseQuery("get", "/interaction/{id}", {
-        params: {
-            path: {id: interactionId}
-        }
-    });
-
-    const interaction = interactionResponse as Interaction;
+    const allThings = useAllThings();
     const presentationLookup = useMemo(() => buildAutomationPresentationLookup(allThings), [allThings]);
     const summary = useMemo(() => summarizeInteraction(interaction, presentationLookup), [interaction, presentationLookup]);
     const category = useMemo(() => readAutomationCategory(interaction), [interaction]);
@@ -90,16 +83,18 @@ const ScenarioDetailContent = ({interactionId}: {interactionId: string}) => {
     const heatingAutomation = useMemo(() => isHeatingAutomation(interaction), [interaction]);
     const capabilityCatalog = useMemo(() => buildCapabilityCatalog(allThings), [allThings]);
 
-    const [name, setName] = useState("");
-    const [description, setDescription] = useState("");
-    const [homeVisible, setHomeVisible] = useState(false);
-    const [automationEnabled, setAutomationEnabled] = useState(true);
-    const [validFrom, setValidFrom] = useState("");
-    const [validTo, setValidTo] = useState("");
-    const [heatingSchedules, setHeatingSchedules] = useState<HeatingDaySchedule[]>([]);
-    const [ruleDrafts, setRuleDrafts] = useState<AutomationRuleDraft[]>([]);
-    const [savePending, setSavePending] = useState(false);
-    const [triggerPending, setTriggerPending] = useState(false);
+    const [name, setName] = useState(interaction.name ?? "");
+    const [description, setDescription] = useState(interaction.tags?.description ?? "");
+    const [homeVisible, setHomeVisible] = useState(interaction.tags?.homeScreenVisible === "true");
+    const [automationEnabled, setAutomationEnabled] = useState(automationState === "Aktiv");
+    const [validFrom, setValidFrom] = useState(toDateTimeInput(interaction.validFrom));
+    const [validTo, setValidTo] = useState(toDateTimeInput(interaction.validTo));
+    const [heatingSchedules, setHeatingSchedules] = useState<HeatingDaySchedule[]>(() => parseHeatingDaySchedules(interaction));
+    const [ruleDrafts, setRuleDrafts] = useState<AutomationRuleDraft[]>(() => createRuleDraftsFromInteraction(interaction));
+    const saveMutation = apiQueryClient.useMutation("put", "/interaction/{id}");
+    const triggerMutation = apiQueryClient.useMutation("post", "/interaction/{id}/trigger");
+    const savePending = saveMutation.isPending;
+    const triggerPending = triggerMutation.isPending;
     const [error, setError] = useState<string | undefined>(undefined);
     const [success, setSuccess] = useState<string | undefined>(undefined);
     const heatingValidation = useMemo(() => validateHeatingSchedules(heatingSchedules), [heatingSchedules]);
@@ -111,7 +106,7 @@ const ScenarioDetailContent = ({interactionId}: {interactionId: string}) => {
         if (!firstTarget) return undefined;
 
         const capabilityId = firstTarget.replace("/capability/", "");
-        const device = Object.values(allThings?.devices ?? {}).find((entry) => {
+        const device = Object.values(allThings.devices ?? {}).find((entry) => {
             const capabilities = Array.isArray(entry.capabilityData) ? entry.capabilityData : [];
             if (capabilities.some((capability) => capability.id === capabilityId)) {
                 return true;
@@ -120,33 +115,9 @@ const ScenarioDetailContent = ({interactionId}: {interactionId: string}) => {
         });
 
         return device?.locationData?.config?.name ?? device?.config?.name;
-    }, [allThings?.devices, heatingAutomation, heatingSchedules]);
+    }, [allThings.devices, heatingAutomation, heatingSchedules]);
 
-    useEffect(() => {
-        setName(interaction?.name ?? "");
-        setDescription(interaction?.tags?.description ?? "");
-        setHomeVisible(interaction?.tags?.homeScreenVisible === "true");
-        setAutomationEnabled(automationState === "Aktiv");
-        setValidFrom(toDateTimeInput(interaction?.validFrom));
-        setValidTo(toDateTimeInput(interaction?.validTo));
-        setHeatingSchedules(parseHeatingDaySchedules(interaction));
-        setRuleDrafts(createRuleDraftsFromInteraction(interaction));
-    }, [automationState, interaction]);
-
-    const persistInteractionIntoStore = useCallback((nextInteraction: Interaction) => {
-        const currentState = useContentModel.getState().allThings;
-        if (!currentState) return;
-        const currentInteractions = currentState.interactions ?? [];
-        const nextInteractions = currentInteractions.some((entry) => entry.id === nextInteraction.id)
-            ? currentInteractions.map((entry) => entry.id === nextInteraction.id ? nextInteraction : entry)
-            : [...currentInteractions, nextInteraction];
-        setAllThings({
-            ...currentState,
-            interactions: nextInteractions
-        });
-    }, [setAllThings]);
-
-    const onSave = useCallback(async () => {
+    const onSave = useCallback(() => {
         if (!interaction || savePending) return;
 
         if (heatingAutomation) {
@@ -211,56 +182,45 @@ const ScenarioDetailContent = ({interactionId}: {interactionId: string}) => {
             ? applyHeatingSchedulesToInteraction(nextInteractionBase, heatingSchedules)
             : nextInteractionBase;
 
-        setSavePending(true);
         setError(undefined);
         setSuccess(undefined);
-        try {
-            const response = await openapiFetchClient.PUT("/interaction/{id}", {
-                params: {
-                    path: {id: interactionId}
-                },
-                body: nextInteraction
-            });
-            if (!response.response.ok) {
-                throw new Error("Interaction save failed");
+        saveMutation.mutate({params: {path: {id: interactionId}}, body: nextInteraction}, {
+            onSuccess: (response) => {
+                const persisted = (response as Interaction | undefined) ?? nextInteraction;
+                queryClient.setQueryData(
+                    apiQueryClient.queryOptions("get", "/interaction/{id}", {params: {path: {id: interactionId}}}).queryKey,
+                    persisted
+                );
+                patchAllThings((current) => {
+                    const interactions = current.interactions ?? [];
+                    return {
+                        ...current,
+                        interactions: interactions.some((entry) => entry.id === persisted.id)
+                            ? interactions.map((entry) => entry.id === persisted.id ? persisted : entry)
+                            : [...interactions, persisted]
+                    };
+                });
+                setSuccess(t("ui_new.automation.save_success"));
+            },
+            onError: (saveError) => {
+                console.error("Could not save interaction", saveError);
+                setError(t("ui_new.automation.save_failed"));
             }
-            const persistedInteraction = (response.data as Interaction | undefined) ?? nextInteraction;
-            persistInteractionIntoStore(persistedInteraction);
-            queryClient.setQueryData(
-                apiQueryClient.queryOptions("get", "/interaction/{id}", {params: {path: {id: interactionId}}}).queryKey,
-                persistedInteraction
-            );
-            setSuccess(t("ui_new.automation.save_success"));
-        } catch (saveError) {
-            console.error("Could not save interaction", saveError);
-            setError(t("ui_new.automation.save_failed"));
-        } finally {
-            setSavePending(false);
-        }
-    }, [automationEnabled, capabilityCatalog, description, heatingAutomation, heatingSchedules, homeVisible, interaction, interactionId, name, persistInteractionIntoStore, ruleDrafts, savePending, t, validFrom, validTo, writableStateBinding]);
+        });
+    }, [automationEnabled, capabilityCatalog, description, heatingAutomation, heatingSchedules, homeVisible, interaction, interactionId, name, ruleDrafts, savePending, saveMutation, t, validFrom, validTo, writableStateBinding]);
 
-    const onTrigger = useCallback(async () => {
+    const onTrigger = useCallback(() => {
         if (triggerPending) return;
-        setTriggerPending(true);
         setError(undefined);
         setSuccess(undefined);
-        try {
-            const response = await openapiFetchClient.POST("/interaction/{id}/trigger", {
-                params: {
-                    path: {id: interactionId}
-                }
-            });
-            if (!response.response.ok) {
-                throw new Error("Interaction trigger failed");
+        triggerMutation.mutate({params: {path: {id: interactionId}}}, {
+            onSuccess: () => setSuccess(t("ui_new.automation.trigger_success")),
+            onError: (triggerError) => {
+                console.error("Could not trigger interaction", triggerError);
+                setError(t("ui_new.automation.trigger_failed"));
             }
-            setSuccess(t("ui_new.automation.trigger_success"));
-        } catch (triggerError) {
-            console.error("Could not trigger interaction", triggerError);
-            setError(t("ui_new.automation.trigger_failed"));
-        } finally {
-            setTriggerPending(false);
-        }
-    }, [interactionId, t, triggerPending]);
+        });
+    }, [interactionId, t, triggerMutation, triggerPending]);
 
     return (
         <PageComponent title={t("ui_new.automation.edit_title")} to="/automation">
@@ -436,6 +396,16 @@ const ScenarioDetailContent = ({interactionId}: {interactionId: string}) => {
             </div>
         </PageComponent>
     );
+};
+
+const ScenarioDetailContent = ({interactionId}: {interactionId: string}) => {
+    const {data} = apiQueryClient.useSuspenseQuery("get", "/interaction/{id}", {
+        params: {path: {id: interactionId}}
+    });
+    const allThings = useAllThings();
+    const interaction = data as Interaction;
+    const stateKey = `${JSON.stringify(interaction)}|${readAutomationState(interaction, allThings)}`;
+    return <ScenarioDetailForm key={stateKey} interaction={interaction} interactionId={interactionId}/>;
 };
 
 export const ScenarioDetailScreen = () => {

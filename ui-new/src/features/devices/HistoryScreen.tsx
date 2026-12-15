@@ -2,7 +2,7 @@ import {Suspense, useMemo, useState} from "react";
 import {useParams} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {PageComponent} from "@/components/ui/PageComponent";
-import {useContentModel} from "@/app/store";
+import {useAllThings} from "@/app/allThings";
 import {Device} from "@/models/Device";
 import {apiQueryClient} from "@/lib/api/openapiClient";
 import TimeSeriesChart, {DataPoint} from "@/components/charts/TimeSeriesChart";
@@ -72,7 +72,7 @@ const HistoryChart = ({device, capabilityType, hours}: { device: Device, capabil
 export const HistoryScreen = () => {
     const {t} = useTranslation();
     const params = useParams<{ deviceId: string }>();
-    const allThings = useContentModel((state) => state.allThings);
+    const allThings = useAllThings();
     const device = params.deviceId ? allThings?.devices?.[params.deviceId] : undefined;
     const capabilities = useMemo(() => device ? numericCapabilities(device) : [], [device]);
     const [selectedType, setSelectedType] = useState<string | undefined>(undefined);

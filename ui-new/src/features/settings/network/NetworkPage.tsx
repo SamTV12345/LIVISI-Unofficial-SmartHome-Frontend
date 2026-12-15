@@ -1,37 +1,33 @@
-import {useEffect, useMemo, useState} from "react";
+import {useMemo, useState} from "react";
 import {useNavigate} from "react-router-dom";
 import {PageComponent} from "@/components/ui/PageComponent";
 import {PageBox} from "@/components/ui/PageBox";
 import {PrimaryButton} from "@/components/ui/PrimaryButton";
-import {ApiError, postAction} from "@/lib/api/openapiClient";
-import {useContentModel} from "@/app/store";
+import {actionRequest, ApiError, useAction} from "@/lib/api/openapiClient";
+import {useAllThings} from "@/app/allThings";
 import {isWifiProfilePresent, useNetworkStatus} from "@/features/settings/network/useNetworkStatus";
 import {useTranslation} from "react-i18next";
 
 export const NetworkPage = ()=>{
     const navigate = useNavigate();
     const {t} = useTranslation();
-    const allThings = useContentModel(state => state.allThings);
+    const allThings = useAllThings();
     const {network, controllerConnected, activeConnection, error, loading, refresh} = useNetworkStatus();
+    const action = useAction();
     const [pendingAction, setPendingAction] = useState<"switch" | "wps" | undefined>(undefined);
-    const [infoMessage, setInfoMessage] = useState<string | undefined>(undefined);
-    const [actionError, setActionError] = useState<string | undefined>(undefined);
+    const [requestedInfo, setInfoMessage] = useState<string | undefined>(undefined);
+    const [requestedError, setActionError] = useState<string | undefined>(undefined);
     const [switchRequested, setSwitchRequested] = useState(false);
+    // Once the controller reports the WLAN as active, the requested switch has happened.
+    const switchDetected = switchRequested && activeConnection === "wlan";
+    const infoMessage = switchDetected ? t("ui_new.network.switch_success_detected") : requestedInfo;
+    const actionError = switchDetected ? undefined : requestedError;
 
     const shc = useMemo(() => {
         return Object.values(allThings?.devices ?? {}).find((device) => device.type === "SHCA");
     }, [allThings?.devices]);
 
     const wifiConfigured = isWifiProfilePresent(network);
-
-    useEffect(() => {
-        if (!switchRequested) return;
-        if (activeConnection === "wlan") {
-            setSwitchRequested(false);
-            setInfoMessage(t("ui_new.network.switch_success_detected"));
-            setActionError(undefined);
-        }
-    }, [activeConnection, switchRequested, t]);
 
     const connectionLabel = activeConnection === "lan"
         ? t("ui_new.network.lan_connected")
@@ -46,12 +42,12 @@ export const NetworkPage = ()=>{
 
         for (const type of actionTypes) {
             try {
-                await postAction({
+                await action.mutateAsync(actionRequest({
                     id: shc.id,
                     type,
                     target: "/device/" + shc.id,
                     namespace: shc.product ?? "core.RWE"
-                });
+                }));
                 return true;
             } catch (error) {
                 if (error instanceof ApiError) {

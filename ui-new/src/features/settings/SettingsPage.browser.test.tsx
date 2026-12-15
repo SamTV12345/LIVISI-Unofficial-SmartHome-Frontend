@@ -4,6 +4,9 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { createRoot, Root } from "react-dom/client";
 import { SettingsPage } from "@/features/settings/SettingsPage";
+import { allThingsQueryKey } from "@/app/allThings";
+import { queryClient } from "@/app/queryClient";
+import type { AllThingsResponse } from "@/models/AllThings";
 import { worker } from "@/test/msw/browser";
 import { TestProviders } from "@/test/renderWithProviders";
 import { i18next } from "@/language/i18n";
@@ -11,6 +14,7 @@ import { i18next } from "@/language/i18n";
 let root: Root | null = null;
 
 const renderSettingsPage = async () => {
+  queryClient.setQueryData(allThingsQueryKey(), { devices: {}, locations: [], interactions: [] } as unknown as AllThingsResponse);
   const container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
@@ -40,6 +44,7 @@ describe("SettingsPage", () => {
     localStorage.clear();
     sessionStorage.clear();
     document.body.innerHTML = "";
+    queryClient.clear();
   });
 
   it("disables USB eject button when no USB storage is connected", async () => {

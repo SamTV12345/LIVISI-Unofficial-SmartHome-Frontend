@@ -1,12 +1,12 @@
 import {Device} from "@/models/Device";
-import {FC, useState} from "react";
+import {FC} from "react";
 import {Card, CardContent, CardDescription, CardHeader, CardTitle} from "@/components/ui/Card";
 import {Siren} from "lucide-react";
 import {useNavigate} from "react-router-dom";
 import {SirenOff} from "@/features/sentry/SirenOff";
 import {CapabilityState} from "@/models/CapabilityState";
-import {useDebounce} from "@/lib/useDebounce";
-import {postAction} from "@/lib/api/openapiClient";
+import {actionRequest, useAction} from "@/lib/api/openapiClient";
+import {patchCapabilityState} from "@/app/allThings";
 import {useTranslation} from "react-i18next";
 
 type WindowDeviceProps = {
@@ -17,57 +17,33 @@ type WindowDeviceProps = {
 
 export const SmokeDetector: FC<WindowDeviceProps> = ({device, showRoom}) => {
     const {t} = useTranslation();
-    const [isAlarming, setAlarming] = useState<boolean>(() => {
-        for (const dev of device.capabilityState ||[]) {
-            if (dev.state && dev.state.onState && dev.state.onState.value) {
-                return true
-            }
-        }
-        return false
-    })
-    const [isSmokeDetected] = useState<boolean>(() => {
-        for (const dev of device.capabilityState || []) {
-            if (dev.state && dev.state.isSmokeAlarm && dev.state.isSmokeAlarm.value) {
-                return true
-            }
-        }
-        return false
-    })
-    const [alarmCap] = useState<CapabilityState|undefined>(() => {
-        for (const dev of device.capabilityState!) {
-            if (dev.state && dev.state.onState) {
-                return dev
-            }
-        }
-        return undefined
-    })
+    const capabilities = device.capabilityState ?? []
+    const alarmCap: CapabilityState | undefined = capabilities.find((capability) => capability.state?.onState)
+    const isSmokeDetected = capabilities.some((capability) => capability.state?.isSmokeAlarm?.value)
+    const alarmFromController = capabilities.some((capability) => capability.state?.onState?.value)
 
+    const action = useAction()
+    // While a switch is on its way the requested state is shown; afterwards the controller's one.
+    const requested = action.isPending ? (action.variables.body as {params: {onState: {value: boolean}}}).params.onState.value : undefined
+    const isAlarming = requested ?? alarmFromController
 
-
-    const constructSmokeDetectorPostModel = (newStatus: CapabilityState)=>{
-        return {
-            id: newStatus.id,
-            target:"/capability/"+newStatus.id,
+    const setAlarming = (alarm: boolean) => {
+        if (!alarmCap) return
+        action.mutate(actionRequest({
+            id: alarmCap.id,
+            target: "/capability/" + alarmCap.id,
             namespace: device.product,
             type: "SetState",
-            params:{
-                onState:{
-                    type:"Constant",
-                    value:  isAlarming
+            params: {
+                onState: {
+                    type: "Constant",
+                    value: alarm
                 }
             }
-        }
+        }), {
+            onSuccess: () => patchCapabilityState(alarmCap.id, {onState: alarm})
+        })
     }
-
-    useDebounce(()=>{
-        if (!alarmCap) return
-        const switchModel = constructSmokeDetectorPostModel(alarmCap)
-        postAction(switchModel)
-            .then(()=>{
-                console.log('Alarm switched')
-            })
-    },200,[isAlarming])
-
 
     const navigate = useNavigate()
 

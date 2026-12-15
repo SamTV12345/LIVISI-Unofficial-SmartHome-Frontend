@@ -1,6 +1,6 @@
 import {useMemo, useState} from "react";
 import {PageComponent} from "@/components/ui/PageComponent";
-import {useContentModel} from "@/app/store";
+import {useAllThings} from "@/app/allThings";
 import {ModernHero, ModernSection} from "@/components/ui/ModernSurface";
 import {Activity, Filter, Search} from "lucide-react";
 import {formatTime} from "@/lib/timeUtils";
@@ -31,7 +31,7 @@ const valueClassName = (value: string): string => {
 };
 
 export const StatesScreen = () => {
-    const allThings = useContentModel((state) => state.allThings);
+    const allThings = useAllThings();
     const {t} = useTranslation();
     const [search, setSearch] = useState("");
 

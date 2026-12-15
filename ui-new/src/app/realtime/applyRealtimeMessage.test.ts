@@ -1,6 +1,6 @@
 import {describe, expect, it} from "vitest";
 import {applyRealtimeMessage} from "@/app/realtime/applyRealtimeMessage";
-import type {AllThingsResponse} from "@/app/store";
+import type {AllThingsResponse} from "@/models/AllThings";
 import type {SocketMessage} from "@/models/SocketMessage";
 import type {Device} from "@/models/Device";
 

@@ -1,15 +1,16 @@
 import {useEffect} from "react";
 import {useNavigate} from "react-router-dom";
-import {useContentModel} from "@/app/store";
+import {useClientState} from "@/app/store";
+import {useServerConfig} from "@/lib/api/serverConfig";
 import {LoadingScreen} from "@/components/ui/LoadingScreen";
 import App from "@/app/App";
 import {clearAuthorizationHeader, getAuthorizationHeader, setAuthorizationHeader} from "@/lib/api/authHeaderStore";
 
 export const Root = () => {
     const navigate = useNavigate()
-    const loginData = useContentModel(state=>state.loginData)
-    const setLoginData = useContentModel(state=>state.setLoginData)
-    const loginConfig = useContentModel(state=>state.loginConfig)
+    const loginData = useClientState(state=>state.loginData)
+    const setLoginData = useClientState(state=>state.setLoginData)
+    const loginConfig = useServerConfig()
     const extractLoginData = (auth_local: string)=>{
         try {
             const test = atob(auth_local)
@@ -24,10 +25,6 @@ export const Root = () => {
     }
 
     useEffect(()=>{
-        if (!loginConfig) {
-            return;
-        }
-
         if (loginConfig.authMode === "none") {
             clearAuthorizationHeader();
             return;
@@ -55,11 +52,6 @@ export const Root = () => {
             navigate("/logincom")
         }
     },[loginConfig, loginData, navigate])
-
-    if(!loginConfig){
-        console.log("loading root")
-        return <LoadingScreen/>
-    }
 
     if (loginConfig.authMode === "none") {
         return <div className="h-full rounded-3xl"><App/></div>

@@ -1,21 +1,18 @@
 import {useParams} from "react-router-dom";
-import {useContentModel} from "@/app/store";
+import {patchAllThings} from "@/app/allThings";
 import {Suspense, useEffect} from "react";
 import {PageComponent} from "@/components/ui/PageComponent";
-import {useNavigate} from "react-router-dom";
 import {determineTitleAndDescription, MessageReturnType} from "@/features/messages/messageDetermining";
 import {ModernHero, ModernSection} from "@/components/ui/ModernSurface";
 import {Bell, Clock3, Info} from "lucide-react";
 import {formatTime} from "@/lib/timeUtils";
-import {apiQueryClient, openapiFetchClient} from "@/lib/api/openapiClient";
+import {apiQueryClient} from "@/lib/api/openapiClient";
 import {Message} from "@/models/Messages";
 import {queryClient} from "@/app/queryClient";
 import {PageSkeleton} from "@/app/layout/PageSkeleton";
 import {useTranslation} from "react-i18next";
 
 const DetailedMessageScreenContent = ({messageId}: {messageId: string}) => {
-    const setAllThings = useContentModel((state) => state.setAllThings);
-    const navigate = useNavigate();
     const {t} = useTranslation();
     const {data: messageResponse} = apiQueryClient.useSuspenseQuery("get", "/message/{message_id}", {
         params: {
@@ -26,44 +23,27 @@ const DetailedMessageScreenContent = ({messageId}: {messageId: string}) => {
     const message: MessageReturnType = determineTitleAndDescription(selectedMessage);
     const messageTimestamp = selectedMessage.timestamp;
 
+    const markRead = apiQueryClient.useMutation("put", "/message/{message_id}", {
+        onSuccess: () => {
+            queryClient.setQueryData(
+                apiQueryClient.queryOptions("get", "/message/{message_id}", {params: {path: {message_id: messageId}}}).queryKey,
+                {...selectedMessage, read: true}
+            );
+            patchAllThings((current) => ({
+                ...current,
+                messages: current.messages.map((item) => item.id === messageId ? {...item, read: true} : item)
+            }));
+        }
+    });
+
+    // Opening a message marks it as read.
+    const {mutate: markAsRead} = markRead;
+    const alreadyRead = selectedMessage.read;
     useEffect(() => {
-        if (!selectedMessage) {
-            navigate("/404");
-            return;
+        if (!alreadyRead) {
+            markAsRead({params: {path: {message_id: messageId}}, body: {read: true}});
         }
-
-        if (!selectedMessage.read) {
-            openapiFetchClient.PUT("/message/{message_id}", {
-                params: {
-                    path: {message_id: selectedMessage.id}
-                },
-                body: {read: true}
-            }).then((response) => {
-                if (response.error) {
-                    return;
-                }
-
-                queryClient.setQueryData(
-                    apiQueryClient.queryOptions("get", "/message/{message_id}", {params: {path: {message_id: selectedMessage.id}}}).queryKey,
-                    {...selectedMessage, read: true}
-                );
-
-                const listKey = apiQueryClient.queryOptions("get", "/message").queryKey;
-                const cachedList = queryClient.getQueryData(listKey) as Message[] | undefined;
-                if (cachedList) {
-                    queryClient.setQueryData(listKey, cachedList.map((item) => item.id === selectedMessage.id ? {...item, read: true} : item));
-                }
-
-                const currentState = useContentModel.getState().allThings;
-                if (currentState) {
-                    setAllThings({
-                        ...currentState,
-                        messages: currentState.messages.map((item) => item.id === selectedMessage.id ? {...item, read: true} : item)
-                    });
-                }
-            });
-        }
-    }, [navigate, selectedMessage, setAllThings]);
+    }, [alreadyRead, markAsRead, messageId]);
 
     return <PageComponent title={message?.title || ''} to="/news">
         <div className="space-y-5 p-4 md:p-6">
