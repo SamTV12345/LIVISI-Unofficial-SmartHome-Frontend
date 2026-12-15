@@ -1,0 +1,10 @@
+[package]
+name = "livisi-infrastructure"
+version = "0.1.0"
+edition = "2024"
+description = "Shared infrastructure of the gateway: the Postgres connection pool"
+
+[dependencies]
+deadpool-postgres = "0.15.0"
+tokio-postgres = "0.7.15"
+thiserror = "2.0.21"

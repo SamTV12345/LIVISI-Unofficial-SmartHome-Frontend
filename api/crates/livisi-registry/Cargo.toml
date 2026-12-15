@@ -1,0 +1,13 @@
+[package]
+name = "livisi-registry"
+version = "0.1.0"
+edition = "2024"
+description = "Home registry bounded context: the cached devices, locations and capability states, kept current by the SHC's events"
+
+[dependencies]
+livisi-events = { path = "../livisi-events" }
+livisi-shc = { path = "../livisi-shc" }
+chrono = "0.4.44"
+log = "0.4.35"
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = "1.0.150"

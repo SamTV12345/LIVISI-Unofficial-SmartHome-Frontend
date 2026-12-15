@@ -1,0 +1,55 @@
+use crate::client::ShcClient;
+use serde_derive::Deserialize;
+use serde_derive::Serialize;
+
+#[derive(Clone)]
+pub struct Status {
+    base_url: String,
+    client: ShcClient,
+}
+
+#[derive(Default, Serialize, Deserialize, Debug, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct StatusResponse {
+    pub app_version: String,
+    pub config_version: i32,
+    pub connected: bool,
+    pub controller_type: String,
+    pub network: StatusNetwork,
+    pub os_version: String,
+    pub serial_number: String,
+    pub operation_status: String,
+}
+
+#[derive(Default, Serialize, Deserialize, Debug, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct StatusNetwork {
+    pub backend_available: bool,
+    pub bluetooth_hotspot_name: String,
+    pub eth_cable_attached: bool,
+    pub eth_ip_address: String,
+    pub eth_mac_address: String,
+    pub hostname: String,
+    pub hotspot_active: bool,
+    pub in_use_adapter: String,
+    pub wifi_active_ssid: String,
+    pub wifi_ip_address: String,
+    pub wifi_mac_address: String,
+    pub wifi_signal_strength: i32,
+    pub wps_active: bool,
+}
+
+impl Status {
+    pub fn new(client: &ShcClient) -> Self {
+        Self {
+            base_url: client.url("/status"),
+            client: client.clone(),
+        }
+    }
+    pub async fn get_status(&self) -> Result<StatusResponse, crate::api_lib::ApiError> {
+        let api_client = self.client.http();
+        let response = api_client.get(self.base_url.clone()).send().await?;
+
+        crate::api_lib::parse_json::<StatusResponse>(response).await
+    }
+}

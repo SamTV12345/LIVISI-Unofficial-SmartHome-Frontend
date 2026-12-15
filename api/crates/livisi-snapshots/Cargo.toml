@@ -1,0 +1,12 @@
+[package]
+name = "livisi-snapshots"
+version = "0.1.0"
+edition = "2024"
+description = "Snapshots bounded context: keeps the last known good configuration so a broken controller can be restored"
+
+[dependencies]
+livisi-events = { path = "../livisi-events" }
+livisi-infrastructure = { path = "../livisi-infrastructure" }
+log = "0.4.35"
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = "1.0.150"
