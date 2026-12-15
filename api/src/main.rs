@@ -1,10 +1,12 @@
 #[cfg(test)]
 mod api_tests;
 mod application;
+#[cfg(test)]
+mod architecture_tests;
 mod cli;
+mod event_bus;
 mod ingest;
 mod logging;
-mod refresh;
 mod web;
 #[cfg(test)]
 mod wiring_tests;

@@ -2,9 +2,9 @@ use serde_json::Value;
 use std::cmp::Ordering;
 use std::collections::HashMap;
 
-use livisi_registry::{Data, DeviceStore};
-use livisi_shc::api_lib::interaction::InteractionResponse;
-use livisi_shc::api_lib::location::LocationResponse;
+use livisi_home::domain::interaction::InteractionResponse;
+use livisi_home::domain::location::LocationResponse;
+use livisi_home::domain::{DeviceStore, Home as Data};
 
 fn normalized_sort_key(value: &str) -> String {
     value.trim().to_lowercase()

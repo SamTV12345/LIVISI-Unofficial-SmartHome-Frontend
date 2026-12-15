@@ -1,27 +1,11 @@
 use crate::api_lib::ApiError;
 use crate::client::ShcClient;
-use serde_derive::Deserialize;
-use serde_derive::Serialize;
+use livisi_home::domain::relationship::*;
 
 #[derive(Clone)]
 pub struct Relationship {
     pub base_url: String,
     client: ShcClient,
-}
-
-#[derive(Default, Serialize, Deserialize, Debug)]
-#[serde(rename_all = "camelCase")]
-pub struct RelationshipResponse {
-    pub serial_number: String,
-    pub account_name: String,
-    pub config: RelationshipConfig,
-}
-
-#[derive(Default, Serialize, Deserialize, Debug)]
-#[serde(rename_all = "camelCase")]
-pub struct RelationshipConfig {
-    pub permission: String,
-    pub name: String,
 }
 
 impl Relationship {

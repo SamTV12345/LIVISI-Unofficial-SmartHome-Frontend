@@ -56,7 +56,7 @@ pub(crate) async fn liveness_probe() -> Response {
         .into_response()
 }
 
-/// What the readiness probe needs from the registry, copied out so the
+/// What the readiness probe needs from the home, copied out so the
 /// lock is not held while the response is built.
 struct ReadinessState {
     status_loaded: bool,
@@ -82,7 +82,7 @@ pub(crate) async fn readiness_probe(State(state): State<AppState>) -> Response {
             .into_response();
     }
 
-    let snapshot = state.registry.read(|data| ReadinessState {
+    let snapshot = state.home.read(|data| ReadinessState {
         status_loaded: data.status.is_some(),
         devices: data.devices.len(),
         locations: data.locations.len(),

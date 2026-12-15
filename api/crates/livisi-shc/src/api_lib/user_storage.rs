@@ -1,15 +1,11 @@
 use crate::client::ShcClient;
-use serde_derive::{Deserialize, Serialize};
-use serde_json::Value;
+use livisi_home::domain::user_storage::*;
 
 #[derive(Clone)]
 pub struct UserStorage {
     pub base_url: String,
     client: ShcClient,
 }
-
-#[derive(Serialize, Deserialize, Debug, Clone)]
-pub struct UserStorageResponse(pub Vec<Value>);
 
 impl UserStorage {
     pub fn new(client: &ShcClient) -> Self {

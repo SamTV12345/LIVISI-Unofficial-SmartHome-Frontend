@@ -1,27 +1,11 @@
 use crate::api_lib::ApiError;
 use crate::client::ShcClient;
-use serde_derive::{Deserialize, Serialize};
+use livisi_home::domain::email::*;
 
 #[derive(Clone)]
 pub struct Email {
     pub base_url: String,
     client: ShcClient,
-}
-
-#[derive(Default, Serialize, Deserialize, Debug, Clone)]
-pub struct EmailResponse {
-    pub result: String,
-}
-
-#[derive(Default, Serialize, Deserialize, Debug, Clone)]
-pub struct EmailAPI {
-    server_address: String,
-    server_port_number: i32,
-    email_username: String,
-    email_password: String,
-    recipient_list: Vec<String>,
-    notifications_device_unreachable: bool,
-    notification_device_low_battery: bool,
 }
 
 impl Email {

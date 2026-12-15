@@ -1,5 +1,5 @@
 use super::*;
-use livisi_alerting::{NotificationProviderConfig, WebhookProviderConfig};
+use livisi_sentry::domain::{NotificationProviderConfig, WebhookProviderConfig};
 
 const DEVICE: &str = "3ab75667305a4db88fa62c3944fda20a";
 

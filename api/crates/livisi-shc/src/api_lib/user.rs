@@ -1,27 +1,11 @@
 use crate::api_lib::ApiError;
 use crate::client::ShcClient;
-use serde_derive::Deserialize;
-use serde_derive::Serialize;
+use livisi_home::domain::user::*;
 
 #[derive(Clone)]
 pub struct User {
     pub base_url: String,
     client: ShcClient,
-}
-
-#[derive(Default, Serialize, Deserialize, Debug)]
-#[serde(rename_all = "camelCase")]
-pub struct UserResponse {
-    pub account_name: String,
-    pub password: String,
-    pub tenant_id: String,
-    pub data: UserData,
-}
-
-#[derive(Default, Serialize, Deserialize, Debug)]
-#[serde(rename_all = "camelCase")]
-pub struct UserData {
-    latest_ta_c_accepted: bool,
 }
 
 impl User {

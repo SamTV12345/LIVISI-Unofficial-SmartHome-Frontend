@@ -4,7 +4,7 @@
 use axum::extract::State;
 use axum::extract::ws::{Message as WsMessage, WebSocket, WebSocketUpgrade};
 use axum::response::IntoResponse;
-use livisi_shc::SocketEvent;
+use livisi_home::domain::socket_event::SocketEvent;
 use serde_json::json;
 use tokio::sync::broadcast;
 

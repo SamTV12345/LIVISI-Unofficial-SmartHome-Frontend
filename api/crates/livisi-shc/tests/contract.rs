@@ -2,9 +2,9 @@
 //! which rejects whatever the SHC's API reference (or the real controller's
 //! behaviour, as captured in the fixtures) would reject.
 
-use livisi_shc::api_lib::action::ActionPost;
-use livisi_shc::api_lib::livisi_response_type::LivisResponseType;
-use livisi_shc::api_lib::message::MessageRead;
+use livisi_home::domain::action::ActionPost;
+use livisi_home::domain::livisi_response_type::LivisResponseType;
+use livisi_home::domain::message::MessageRead;
 use livisi_shc::{ShcApi, ShcClient};
 use livisi_shc_mock::{MockShc, PASSWORD, USERNAME};
 use serde_json::{Value, json};

@@ -12,7 +12,7 @@ use tokio::sync::mpsc;
 use tungstenite::connect;
 
 use crate::client::ShcClient;
-use crate::models::socket_event::SocketEvent;
+use livisi_home::domain::socket_event::SocketEvent;
 
 /// SHC 1 ("Classic") hosts the events websocket on the same port as its REST
 /// API (8080); SHC 2 uses a dedicated port (9090). See the openHAB

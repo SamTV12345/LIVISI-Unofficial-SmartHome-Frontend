@@ -94,6 +94,7 @@ checksum = "7f202df86484c868dbad7eaa557ef785d5c66295e41b460ef922eca0723b842c"
 name = "api"
 version = "0.1.0"
 dependencies = [
+ "async-trait",
  "axum",
  "base64 0.23.1",
  "chrono",
@@ -102,10 +103,12 @@ dependencies = [
  "include_dir",
  "jsonwebtoken",
  "kv",
- "livisi-alerting",
  "livisi-events",
+ "livisi-home",
  "livisi-infrastructure",
- "livisi-registry",
+ "livisi-notifiers",
+ "livisi-postgres",
+ "livisi-sentry",
  "livisi-shc",
  "livisi-shc-mock",
  "livisi-snapshots",
@@ -117,6 +120,7 @@ dependencies = [
  "sunrise",
  "tokio",
  "tokio-postgres",
+ "toml 0.8.23",
  "tungstenite",
  "urlencoding",
  "utoipa",
@@ -1614,7 +1618,7 @@ dependencies = [
  "serde",
  "sled",
  "thiserror 1.0.69",
- "toml",
+ "toml 0.5.11",
 ]
 
 [[package]]
@@ -1666,20 +1670,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6373607a59f0be73a39b6fe456b8192fcc3585f602af20751600e974dd455e77"
 
 [[package]]
-name = "livisi-alerting"
-version = "0.1.0"
-dependencies = [
- "chrono",
- "livisi-events",
- "livisi-infrastructure",
- "log",
- "reqwest 0.13.5",
- "serde",
- "serde_json",
- "tokio",
-]
-
-[[package]]
 name = "livisi-events"
 version = "0.1.0"
 dependencies = [
@@ -1697,6 +1687,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "livisi-home"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "chrono",
+ "log",
+ "serde",
+ "serde_json",
+ "sunrise",
+]
+
+[[package]]
 name = "livisi-infrastructure"
 version = "0.1.0"
 dependencies = [
@@ -1706,23 +1708,49 @@ dependencies = [
 ]
 
 [[package]]
-name = "livisi-registry"
+name = "livisi-notifiers"
 version = "0.1.0"
 dependencies = [
+ "async-trait",
+ "livisi-sentry",
+ "reqwest 0.13.5",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "livisi-postgres"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "livisi-infrastructure",
+ "livisi-sentry",
+ "livisi-snapshots",
+ "serde_json",
+ "tokio-postgres",
+]
+
+[[package]]
+name = "livisi-sentry"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
  "chrono",
- "livisi-events",
- "livisi-shc",
  "log",
  "serde",
  "serde_json",
+ "tokio",
 ]
 
 [[package]]
 name = "livisi-shc"
 version = "0.1.0"
 dependencies = [
+ "async-trait",
  "base64 0.23.1",
  "http",
+ "livisi-home",
  "livisi-shc-mock",
  "log",
  "reqwest 0.13.5",
@@ -1751,11 +1779,9 @@ dependencies = [
 name = "livisi-snapshots"
 version = "0.1.0"
 dependencies = [
- "livisi-events",
- "livisi-infrastructure",
- "log",
- "serde",
+ "async-trait",
  "serde_json",
+ "tokio",
 ]
 
 [[package]]
@@ -2860,6 +2886,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "serde_spanned"
+version = "0.6.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bf41e0cfaf7226dca15e8197172c295a782857fcb97fad1808a166870dee75a3"
+dependencies = [
+ "serde",
+]
+
+[[package]]
 name = "serde_urlencoded"
 version = "0.7.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3322,6 +3357,47 @@ checksum = "f4f7f0dd8d50a853a531c426359045b1998f04219d88799810762cd4ad314234"
 dependencies = [
  "serde",
 ]
+
+[[package]]
+name = "toml"
+version = "0.8.23"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "dc1beb996b9d83529a9e75c17a1686767d148d70663143c7854d8b4a09ced362"
+dependencies = [
+ "serde",
+ "serde_spanned",
+ "toml_datetime",
+ "toml_edit",
+]
+
+[[package]]
+name = "toml_datetime"
+version = "0.6.11"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "22cddaf88f4fbc13c51aebbf5f8eceb5c7c5a9da2ac40a13519eb5b0a0e8f11c"
+dependencies = [
+ "serde",
+]
+
+[[package]]
+name = "toml_edit"
+version = "0.22.27"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "41fe8c660ae4257887cf66394862d21dbca4a6ddd26f04a3560410406a2f819a"
+dependencies = [
+ "indexmap",
+ "serde",
+ "serde_spanned",
+ "toml_datetime",
+ "toml_write",
+ "winnow",
+]
+
+[[package]]
+name = "toml_write"
+version = "0.1.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5d99f8c9a7727884afe522e9bd5edbfc91a3312b36a77b5fb8926e4c31a41801"
 
 [[package]]
 name = "tower"
@@ -4087,6 +4163,15 @@ name = "windows_x86_64_msvc"
 version = "0.53.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d6bbff5f0aada427a1e5a6da5f1f98158182f26556f345ac9e04d36d0ebed650"
+
+[[package]]
+name = "winnow"
+version = "0.7.15"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "df79d97927682d2fd8adb29682d1140b343be4ac0f08fd68b7765d9c059d3945"
+dependencies = [
+ "memchr",
+]
 
 [[package]]
 name = "wit-bindgen"

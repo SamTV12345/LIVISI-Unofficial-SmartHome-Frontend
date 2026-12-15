@@ -1,24 +1,27 @@
-//! The contexts wired together the way `Application::build` does it, against
+//! The parts wired together the way `Application::build` does it, against
 //! a real Postgres (`LIVISI_TEST_DATABASE_URL`).
 
 use std::sync::Arc;
 use std::time::Duration;
 
-use livisi_alerting::{
-    AlertingService, NotificationProviderConfig, SentrySettings, WebhookProviderConfig,
-};
 use livisi_events::{EventBus, EventBusConfig};
+use livisi_home::application::{Controller, HomeEvents, HomeService, HomeState};
+use livisi_home::domain::capability::CapabilityStateResponse;
+use livisi_home::domain::device::DeviceResponse;
+use livisi_home::domain::socket_event::SocketEvent;
 use livisi_infrastructure::Database;
-use livisi_registry::Registry;
-use livisi_shc::SocketEvent;
-use livisi_shc::api_lib::capability::CapabilityStateResponse;
-use livisi_shc::api_lib::device::DeviceResponse;
+use livisi_notifiers::HttpNotifier;
+use livisi_postgres::{PostgresSettingsRepository, PostgresSnapshotRepository};
+use livisi_sentry::application::SentryService;
+use livisi_sentry::domain::{NotificationProviderConfig, SentrySettings, WebhookProviderConfig};
+use livisi_shc::{ShcClient, ShcController};
 use serde_json::json;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
 use tokio::sync::mpsc;
 use uuid::Uuid;
 
+use crate::event_bus::BusHomeEvents;
 use crate::web::ws::LiveFeed;
 
 const DEFAULT_TEST_DATABASE_URL: &str = "postgres://postgres:postgres@127.0.0.1:55002/postgres";
@@ -69,8 +72,12 @@ async fn flaky_webhook() -> (String, mpsc::UnboundedReceiver<String>) {
     (url, rx)
 }
 
-fn registry_with_front_door() -> Registry {
-    let registry = Registry::new();
+fn home_with_front_door() -> HomeService {
+    // Nothing here talks to a controller; the port is only needed to be built.
+    let controller: Arc<dyn Controller> = Arc::new(ShcController::new(ShcClient::new(
+        "http://127.0.0.1:1".to_string(),
+    )));
+    let home = HomeService::new(controller, HomeState::new());
     let devices: DeviceResponse = serde_json::from_value(json!([{
         "manufacturer": "RWE",
         "type": "WDS",
@@ -88,11 +95,11 @@ fn registry_with_front_door() -> Registry {
         "state": { "isOpen": { "value": false, "lastChanged": "2024-01-01T00:00:00Z" } }
     }]))
     .unwrap();
-    registry.write(|data| {
+    home.state().write(|data| {
         data.set_devices(devices);
         data.set_capabilities_state(states);
     });
-    registry
+    home
 }
 
 #[tokio::test]
@@ -109,8 +116,15 @@ async fn a_low_battery_reaches_the_webhook_even_after_a_failed_attempt() {
     bus.migrate().await.unwrap();
 
     let (url, mut webhook) = flaky_webhook().await;
-    let alerting = Arc::new(AlertingService::new(database).await.unwrap());
-    alerting
+    let sentry = Arc::new(
+        SentryService::new(
+            Arc::new(PostgresSettingsRepository::new(database).await.unwrap()),
+            Arc::new(HttpNotifier::new().unwrap()),
+        )
+        .await
+        .unwrap(),
+    );
+    sentry
         .update_settings(SentrySettings {
             enabled: true,
             monitored_device_ids: vec![],
@@ -121,13 +135,14 @@ async fn a_low_battery_reaches_the_webhook_even_after_a_failed_attempt() {
         })
         .await
         .unwrap();
-    livisi_alerting::subscribe(&bus, alerting);
+    crate::event_bus::subscribe_sentry(&bus, sentry);
     let processor = bus.spawn_processor();
 
-    let registry = registry_with_front_door();
+    let home = home_with_front_door();
     let live = LiveFeed::new();
     let (events_tx, events_rx) = mpsc::channel(8);
-    crate::ingest::spawn(events_rx, registry.clone(), bus.clone(), live);
+    let published: Arc<dyn HomeEvents> = Arc::new(BusHomeEvents::new(bus.clone()));
+    crate::ingest::spawn(events_rx, home.clone(), published, live);
 
     let event: SocketEvent = serde_json::from_value(json!({
         "type": "StateChanged",
@@ -154,9 +169,9 @@ async fn a_low_battery_reaches_the_webhook_even_after_a_failed_attempt() {
 
 #[tokio::test]
 async fn a_refresh_is_snapshotted_and_can_be_restored() {
-    use crate::application::RegistryConfig;
-    use livisi_registry::ConfigRefreshed;
-    use livisi_snapshots::{SnapshotRepository, Snapshots};
+    use crate::application::HomeConfig;
+    use livisi_home::domain::{ConfigRefreshed, HomeEvent};
+    use livisi_snapshots::Snapshots;
 
     let database = database_in_fresh_schema().await;
     let bus = EventBus::new(
@@ -168,15 +183,18 @@ async fn a_refresh_is_snapshotted_and_can_be_restored() {
     );
     bus.migrate().await.unwrap();
 
-    let registry = registry_with_front_door();
+    let home = home_with_front_door();
     let snapshots = Snapshots::new(
-        SnapshotRepository::new(database).await.unwrap(),
-        Arc::new(RegistryConfig(registry.clone())),
+        Arc::new(PostgresSnapshotRepository::new(database).await.unwrap()),
+        Arc::new(HomeConfig(home.state().clone())),
     );
-    livisi_snapshots::subscribe(&bus, snapshots.clone());
+    crate::event_bus::subscribe_snapshots(&bus, snapshots.clone());
     let processor = bus.spawn_processor();
 
-    bus.publish(&ConfigRefreshed { device_count: 1 })
+    BusHomeEvents::new(bus.clone())
+        .publish(&HomeEvent::ConfigRefreshed(ConfigRefreshed {
+            device_count: 1,
+        }))
         .await
         .unwrap();
 
@@ -190,9 +208,9 @@ async fn a_refresh_is_snapshotted_and_can_be_restored() {
         }
     }
     assert!(restored, "no snapshot was written");
-    registry.write(|data| data.devices.clear());
+    home.state().write(|data| data.devices.clear());
     snapshots.restore_latest().await.unwrap();
-    assert_eq!(registry.read(|data| data.devices.len()), 1);
+    assert_eq!(home.read(|data| data.devices.len()), 1);
 
     processor.stop(Duration::from_secs(2)).await;
 }

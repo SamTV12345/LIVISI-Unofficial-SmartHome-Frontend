@@ -1,16 +1,22 @@
-//! Everything that talks to the LIVISI Smart Home Controller (SHC).
+//! Adapter to the LIVISI Smart Home Controller (SHC).
 //!
-//! The SHC is an external system with its own vocabulary. This crate is the
-//! anti-corruption layer: it knows the REST resources ([`api_lib`]), the
-//! wire format of its realtime events ([`models::socket_event`]) and how to
-//! authenticate ([`client::ShcClient`]). No other context speaks to the SHC.
+//! The SHC is an external system. This crate speaks its protocol (REST in
+//! [`api_lib`], the realtime socket in [`listener`], authentication in
+//! [`client::ShcClient`]) and implements the home's [`Controller`] port with
+//! it, so nothing else needs to know how the SHC is reached. It is the
+//! anti-corruption layer: protocol quirks (the Classic generation's `[]` for
+//! `null`, error bodies, token handling) end here.
+//!
+//! [`Controller`]: livisi_home::application::Controller
 
 pub mod api_lib;
 pub mod client;
+pub mod controller;
 pub mod listener;
 pub mod models;
 pub mod shc_api;
 
 pub use client::ShcClient;
-pub use models::socket_event::SocketEvent;
+pub use controller::ShcController;
+pub use livisi_home::domain::socket_event::SocketEvent;
 pub use shc_api::ShcApi;

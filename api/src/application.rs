@@ -1,7 +1,8 @@
-//! The one place where the contexts are wired together: who gets which
-//! database, which handlers listen to which events, and what runs in the
-//! background. The contexts themselves know nothing about each other, only
-//! about the events they publish and read.
+//! The composition root: the one place that knows every part. It picks the
+//! adapters (the SHC, Postgres, the event bus, HTTP notifications), hands them
+//! to the use cases through their ports, and starts what runs in the
+//! background. The dependencies point inwards: adapters know the contexts,
+//! the contexts know nothing of the adapters.
 
 use std::env::var;
 use std::fs;
@@ -10,38 +11,41 @@ use std::time::Duration;
 
 use axum::Router;
 use kv::Config;
-use livisi_alerting::AlertingService;
 use livisi_events::{EventBus, EventBusConfig, ProcessorHandle};
+use livisi_home::application::{HomeEvents, HomeService, HomeState};
+use livisi_home::domain::Home;
 use livisi_infrastructure::Database;
-use livisi_registry::{Data, Registry};
-use livisi_shc::{ShcApi, ShcClient};
-use livisi_snapshots::{ConfigStore, SnapshotRepository, Snapshots};
+use livisi_notifiers::HttpNotifier;
+use livisi_postgres::{PostgresSettingsRepository, PostgresSnapshotRepository};
+use livisi_sentry::application::SentryService;
+use livisi_shc::{ShcClient, ShcController};
+use livisi_snapshots::{ConfigStore, Snapshots};
 use serde_json::Value;
 use tokio::sync::mpsc;
 
 use crate::cli::Args;
+use crate::event_bus::{BusHomeEvents, subscribe_sentry, subscribe_snapshots};
 use crate::web::auth::{AuthRuntime, Lookup, build_auth_runtime_from, process_env};
 use crate::web::health::shutdown_signal;
 use crate::web::ws::LiveFeed;
-use crate::{ingest, refresh, web};
+use crate::{ingest, web};
 
 /// What the web layer needs, handed to every request.
 #[derive(Clone)]
 pub(crate) struct AppState {
-    pub shc: ShcApi,
-    pub registry: Registry,
+    pub home: HomeService,
     pub bus: Arc<EventBus>,
-    pub alerting: Arc<AlertingService>,
+    pub sentry: Arc<SentryService>,
     pub live: LiveFeed,
     pub kv_store: kv::Store,
     pub resource_base_url: String,
     pub auth_runtime: AuthRuntime,
 }
 
-/// The registry as the configuration the snapshots context keeps.
-pub(crate) struct RegistryConfig(pub(crate) Registry);
+/// The home as the configuration the snapshots keep.
+pub(crate) struct HomeConfig(pub(crate) HomeState);
 
-impl ConfigStore for RegistryConfig {
+impl ConfigStore for HomeConfig {
     fn export(&self) -> Option<Value> {
         self.0.export()
     }
@@ -124,44 +128,54 @@ impl Application {
         let bus = EventBus::new(database.clone(), EventBusConfig::default());
         bus.migrate().await.map_err(|err| err.to_string())?;
 
-        // Contexts
+        // Adapters
         let client = match settings.events_port {
             Some(port) => ShcClient::new(base_url.clone()).with_events_port(port),
             None => ShcClient::new(base_url.clone()),
         };
-        let shc = ShcApi::new(&client);
-        let registry = Registry::new();
-        let alerting = Arc::new(AlertingService::new(database.clone()).await?);
+        let controller = Arc::new(ShcController::new(client.clone()));
+        let published: Arc<dyn HomeEvents> = Arc::new(BusHomeEvents::new(bus.clone()));
+
+        // Contexts, each behind its ports
+        let state = HomeState::new();
+        let home = HomeService::new(controller, state.clone());
+        let sentry = Arc::new(
+            SentryService::new(
+                Arc::new(PostgresSettingsRepository::new(database.clone()).await?),
+                Arc::new(HttpNotifier::new()?),
+            )
+            .await?,
+        );
         let snapshots = Snapshots::new(
-            SnapshotRepository::new(database).await?,
-            Arc::new(RegistryConfig(registry.clone())),
+            Arc::new(PostgresSnapshotRepository::new(database).await?),
+            Arc::new(HomeConfig(state)),
         );
 
         // Who reacts to what. Every handler is registered before the first
         // event can be published.
-        livisi_alerting::subscribe(&bus, alerting.clone());
-        livisi_snapshots::subscribe(&bus, snapshots.clone());
+        subscribe_sentry(&bus, sentry.clone());
+        subscribe_snapshots(&bus, snapshots.clone());
         let processor = bus.spawn_processor();
 
         let live = LiveFeed::new();
 
-        // Initial state of the registry
+        // Initial state of the home
         if let Some(path) = &args.file {
-            load_from_file(&registry, path);
+            load_from_file(&home, path);
         } else if args.restore {
             log::info!("Restoring configuration from the latest snapshot.");
             if let Err(err) = snapshots.restore_latest().await {
                 log::error!("Could not restore snapshot: {}", err);
             }
         } else {
-            refresh::refresh_and_announce(&client, &shc, &registry, &bus).await;
+            home.refresh(published.as_ref()).await;
         }
 
         // Realtime events of the SHC
         if args.file.is_none() {
             let (events_tx, events_rx) = mpsc::channel(1024);
-            ingest::spawn(events_rx, registry.clone(), bus.clone(), live.clone());
-            let classic = registry.clone();
+            ingest::spawn(events_rx, home.clone(), published.clone(), live.clone());
+            let classic = home.clone();
             livisi_shc::listener::spawn(
                 client.clone(),
                 move || classic.is_classic_controller(),
@@ -169,19 +183,12 @@ impl Application {
             );
         }
 
-        spawn_daily_refresh(
-            args.restore,
-            client.clone(),
-            shc.clone(),
-            registry.clone(),
-            bus.clone(),
-        );
+        spawn_daily_refresh(args.restore, home.clone(), published.clone());
 
         let state = AppState {
-            shc,
-            registry,
+            home,
             bus,
-            alerting,
+            sentry,
             live,
             kv_store,
             resource_base_url: base_url.replace(":8080", ""),
@@ -228,11 +235,11 @@ impl Application {
     }
 }
 
-fn load_from_file(registry: &Registry, path: &str) {
+fn load_from_file(home: &HomeService, path: &str) {
     log::info!("Reading from file: {}", path);
     match fs::read_to_string(path) {
-        Ok(content) => match serde_json::from_str::<Data>(&content) {
-            Ok(data) => registry.write(|current| current.clone_from(&data)),
+        Ok(content) => match serde_json::from_str::<Home>(&content) {
+            Ok(data) => home.state().write(|current| current.clone_from(&data)),
             Err(err) => log::error!("Error: {}", err),
         },
         Err(err) => log::error!("Error: {}", err),
@@ -242,13 +249,7 @@ fn load_from_file(registry: &Registry, path: &str) {
 /// Refresh the cache slightly more than once a day, matching the previous
 /// schedule (1 day + 10 minutes). `interval` fires immediately on its first
 /// tick, which we discard so we don't repeat the initial refresh done above.
-fn spawn_daily_refresh(
-    restore: bool,
-    client: ShcClient,
-    shc: ShcApi,
-    registry: Registry,
-    bus: Arc<EventBus>,
-) {
+fn spawn_daily_refresh(restore: bool, home: HomeService, published: Arc<dyn HomeEvents>) {
     tokio::spawn(async move {
         log::info!("Starting scheduler");
         let period = Duration::from_secs(24 * 60 * 60 + 10 * 60);
@@ -261,7 +262,7 @@ fn spawn_daily_refresh(
                 continue;
             }
             log::info!("Fetching data");
-            refresh::refresh_and_announce(&client, &shc, &registry, &bus).await;
+            home.refresh(published.as_ref()).await;
         }
     });
 }

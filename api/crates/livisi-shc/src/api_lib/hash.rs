@@ -1,18 +1,11 @@
 use crate::api_lib::ApiError;
 use crate::client::ShcClient;
-use serde_derive::Deserialize;
-use serde_derive::Serialize;
+use livisi_home::domain::hash::*;
 
 #[derive(Clone)]
 pub struct Hash {
     pub base_url: String,
     client: ShcClient,
-}
-
-#[derive(Default, Serialize, Deserialize, Debug)]
-#[serde(rename_all = "camelCase")]
-pub struct HashResponse {
-    pub hash: String,
 }
 
 impl Hash {

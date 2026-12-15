@@ -7,7 +7,6 @@ pub mod email;
 pub mod hash;
 pub mod home;
 pub mod interaction;
-pub mod livisi_response_type;
 pub mod location;
 pub mod message;
 pub mod product;

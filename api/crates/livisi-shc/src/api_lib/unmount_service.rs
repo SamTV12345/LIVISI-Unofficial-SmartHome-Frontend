@@ -1,19 +1,13 @@
 use crate::api_lib::ApiError;
 use crate::client::ShcClient;
-use serde_derive::{Deserialize, Serialize};
-
-use crate::api_lib::livisi_response_type::LivisResponseType;
+use livisi_home::domain::livisi_response_type::LivisResponseType;
+use livisi_home::domain::unmount_service::*;
 
 #[derive(Clone)]
 pub struct USBService {
     base_url: String,
     client: ShcClient,
     usb_status: String,
-}
-
-#[derive(Serialize, Deserialize, Debug, Clone)]
-pub struct USBStatus {
-    pub external_storage: bool,
 }
 
 impl USBService {

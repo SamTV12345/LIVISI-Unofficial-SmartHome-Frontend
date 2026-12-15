@@ -5,8 +5,8 @@ use base64::Engine;
 use base64::engine::general_purpose;
 use reqwest::header::{ACCEPT, AUTHORIZATION, HeaderMap, HeaderValue};
 
-use crate::api_lib::livisi_response_type::LivisResponseType;
 use crate::models::token::{Token, TokenRequest};
+use livisi_home::domain::livisi_response_type::LivisResponseType;
 
 const USER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36";
 

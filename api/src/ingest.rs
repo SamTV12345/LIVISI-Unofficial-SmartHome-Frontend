@@ -1,13 +1,11 @@
-//! What happens to an event of the SHC once it arrives: the registry applies
-//! it, the UI sees it right away, and whatever it meant in domain terms goes
-//! out on the event bus.
+//! What happens to an event of the SHC once it arrives: the home applies it,
+//! the UI sees it right away, and whatever it meant in the home's terms goes
+//! out through the home's event port.
 
 use std::sync::Arc;
 
-use livisi_events::EventBus;
-use livisi_registry::Registry;
-use livisi_shc::SocketEvent;
-use livisi_shc::models::socket_event::{Properties, SocketData};
+use livisi_home::application::{HomeEvents, HomeService};
+use livisi_home::domain::socket_event::{Properties, SocketData, SocketEvent};
 use tokio::sync::mpsc;
 use tokio::task::JoinHandle;
 
@@ -15,13 +13,13 @@ use crate::web::ws::LiveFeed;
 
 pub fn spawn(
     mut events: mpsc::Receiver<SocketEvent>,
-    registry: Registry,
-    bus: Arc<EventBus>,
+    home: HomeService,
+    published: Arc<dyn HomeEvents>,
     live: LiveFeed,
 ) -> JoinHandle<()> {
     tokio::spawn(async move {
         while let Some(mut event) = events.recv().await {
-            let changes = registry.apply_socket_event(&mut event);
+            let changes = home.apply_controller_event(&mut event);
 
             if let Some(Properties::Value(props)) = &event.properties {
                 log::debug!("Unhandled websocket properties payload: {}", props);
@@ -34,7 +32,7 @@ pub fn spawn(
             live.send(&event);
 
             for change in changes {
-                if let Err(err) = change.publish(&bus).await {
+                if let Err(err) = published.publish(&change).await {
                     log::error!("Could not publish {:?}: {}", change, err);
                 }
             }

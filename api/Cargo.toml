@@ -4,9 +4,11 @@ members = [
     "crates/livisi-infrastructure",
     "crates/livisi-events",
     "crates/livisi-shc",
-    "crates/livisi-registry",
-    "crates/livisi-alerting",
+    "crates/livisi-home",
+    "crates/livisi-sentry",
     "crates/livisi-snapshots",
+    "crates/livisi-postgres",
+    "crates/livisi-notifiers",
     "crates/livisi-shc-mock",
 ]
 resolver = "3"
@@ -18,13 +20,16 @@ edition = "2024"
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [dependencies]
-livisi-alerting = { path = "crates/livisi-alerting" }
+livisi-notifiers = { path = "crates/livisi-notifiers" }
+livisi-postgres = { path = "crates/livisi-postgres" }
+livisi-sentry = { path = "crates/livisi-sentry" }
 livisi-events = { path = "crates/livisi-events" }
 livisi-infrastructure = { path = "crates/livisi-infrastructure" }
-livisi-registry = { path = "crates/livisi-registry" }
+livisi-home = { path = "crates/livisi-home" }
 livisi-shc = { path = "crates/livisi-shc" }
 livisi-snapshots = { path = "crates/livisi-snapshots" }
 reqwest = { version = "0.13.4", features = ["json"] }
+async-trait = "0.1"
 serde = { version = "1.0.228", features = ["derive"] }
 chrono = "0.4.44"
 tokio = { version = "1.52.3", features = ["full"] }
@@ -43,6 +48,7 @@ include_dir = "0.7.4"
 utoipa = { version = "6.0.0", features = ["chrono"] }
 
 [dev-dependencies]
+toml = "0.8"
 livisi-shc-mock = { path = "crates/livisi-shc-mock" }
 tungstenite = "0.29.0"
 tokio-postgres = "0.7"
