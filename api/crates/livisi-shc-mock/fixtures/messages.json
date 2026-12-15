@@ -1,0 +1,116 @@
+[
+  {
+    "id": "21c509371e95491c9684c1d8e64fb421",
+    "type": "LogLevelChanged",
+    "class": "message",
+    "namespace": "core.RWE",
+    "timestamp": "2024-07-28T19:48:04.781511Z",
+    "read": true,
+    "devices": [],
+    "capabilities": [],
+    "properties": {
+      "deviceLocation": null,
+      "deviceName": null,
+      "deviceSerial": null,
+      "namespace": null,
+      "requesterInfo": "Administrator",
+      "shcRemoteRebootReason": null,
+      "read": null
+    }
+  },
+  {
+    "id": "6f04712dec6746839a2a5af419c83ce8",
+    "type": "LogLevelChanged",
+    "class": "message",
+    "namespace": "core.RWE",
+    "timestamp": "2024-07-28T20:40:07.091301Z",
+    "read": true,
+    "devices": [],
+    "capabilities": [],
+    "properties": {
+      "deviceLocation": null,
+      "deviceName": null,
+      "deviceSerial": null,
+      "namespace": null,
+      "requesterInfo": "Administrator",
+      "shcRemoteRebootReason": null,
+      "read": null
+    }
+  },
+  {
+    "id": "8525d4a61ece486495bc0849c185cd7a",
+    "type": "LogLevelChanged",
+    "class": "message",
+    "namespace": "core.RWE",
+    "timestamp": "2024-07-28T20:44:26.822334Z",
+    "read": true,
+    "devices": [],
+    "capabilities": [],
+    "properties": {
+      "deviceLocation": null,
+      "deviceName": null,
+      "deviceSerial": null,
+      "namespace": null,
+      "requesterInfo": "Administrator",
+      "shcRemoteRebootReason": null,
+      "read": null
+    }
+  },
+  {
+    "id": "1f958d82d3bc42f8950f8cd2b636e118",
+    "type": "LogLevelChanged",
+    "class": "message",
+    "namespace": "core.RWE",
+    "timestamp": "2024-07-28T20:56:41.377427Z",
+    "read": true,
+    "devices": [],
+    "capabilities": [],
+    "properties": {
+      "deviceLocation": null,
+      "deviceName": null,
+      "deviceSerial": null,
+      "namespace": null,
+      "requesterInfo": "Administrator",
+      "shcRemoteRebootReason": null,
+      "read": null
+    }
+  },
+  {
+    "id": "9900c6746f4e4196ba9af989841d98eb",
+    "type": "LogLevelChanged",
+    "class": "message",
+    "namespace": "core.RWE",
+    "timestamp": "2024-07-28T20:58:12.513143Z",
+    "read": true,
+    "devices": [],
+    "capabilities": [],
+    "properties": {
+      "deviceLocation": null,
+      "deviceName": null,
+      "deviceSerial": null,
+      "namespace": null,
+      "requesterInfo": "Administrator",
+      "shcRemoteRebootReason": null,
+      "read": null
+    }
+  },
+  {
+    "id": "0e6842dfcb994426bd400bb48acd37ab",
+    "type": "LogLevelChanged",
+    "class": "message",
+    "namespace": "core.RWE",
+    "timestamp": "2024-07-28T20:58:31.697346Z",
+    "read": true,
+    "devices": [],
+    "capabilities": [],
+    "properties": {
+      "deviceLocation": null,
+      "deviceName": null,
+      "deviceSerial": null,
+      "namespace": null,
+      "requesterInfo": "Administrator",
+      "shcRemoteRebootReason": null,
+      "read": null
+    }
+  }
+]

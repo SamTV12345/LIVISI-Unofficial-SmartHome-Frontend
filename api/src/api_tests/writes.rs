@@ -1,0 +1,258 @@
+use super::*;
+
+#[tokio::test]
+async fn a_location_can_be_created_changed_and_deleted_through_the_gateway() {
+    let gateway = Gateway::start().await;
+    let (status, created) = gateway
+        .post(
+            "/location",
+            json!({"id": "", "config": {"name": "Keller", "type": "Basement"}}),
+        )
+        .await;
+    assert_eq!(status, 200, "{created}");
+    let id = created["id"].as_str().unwrap().to_string();
+    assert!(id.starts_with("created-location-"));
+    assert_eq!(gateway.mock.locations().len(), 8);
+
+    let updated = assert_ok(
+        gateway
+            .put(
+                &format!("/location/{id}"),
+                json!({"id": id, "config": {"name": "Dachboden", "type": "Attic"}}),
+            )
+            .await,
+    );
+    assert_eq!(updated["config"]["name"], "Dachboden");
+
+    let deleted = assert_ok(gateway.delete(&format!("/location/{id}")).await);
+    assert_eq!(deleted["id"], id);
+    assert_eq!(gateway.mock.locations().len(), 7);
+    gateway.mock.assert_clean();
+}
+
+#[tokio::test]
+async fn deleting_an_unknown_location_is_a_gateway_error() {
+    let gateway = Gateway::start().await;
+    let (status, _) = gateway.delete("/location/nope").await;
+    assert_eq!(status, 502);
+    assert_eq!(gateway.status_of("/location/nope").await, 502);
+}
+
+#[tokio::test]
+async fn a_message_can_be_marked_read_and_deleted() {
+    let gateway = Gateway::start().await;
+    let id = gateway.mock.messages()[0]["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+
+    let (status, _) = gateway
+        .put(&format!("/message/{id}"), json!({"read": true}))
+        .await;
+    assert_eq!(status, 200);
+    assert_eq!(gateway.mock.messages()[0]["read"], true);
+
+    let (status, _) = gateway.delete(&format!("/message/{id}")).await;
+    assert_eq!(status, 200);
+    assert_eq!(gateway.mock.messages().len(), 5);
+
+    // The SHC does not know it anymore, which the gateway reports as a bad request.
+    let (status, _) = gateway.delete(&format!("/message/{id}")).await;
+    assert_eq!(status, 400);
+    let (status, _) = gateway
+        .put(&format!("/message/{id}"), json!({"read": false}))
+        .await;
+    assert_eq!(status, 400);
+    gateway.mock.assert_clean();
+}
+
+#[tokio::test]
+async fn message_updates_need_a_boolean_read_flag() {
+    let gateway = Gateway::start().await;
+    let id = gateway.mock.messages()[0]["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let (status, _) = gateway
+        .put(&format!("/message/{id}"), json!({"read": "yes"}))
+        .await;
+    assert!(status == 400 || status == 422, "status {status}");
+    assert!(
+        gateway
+            .mock
+            .requests_to("PUT", &format!("/message/{id}"))
+            .is_empty()
+    );
+}
+
+#[tokio::test]
+async fn an_interaction_update_goes_to_the_shc_and_refreshes_the_cache() {
+    let gateway = Gateway::start().await;
+    let interactions = assert_ok(gateway.get("/interaction").await);
+    let id = interactions[0]["id"].as_str().unwrap().to_string();
+    let mut body = interactions[0].clone();
+    body["name"] = json!("Flur Licht neu");
+
+    let updated = assert_ok(gateway.put(&format!("/interaction/{id}"), body).await);
+    assert_eq!(updated["name"], "Flur Licht neu");
+    assert_eq!(gateway.mock.interactions()[0]["name"], "Flur Licht neu");
+
+    let all = assert_ok(gateway.get("/api/all").await);
+    let cached: Vec<&Value> = all["interactions"]
+        .as_array()
+        .map(|a| a.iter().collect())
+        .unwrap_or_default();
+    assert!(
+        cached.iter().any(|i| i["name"] == "Flur Licht neu")
+            || all["interactions"]["name"] == "Flur Licht neu",
+        "the registry still has the old interaction: {}",
+        all["interactions"]
+    );
+    gateway.mock.assert_clean();
+}
+
+#[tokio::test]
+async fn the_interaction_update_forwards_unknown_fields_untouched() {
+    let gateway = Gateway::start().await;
+    let interactions = assert_ok(gateway.get("/interaction").await);
+    let id = interactions[0]["id"].as_str().unwrap().to_string();
+    let mut body = interactions[0].clone();
+    body["somethingNew"] = json!({"nested": [1, 2, 3]});
+    assert_ok(gateway.put(&format!("/interaction/{id}"), body).await);
+    let sent = gateway
+        .mock
+        .requests_to("PUT", &format!("/interaction/{id}"))
+        .pop()
+        .unwrap()
+        .body
+        .unwrap();
+    assert_eq!(sent["somethingNew"], json!({"nested": [1, 2, 3]}));
+}
+
+#[tokio::test]
+async fn an_action_reaches_the_shc_exactly_as_the_reference_describes_it() {
+    let gateway = Gateway::start().await;
+    let (status, result) = gateway
+        .post(
+            "/action",
+            json!({
+                "type": "SetState",
+                "id": "",
+                "namespace": "core.RWE",
+                "target": "/capability/b1ca66cd756f48beadd6f5a2bf6d07e3",
+                "params": {"brightness": {"type": "Constant", "value": 0}}
+            }),
+        )
+        .await;
+    assert_eq!(status, 200, "{result}");
+    assert_eq!(result["resultCode"], "Success");
+    gateway.mock.assert_clean();
+}
+
+#[tokio::test]
+async fn a_rejected_action_keeps_the_livisi_error_and_maps_its_status() {
+    let gateway = Gateway::start().await;
+    gateway.mock.fail(
+        "POST",
+        "/action",
+        400,
+        json!({"errorcode": 3001, "description": "invalid", "messages": []}),
+        None,
+    );
+    let (status, body) = gateway
+        .post("/action", json!({"type": "SetState", "id": "", "namespace": "core.RWE", "target": "/capability/x"}))
+        .await;
+    assert_eq!(status, 400);
+    assert_eq!(body["errorcode"], 3001);
+}
+
+#[tokio::test]
+async fn email_settings_are_written_through_and_cached() {
+    let gateway = Gateway::start().await;
+    let mut settings = assert_ok(gateway.get("/email/settings").await);
+    settings["recipient_list"] = json!(["neu@example.org"]);
+    let (status, _) = gateway.put("/email/settings", settings.clone()).await;
+    assert_eq!(status, 204);
+    assert_eq!(
+        gateway.mock.email()["recipient_list"],
+        json!(["neu@example.org"])
+    );
+    let all = assert_ok(gateway.get("/api/all").await);
+    assert_eq!(all["email"]["recipient_list"], json!(["neu@example.org"]));
+    gateway.mock.assert_clean();
+}
+
+#[tokio::test]
+async fn email_settings_with_missing_fields_are_not_sent_on() {
+    let gateway = Gateway::start().await;
+    let (status, _) = gateway
+        .put("/email/settings", json!({"server_address": "x"}))
+        .await;
+    assert!(status == 400 || status == 422, "status {status}");
+    assert!(
+        gateway
+            .mock
+            .requests_to("PUT", "/email/settings")
+            .is_empty()
+    );
+}
+
+#[tokio::test]
+async fn a_failed_email_update_does_not_touch_the_cache() {
+    let gateway = Gateway::start().await;
+    let before = assert_ok(gateway.get("/api/all").await)["email"].clone();
+    let mut settings = assert_ok(gateway.get("/email/settings").await);
+    settings["server_address"] = json!("changed.example.org");
+    gateway.mock.fail(
+        "PUT",
+        "/email/settings",
+        500,
+        json!({"errorcode": 1000}),
+        None,
+    );
+    let (status, _) = gateway.put("/email/settings", settings).await;
+    assert_eq!(status, 500, "the SHC's status is passed on");
+    let after = assert_ok(gateway.get("/api/all").await)["email"].clone();
+    assert_eq!(before, after);
+}
+
+#[tokio::test]
+async fn unmounting_the_usb_storage_calls_the_shc() {
+    let gateway = Gateway::start().await;
+    let response = gateway
+        .http
+        .get(gateway.url("/unmount"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    assert_eq!(response.text().await.unwrap(), "USB storage unmounted.");
+    assert_eq!(gateway.mock.requests_to("GET", "/unmount").len(), 1);
+    gateway.mock.assert_clean();
+}
+
+#[tokio::test]
+async fn triggering_an_interaction_falls_back_to_an_action() {
+    let gateway = Gateway::start().await;
+    let interactions = assert_ok(gateway.get("/interaction").await);
+    let id = interactions[0]["id"].as_str().unwrap();
+    let (status, body) = gateway
+        .post(&format!("/interaction/{id}/trigger"), json!({}))
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let actions = gateway.mock.requests_to("POST", "/action");
+    assert_eq!(actions.len(), 1);
+    assert_eq!(
+        actions[0].body.as_ref().unwrap()["target"],
+        format!("/interaction/{id}")
+    );
+    // The two direct routes do not exist on the SHC (the reference documents
+    // none), so they show up as contract violations; nothing else may.
+    let others: Vec<String> = gateway
+        .mock
+        .violations()
+        .into_iter()
+        .filter(|v| !v.contains("/trigger") && !v.contains("/execute"))
+        .collect();
+    assert!(others.is_empty(), "{others:?}");
+}

@@ -1,0 +1,368 @@
+[
+  {
+    "id": "c4627eb11d574b54bbe5ee8b9f7c3da7",
+    "state": {
+      "onState": {
+        "value": true,
+        "lastChanged": "2024-07-30T02:36:10.038144593+00:00"
+      }
+    }
+  },
+  {
+    "id": "2627ec1ca65942a09d0409c9ebb58888",
+    "state": null
+  },
+  {
+    "id": "785746d9822f4c9fbb81aa695e6924e0",
+    "state": {
+      "remainingQuota": {
+        "value": 0,
+        "lastChanged": "1970-01-01T00:00:00Z"
+      }
+    }
+  },
+  {
+    "id": "f5f8458d68124fab80a6de0b8df8cdce",
+    "state": null
+  },
+  {
+    "id": "05afedf563864236b8625d9fb75f6d14",
+    "state": {
+      "onState": {
+        "value": false,
+        "lastChanged": "1970-01-01T00:00:00Z"
+      }
+    }
+  },
+  {
+    "id": "ca43aa961a794880aa2bc026016fd4fc",
+    "state": {
+      "operationMode": {
+        "value": "Auto",
+        "lastChanged": "1970-01-01T00:00:00Z"
+      },
+      "windowReductionActive": {
+        "value": false,
+        "lastChanged": "1970-01-01T00:00:00Z"
+      },
+      "pointTemperature": {
+        "value": 18,
+        "lastChanged": "2024-08-01T20:00:03.303049Z"
+      }
+    }
+  },
+  {
+    "id": "6a605c933cb644f79a41a072340e3573",
+    "state": {
+      "temperature": {
+        "value": 26.7,
+        "lastChanged": "2024-07-30T00:27:08.632670353+00:00"
+      },
+      "frostWarning": {
+        "value": false,
+        "lastChanged": "1970-01-01T00:00:00Z"
+      }
+    }
+  },
+  {
+    "id": "e1d3f3c13eea46a797144beb439b952f",
+    "state": {
+      "humidity": {
+        "value": 61.5,
+        "lastChanged": "2024-08-01T22:49:02.073806Z"
+      },
+      "moldWarning": {
+        "value": false,
+        "lastChanged": "1970-01-01T00:00:00Z"
+      }
+    }
+  },
+  {
+    "id": "258c8562ae8d4c06aa72923510e1387b",
+    "state": {
+      "operationMode": {
+        "value": "Auto",
+        "lastChanged": "1970-01-01T00:00:00Z"
+      },
+      "pointTemperature": {
+        "value": 21,
+        "lastChanged": "1970-01-01T00:00:00Z"
+      },
+      "windowReductionActive": {
+        "value": false,
+        "lastChanged": "1970-01-01T00:00:00Z"
+      }
+    }
+  },
+  {
+    "id": "55c5aaee140345c1ae14e99b7c627eda",
+    "state": {
+      "temperature": {
+        "value": 22.6,
+        "lastChanged": "2024-07-30T02:47:32.812794823+00:00"
+      },
+      "frostWarning": {
+        "value": false,
+        "lastChanged": "1970-01-01T00:00:00Z"
+      }
+    }
+  },
+  {
+    "id": "adeb18edb3ba4d53b6d3550c84bf527e",
+    "state": {
+      "moldWarning": {
+        "value": false,
+        "lastChanged": "1970-01-01T00:00:00Z"
+      },
+      "humidity": {
+        "value": 74.5,
+        "lastChanged": "2024-07-30T02:22:37.826009936+00:00"
+      }
+    }
+  },
+  {
+    "id": "13f591681f82424d8ce764b649bd8237",
+    "state": null
+  },
+  {
+    "id": "5e91522fcb08465db138f26a24a42493",
+    "state": {
+      "value": {
+        "value": false,
+        "lastChanged": "1970-01-01T00:00:00Z"
+      }
+    }
+  },
+  {
+    "id": "0a3c2707bbcf4163b4715d104bc3d9f2",
+    "state": {
+      "pointTemperature": {
+        "value": 20,
+        "lastChanged": "1970-01-01T00:00:00Z"
+      },
+      "windowReductionActive": {
+        "value": false,
+        "lastChanged": "1970-01-01T00:00:00Z"
+      },
+      "operationMode": {
+        "value": "Manu",
+        "lastChanged": "1970-01-01T00:00:00Z"
+      }
+    }
+  },
+  {
+    "id": "f852f9a2cef24b6f9536b8db916dca83",
+    "state": {
+      "frostWarning": {
+        "value": false,
+        "lastChanged": "1970-01-01T00:00:00Z"
+      },
+      "temperature": {
+        "value": 24.5,
+        "lastChanged": "2024-07-30T03:03:37.108432665+00:00"
+      }
+    }
+  },
+  {
+    "id": "593da80fff674ec99f0d69a6faed11b8",
+    "state": {
+      "humidity": {
+        "value": 67.5,
+        "lastChanged": "2024-07-30T03:03:37.215827025+00:00"
+      },
+      "moldWarning": {
+        "value": false,
+        "lastChanged": "1970-01-01T00:00:00Z"
+      }
+    }
+  },
+  {
+    "id": "4792d8a152b64f92a7ad7457422e4fd7",
+    "state": {
+      "setpointTemperature": {
+        "value": 20,
+        "lastChanged": "1970-01-01T00:00:00Z"
+      }
+    }
+  },
+  {
+    "id": "c24b35a83a984bafba40ea344608ccb5",
+    "state": {
+      "temperature": {
+        "value": 24.5,
+        "lastChanged": "2024-07-30T03:03:37.216053319+00:00"
+      }
+    }
+  },
+  {
+    "id": "19ca34ca052844129f6e01d34f8c9889",
+    "state": {
+      "humidity": {
+        "value": 67.5,
+        "lastChanged": "2024-07-30T03:03:37.216284608+00:00"
+      }
+    }
+  },
+  {
+    "id": "c9e2c74c7ecc44aab02dbad0f93b7058",
+    "state": {
+      "setpointTemperature": {
+        "value": 20,
+        "lastChanged": "2024-07-30T01:42:06.089958003+00:00"
+      }
+    }
+  },
+  {
+    "id": "388cf77f500e4d32bf8fcf3cd4a09d0c",
+    "state": {
+      "temperature": {
+        "value": 26.7,
+        "lastChanged": "2024-07-30T00:27:08.633741076+00:00"
+      }
+    }
+  },
+  {
+    "id": "5e1b6f0788db463c805540a25ac5bdb1",
+    "state": {
+      "humidity": {
+        "value": 61.5,
+        "lastChanged": "2024-08-01T22:49:02.107976Z"
+      }
+    }
+  },
+  {
+    "id": "727d49378f4b49ee97b9c6f8c29124a6",
+    "state": {
+      "windowReductionActive": {
+        "value": false,
+        "lastChanged": "1970-01-01T00:00:00Z"
+      },
+      "operationMode": {
+        "value": "Auto",
+        "lastChanged": "1970-01-01T00:00:00Z"
+      },
+      "pointTemperature": {
+        "value": 21.5,
+        "lastChanged": "1970-01-01T00:00:00Z"
+      }
+    }
+  },
+  {
+    "id": "d700de0905734c4880be21e88ec200fa",
+    "state": {
+      "frostWarning": {
+        "value": false,
+        "lastChanged": "1970-01-01T00:00:00Z"
+      },
+      "temperature": {
+        "value": 25.8,
+        "lastChanged": "2024-07-30T02:33:03.610318981+00:00"
+      }
+    }
+  },
+  {
+    "id": "35a1d93391fb46d4a9af2f43e9ef9be0",
+    "state": {
+      "moldWarning": {
+        "value": false,
+        "lastChanged": "1970-01-01T00:00:00Z"
+      },
+      "humidity": {
+        "value": 66,
+        "lastChanged": "2024-07-30T03:00:32.992841434+00:00"
+      }
+    }
+  },
+  {
+    "id": "f51f5774f6974f7e8a94b228df6a4977",
+    "state": null
+  },
+  {
+    "id": "74a80bc401bf4107b4b02c4900447f1b",
+    "state": null
+  },
+  {
+    "id": "d3266979d4b745d5b392c3199a1bbe20",
+    "state": {
+      "value": {
+        "value": false,
+        "lastChanged": "1970-01-01T00:00:00Z"
+      }
+    }
+  },
+  {
+    "id": "7016cd4da6024fcfa55862687d3070d9",
+    "state": {
+      "setpointTemperature": {
+        "value": 21.5,
+        "lastChanged": "1970-01-01T00:00:00Z"
+      }
+    }
+  },
+  {
+    "id": "077eca39416449ab8ad2bc3c90afe50d",
+    "state": {
+      "temperature": {
+        "value": 25.8,
+        "lastChanged": "2024-07-30T02:33:03.611424510+00:00"
+      }
+    }
+  },
+  {
+    "id": "fbf904d144d84ca6b56ab570f73194ae",
+    "state": {
+      "humidity": {
+        "value": 66,
+        "lastChanged": "2024-07-30T03:00:32.993630433+00:00"
+      }
+    }
+  },
+  {
+    "id": "111f51d57c914850b9fd0c896ed91f8d",
+    "state": {
+      "setpointTemperature": {
+        "value": 21,
+        "lastChanged": "1970-01-01T00:00:00Z"
+      }
+    }
+  },
+  {
+    "id": "5207f3f65cae45d1be69719903184669",
+    "state": {
+      "temperature": {
+        "value": 22.6,
+        "lastChanged": "2024-07-30T02:47:32.813666757+00:00"
+      }
+    }
+  },
+  {
+    "id": "9262f1be8be746d9a90646d56385eaa5",
+    "state": {
+      "humidity": {
+        "value": 74.5,
+        "lastChanged": "2024-07-30T02:22:37.827124232+00:00"
+      }
+    }
+  },
+  {
+    "id": "4b9d22c3573c4c8bbf189c83e200d2f4",
+    "state": {
+      "isDay": {
+        "value": false,
+        "lastChanged": "2024-08-01T19:13:51.009023Z"
+      },
+      "nextTimeEvent": {
+        "value": "2024-08-02T04:05:38+00:00",
+        "lastChanged": "2024-08-01T19:13:51.009854Z"
+      },
+      "nextSunset": {
+        "value": "2024-08-02T19:12:21+00:00",
+        "lastChanged": "2024-08-01T19:13:51.009457Z"
+      },
+      "nextSunrise": {
+        "value": "2024-08-02T04:05:38+00:00",
+        "lastChanged": "1970-01-01T00:00:00Z"
+      }
+    }
+  }
+]

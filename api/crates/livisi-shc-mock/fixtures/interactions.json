@@ -1,0 +1,32 @@
+[
+  {
+    "id": "d51fab5278af4767b369a792b68aaf89",
+    "name": "Flur Licht",
+    "created": "2017-09-06T07:45:32",
+    "modified": "2017-09-06T07:45:32",
+    "freezeTime": 0,
+    "rules": [
+      {
+        "id": "412b741a81a94cc9943bc6f57c773581",
+        "conditionEvaluationDelay": 5,
+        "triggers": [
+          {
+            "type": "Event",
+            "source": "/capability/c28700f45098450eb2411a5bb579cf4d",
+            "eventType": "StateChanged",
+            "conditions": []
+          }
+        ],
+        "constraints": [],
+        "actions": [
+          {
+            "type": "Toggle",
+            "namespace": "core.RWE",
+            "target": "/capability/bda999d2c7934918a88114216ed777d0",
+            "params": {}
+          }
+        ]
+      }
+    ]
+  }
+]

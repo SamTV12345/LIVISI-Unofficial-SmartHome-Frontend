@@ -1,8 +1,8 @@
 import { ReactNode } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { I18nextProvider } from "react-i18next";
-import { i18next } from "@/src/language/i18n";
-import { queryClient } from "@/src/api/queryClient";
+import { i18next } from "@/language/i18n";
+import { queryClient } from "@/app/queryClient";
 
 type TestProvidersProps = {
   children: ReactNode;

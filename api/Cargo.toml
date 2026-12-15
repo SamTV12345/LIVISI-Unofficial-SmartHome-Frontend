@@ -1,3 +1,18 @@
+[workspace]
+members = [
+    ".",
+    "crates/livisi-infrastructure",
+    "crates/livisi-events",
+    "crates/livisi-shc",
+    "crates/livisi-home",
+    "crates/livisi-sentry",
+    "crates/livisi-snapshots",
+    "crates/livisi-postgres",
+    "crates/livisi-notifiers",
+    "crates/livisi-shc-mock",
+]
+resolver = "3"
+
 [package]
 name = "api"
 version = "0.1.0"
@@ -5,24 +20,36 @@ edition = "2024"
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [dependencies]
-urlencoding = "2.1.3"
-reqwest = { version = "0.13.4", features = ["blocking", "json"] }
-serde = { version = "1.0.228" }
+livisi-notifiers = { path = "crates/livisi-notifiers" }
+livisi-postgres = { path = "crates/livisi-postgres" }
+livisi-sentry = { path = "crates/livisi-sentry" }
+livisi-events = { path = "crates/livisi-events" }
+livisi-infrastructure = { path = "crates/livisi-infrastructure" }
+livisi-home = { path = "crates/livisi-home" }
+livisi-shc = { path = "crates/livisi-shc" }
+livisi-snapshots = { path = "crates/livisi-snapshots" }
+reqwest = { version = "0.13.4", features = ["json"] }
+async-trait = "0.1"
+serde = { version = "1.0.228", features = ["derive"] }
 chrono = "0.4.44"
 tokio = { version = "1.52.3", features = ["full"] }
-serde_derive = "1.0.228"
 serde_json = "1.0.150"
 axum = { version = "0.8.9", features = ["ws"] }
 log = "0.4.30"
-tungstenite = { version = "0.29.0", features = ["native-tls"] }
-uuid = { version = "1.23.1", features = ["v4", "serde"] }
 base64 = "0.23.0"
 kv = "0.24.0"
 jsonwebtoken = { version = "11.0.0", features = ["rust_crypto"] }
 env_logger = "0.11.10"
 path-clean = "1.0.1"
 clap = { version = "4.6.1", features = ["derive"] }
+urlencoding = "2.1.3"
 sunrise = "3.0.0"
 include_dir = "0.7.4"
 utoipa = { version = "6.0.0", features = ["chrono"] }
-tokio-postgres = { version = "0.7.15", features = ["with-serde_json-1"] }
+
+[dev-dependencies]
+toml = "0.8"
+livisi-shc-mock = { path = "crates/livisi-shc-mock" }
+tungstenite = "0.29.0"
+tokio-postgres = "0.7"
+uuid = { version = "1", features = ["v7"] }

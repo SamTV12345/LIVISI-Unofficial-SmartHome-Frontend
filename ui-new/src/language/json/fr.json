@@ -551,7 +551,8 @@
       "stats_session": "Session",
       "system_actions_description": "Actions comme la déconnexion, l'éjection USB et la maintenance.",
       "system_actions_title": "Actions système",
-      "usb_connected": "USB connecté"
+      "usb_connected": "USB connecté",
+      "card_events": "Événements"
     },
     "smoke_detector": {
       "alarm_off_title": "Pas d'alarme",
@@ -598,6 +599,25 @@
       "title": "WLAN",
       "wps": "WPS",
       "wps_hint": "Activez WPS sur le routeur et appuyez sur PAIR sur la centrale."
+    },
+    "events": {
+      "title": "Événements",
+      "description": "Les alertes et les instantanés de configuration sont déclenchés par des événements. Les livraisons échouées sont relancées automatiquement ; celles définitivement en échec restent ici jusqu'à une nouvelle tentative.",
+      "status": "Statut",
+      "type": "Événement",
+      "handler": "Gestionnaire",
+      "occurred": "Date",
+      "attempts": "Tentatives",
+      "retry": "Réessayer",
+      "none": "Aucune livraison avec ce statut.",
+      "retry_queued": "Livraison replanifiée.",
+      "retry_failed": "La livraison n'a pas pu être replanifiée.",
+      "next_attempt": "Prochaine tentative : {{time}}",
+      "status_pending": "En attente",
+      "status_processing": "En cours",
+      "status_done": "Terminé",
+      "status_failed": "Échoué",
+      "status_dead": "Abandonné"
     }
   }
 }

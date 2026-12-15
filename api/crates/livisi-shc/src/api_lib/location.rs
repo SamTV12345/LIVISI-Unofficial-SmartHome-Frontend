@@ -1,0 +1,78 @@
+use crate::api_lib::ApiError;
+use crate::client::ShcClient;
+use livisi_home::domain::location::*;
+
+#[derive(Clone)]
+pub struct Location {
+    pub base_url: String,
+    client: ShcClient,
+}
+
+impl Location {
+    pub fn new(client: &ShcClient) -> Self {
+        Self {
+            base_url: client.url("/location"),
+            client: client.clone(),
+        }
+    }
+
+    pub async fn update_location(
+        &self,
+        location_data: LocationResponse,
+        location_id: String,
+    ) -> Result<LocationResponse, ApiError> {
+        let api_client = self.client.http();
+        let response = api_client
+            .put(self.base_url.clone() + "/" + &location_id)
+            .json(&location_data)
+            .send()
+            .await?;
+
+        crate::api_lib::parse_json::<LocationResponse>(response).await
+    }
+
+    pub async fn delete_location(&self, location_id: String) -> Result<LocationResponse, ApiError> {
+        let api_client = self.client.http();
+        let response = api_client
+            .delete(self.base_url.clone() + "/" + &location_id)
+            .send()
+            .await?;
+
+        crate::api_lib::parse_json::<LocationResponse>(response).await
+    }
+
+    pub async fn create_location(
+        &self,
+        location_data: LocationResponse,
+    ) -> Result<LocationResponse, ApiError> {
+        let api_client = self.client.http();
+        let response = api_client
+            .post(self.base_url.clone())
+            .json(&location_data)
+            .send()
+            .await?;
+
+        crate::api_lib::parse_json::<LocationResponse>(response).await
+    }
+
+    pub async fn get_locations(&self) -> Result<Vec<LocationResponse>, crate::api_lib::ApiError> {
+        let api_client = self.client.http();
+
+        let response = api_client.get(self.base_url.clone()).send().await?;
+
+        crate::api_lib::parse_json::<Vec<LocationResponse>>(response).await
+    }
+
+    pub async fn get_location_by_id(
+        &self,
+        location_id: String,
+    ) -> Result<LocationResponse, ApiError> {
+        let api_client = self.client.http();
+        let response = api_client
+            .get(self.base_url.clone() + "/" + &location_id)
+            .send()
+            .await?;
+
+        crate::api_lib::parse_json::<LocationResponse>(response).await
+    }
+}

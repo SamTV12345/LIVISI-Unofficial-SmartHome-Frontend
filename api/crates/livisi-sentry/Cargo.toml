@@ -1,0 +1,15 @@
+[package]
+name = "livisi-sentry"
+version = "0.1.0"
+edition = "2024"
+description = "Sentry mode (core subdomain): which devices are watched, when to notify, what to say. No I/O: notifying and storing are ports."
+
+[dependencies]
+async-trait = "0.1"
+chrono = "0.4.44"
+log = "0.4.35"
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = "1.0.150"
+
+[dev-dependencies]
+tokio = { version = "1.52.3", features = ["rt", "macros"] }

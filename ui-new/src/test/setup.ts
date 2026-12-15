@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll } from "vitest";
-import { queryClient } from "@/src/api/queryClient";
-import { worker } from "@/src/test/msw/browser";
+import { queryClient } from "@/app/queryClient";
+import { worker } from "@/test/msw/browser";
 
 beforeAll(async () => {
   await worker.start({

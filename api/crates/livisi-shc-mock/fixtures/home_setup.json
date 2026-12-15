@@ -1,0 +1,14 @@
+{
+  "id": "home-1",
+  "config": {
+    "country": "DE",
+    "geoLocation": "49.2,6.7",
+    "householdType": "Family",
+    "livingArea": 120,
+    "name": "Zuhause",
+    "numberOfFloors": 2,
+    "numberOfPersons": 3,
+    "postCode": "66359"
+  },
+  "tags": {}
+}

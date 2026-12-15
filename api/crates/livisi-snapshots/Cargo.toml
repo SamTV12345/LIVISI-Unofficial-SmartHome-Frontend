@@ -1,0 +1,12 @@
+[package]
+name = "livisi-snapshots"
+version = "0.1.0"
+edition = "2024"
+description = "Snapshots (supporting subdomain): keep the last good configuration and restore it. No I/O: storing and the configuration are ports."
+
+[dependencies]
+async-trait = "0.1"
+serde_json = "1.0.150"
+
+[dev-dependencies]
+tokio = { version = "1.52.3", features = ["rt", "macros"] }

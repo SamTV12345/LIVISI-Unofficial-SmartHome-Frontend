@@ -1,4 +1,4 @@
-#[path = "../openapi_doc.rs"]
+#[path = "../web/openapi_doc.rs"]
 mod openapi_doc;
 
 use utoipa::OpenApi;

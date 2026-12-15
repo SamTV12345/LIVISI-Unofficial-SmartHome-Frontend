@@ -1,0 +1,364 @@
+use axum::Json;
+use axum::extract::{Path, State};
+use axum::http::{StatusCode, Uri};
+use axum::response::{IntoResponse, Response};
+use serde::Serialize;
+use serde_json::{Value, json};
+use utoipa::OpenApi;
+
+use livisi_home::application::{ControllerError, SunTimesError};
+use livisi_home::domain::action::ActionPost;
+use livisi_home::domain::email::EmailAPI;
+use livisi_home::domain::livisi_response_type::{ErrorConstruct, LivisResponseType};
+use livisi_home::domain::location::LocationResponse;
+use livisi_home::domain::message::MessageRead;
+use livisi_sentry::domain::SentrySettings;
+
+use crate::application::AppState;
+use crate::web::openapi_doc;
+use crate::web::sorting::{
+    sorted_data_value, sorted_devices_map_value, sorted_interactions, sorted_locations,
+};
+
+/// Maps a failed upstream Livisi request to a 502 Bad Gateway instead of
+/// panicking the request handler.
+fn upstream_error(err: ControllerError) -> Response {
+    log::error!("Upstream Livisi request failed: {}", err);
+    (
+        StatusCode::BAD_GATEWAY,
+        Json(json!({ "error": err.to_string() })),
+    )
+        .into_response()
+}
+
+/// The controller answered in a way the gateway cannot pass on.
+fn bad_gateway(error: ControllerError) -> Response {
+    (
+        StatusCode::BAD_GATEWAY,
+        Json(json!({ "error": error.to_string() })),
+    )
+        .into_response()
+}
+
+/// Answers with the upstream result as JSON, or a 502 when the SHC could not be reached.
+fn upstream<T: Serialize>(result: Result<T, ControllerError>) -> Response {
+    match result {
+        Ok(value) => Json(value).into_response(),
+        Err(err) => upstream_error(err),
+    }
+}
+
+pub(crate) async fn get_status(State(state): State<AppState>) -> Response {
+    match state.home.status().await {
+        Ok(status) => Json(status).into_response(),
+        Err(err) => upstream_error(err),
+    }
+}
+
+pub(crate) async fn get_users(State(state): State<AppState>) -> Response {
+    upstream(state.home.users().await)
+}
+
+pub(crate) async fn get_devices(State(state): State<AppState>) -> Response {
+    let devices = state
+        .home
+        .read(|data| sorted_devices_map_value(&data.devices));
+    Json(devices).into_response()
+}
+
+pub(crate) async fn get_device_states(State(state): State<AppState>) -> Response {
+    upstream(state.home.device_states().await)
+}
+
+pub(crate) async fn get_hash(State(state): State<AppState>) -> Response {
+    upstream(state.home.hash().await)
+}
+
+pub(crate) async fn get_openapi_json() -> impl IntoResponse {
+    Json(openapi_doc::ApiDoc::openapi())
+}
+
+pub(crate) async fn get_products(State(state): State<AppState>) -> Response {
+    upstream(state.home.products().await)
+}
+
+pub(crate) async fn get_messages(State(state): State<AppState>) -> Response {
+    match state.home.messages().await {
+        Ok(messages) => Json(messages).into_response(),
+        Err(err) => upstream_error(err),
+    }
+}
+
+pub(crate) async fn get_message_by_id(
+    State(state): State<AppState>,
+    Path(message_id): Path<String>,
+) -> Response {
+    upstream(state.home.message(message_id).await)
+}
+
+pub(crate) async fn delete_message_by_id(
+    State(state): State<AppState>,
+    Path(message_id): Path<String>,
+) -> Response {
+    let accepted = match state.home.delete_message(message_id).await {
+        Ok(accepted) => accepted,
+        Err(err) => return upstream_error(err),
+    };
+    if accepted {
+        StatusCode::OK.into_response()
+    } else {
+        StatusCode::BAD_REQUEST.into_response()
+    }
+}
+
+pub(crate) async fn update_message_by_id(
+    State(state): State<AppState>,
+    Path(message_id): Path<String>,
+    Json(message_read): Json<MessageRead>,
+) -> Response {
+    let accepted = match state
+        .home
+        .mark_message_read(message_id, message_read.read)
+        .await
+    {
+        Ok(accepted) => accepted,
+        Err(err) => return upstream_error(err),
+    };
+    if accepted {
+        StatusCode::OK.into_response()
+    } else {
+        StatusCode::BAD_REQUEST.into_response()
+    }
+}
+
+pub(crate) async fn get_locations(State(state): State<AppState>) -> Response {
+    let locations = state
+        .home
+        .read(|data| sorted_locations(&data.locations, &data.devices));
+    Json(locations).into_response()
+}
+
+pub(crate) async fn get_location_by_id(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> Response {
+    upstream(state.home.location(id).await)
+}
+
+pub(crate) async fn create_location(
+    State(state): State<AppState>,
+    Json(location_data): Json<LocationResponse>,
+) -> Response {
+    upstream(state.home.create_location(location_data).await)
+}
+
+pub(crate) async fn update_location(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    Json(location_data): Json<LocationResponse>,
+) -> Response {
+    upstream(state.home.update_location(id, location_data).await)
+}
+
+pub(crate) async fn delete_location(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> Response {
+    upstream(state.home.delete_location(id).await)
+}
+
+pub(crate) async fn get_capabilities(State(state): State<AppState>) -> Response {
+    let capabilities = state.home.read(|data| data.capabilities.clone());
+    Json(capabilities).into_response()
+}
+
+pub(crate) async fn get_capability_states(State(state): State<AppState>) -> Response {
+    match state.home.capability_states().await {
+        Ok(states) => Json(states).into_response(),
+        Err(err) => upstream_error(err),
+    }
+}
+
+pub(crate) async fn get_user_storage(State(state): State<AppState>) -> Response {
+    let user_storage = state.home.read(|data| data.user_storage.clone());
+    Json(user_storage).into_response()
+}
+
+pub(crate) async fn get_home_setup(State(state): State<AppState>) -> impl IntoResponse {
+    match state.home.home_setup().await {
+        Ok(home_setup) => (StatusCode::OK, Json(home_setup)).into_response(),
+        Err(error) => bad_gateway(error),
+    }
+}
+
+pub(crate) async fn get_sun_times(State(state): State<AppState>) -> Response {
+    match state.home.sun_times().await {
+        Ok(times) => (StatusCode::OK, Json(times)).into_response(),
+        Err(SunTimesError::Controller(error)) => bad_gateway(error),
+        Err(SunTimesError::UnreadableLocation(geo_location)) => (
+            StatusCode::BAD_REQUEST,
+            Json(json!({
+                "error": "Invalid geoLocation in home setup",
+                "geoLocation": geo_location
+            })),
+        )
+            .into_response(),
+    }
+}
+
+pub(crate) async fn post_action(
+    State(state): State<AppState>,
+    Json(action_data): Json<ActionPost>,
+) -> Response {
+    match state.home.post_action(action_data).await {
+        Ok(LivisResponseType::Ok(result)) => (StatusCode::OK, Json(result)).into_response(),
+        Ok(LivisResponseType::Err(err)) => map_livisi_error(err),
+        Err(err) => upstream_error(err),
+    }
+}
+
+pub(crate) async fn get_relationship(State(state): State<AppState>) -> Response {
+    upstream(state.home.relationships().await)
+}
+
+pub(crate) async fn get_interactions(State(state): State<AppState>) -> Response {
+    match state.home.interactions().await {
+        Ok(interactions) => Json(sorted_interactions(&interactions)).into_response(),
+        Err(err) => upstream_error(err),
+    }
+}
+
+pub(crate) async fn get_interaction_by_id(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> Response {
+    upstream(state.home.interaction(id).await)
+}
+
+pub(crate) async fn update_interaction_by_id(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    Json(body): Json<Value>,
+) -> Response {
+    match state.home.update_interaction(id, body).await {
+        Ok(response) => (StatusCode::OK, Json(response)).into_response(),
+        Err(err) => bad_gateway(err),
+    }
+}
+
+pub(crate) async fn trigger_interaction(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> Response {
+    match state.home.trigger_interaction(id).await {
+        Ok(response) => (StatusCode::OK, Json(response)).into_response(),
+        Err(err) => bad_gateway(err),
+    }
+}
+
+pub(crate) async fn get_all_api(State(state): State<AppState>) -> Response {
+    let all = state.home.read(sorted_data_value);
+    Json(all).into_response()
+}
+
+pub(crate) async fn unmount_usb_storage(State(state): State<AppState>) -> Response {
+    match state.home.unmount_usb_storage().await {
+        Ok(()) => (StatusCode::OK, "USB storage unmounted.").into_response(),
+        Err(err) => upstream_error(err),
+    }
+}
+
+pub(crate) async fn get_usb_status(State(state): State<AppState>) -> Response {
+    match state.home.usb_status().await {
+        Ok(status) => Json(status).into_response(),
+        Err(err) => upstream_error(err),
+    }
+}
+
+pub(crate) async fn get_email_settings(State(state): State<AppState>) -> Response {
+    match state.home.email_settings().await {
+        Ok(email) => Json(email).into_response(),
+        Err(err) => upstream_error(err),
+    }
+}
+
+pub(crate) async fn update_email_settings(
+    State(state): State<AppState>,
+    Json(email_data): Json<EmailAPI>,
+) -> Response {
+    let status = match state.home.update_email_settings(email_data).await {
+        Ok(status) => status,
+        Err(err) => return upstream_error(err),
+    };
+    StatusCode::from_u16(status)
+        .unwrap_or(StatusCode::INTERNAL_SERVER_ERROR)
+        .into_response()
+}
+
+pub(crate) async fn test_email(State(state): State<AppState>) -> Response {
+    upstream(state.home.test_email().await)
+}
+
+pub(crate) async fn get_sentry_settings(State(state): State<AppState>) -> impl IntoResponse {
+    Json(state.sentry.settings())
+}
+
+pub(crate) async fn update_sentry_settings(
+    State(state): State<AppState>,
+    Json(sentry_settings): Json<SentrySettings>,
+) -> Response {
+    match state.sentry.update_settings(sentry_settings).await {
+        Ok(updated_settings) => (StatusCode::OK, Json(updated_settings)).into_response(),
+        Err(err) => (
+            StatusCode::BAD_REQUEST,
+            Json(json!({
+                "error": err
+            })),
+        )
+            .into_response(),
+    }
+}
+
+pub(crate) async fn test_sentry_notification(State(state): State<AppState>) -> Response {
+    match state.sentry.test_notification().await {
+        Ok(_) => (
+            StatusCode::OK,
+            Json(json!({
+                "result": "sent"
+            })),
+        )
+            .into_response(),
+        Err(err) => (
+            StatusCode::BAD_REQUEST,
+            Json(json!({
+                "error": err
+            })),
+        )
+            .into_response(),
+    }
+}
+
+pub(crate) async fn get_capabilities_temperature(
+    State(state): State<AppState>,
+    uri: Uri,
+) -> Response {
+    if uri.path() != "/data/capability" {
+        return (StatusCode::BAD_REQUEST, "Invalid URL").into_response();
+    }
+
+    let full_url = uri
+        .path_and_query()
+        .map(|path_and_query| path_and_query.as_str().to_string())
+        .unwrap_or_else(|| uri.path().to_string());
+
+    match state.home.historic_data(&full_url).await {
+        Ok(response) => Json(response).into_response(),
+        Err(err) => upstream_error(err),
+    }
+}
+
+fn map_livisi_error(err: ErrorConstruct) -> Response {
+    let status =
+        StatusCode::from_u16(err.http_status()).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
+    (status, Json(err)).into_response()
+}

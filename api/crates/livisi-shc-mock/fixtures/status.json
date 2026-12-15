@@ -1,0 +1,24 @@
+{
+  "appVersion": "1.2.44.498",
+  "configVersion": 498,
+  "connected": true,
+  "controllerType": "Avatar",
+  "network": {
+    "backendAvailable": false,
+    "bluetoothHotspotName": "",
+    "ethCableAttached": true,
+    "ethIpAddress": "192.168.1.183",
+    "ethMacAddress": "94:c6:91:36:a3:47",
+    "hostname": "SHCONTROLLER01",
+    "hotspotActive": false,
+    "inUseAdapter": "eth",
+    "wifiActiveSsid": "",
+    "wifiIpAddress": "",
+    "wifiMacAddress": "d0:c5:d3:4c:2d:c7",
+    "wifiSignalStrength": 0,
+    "wpsActive": false
+  },
+  "osVersion": "8.17",
+  "serialNumber": "40156259078520000969",
+  "operationStatus": "active"
+}

@@ -1,0 +1,317 @@
+[
+  {
+    "id": "2627ec1ca65942a09d0409c9ebb58888",
+    "type": "PushNotificationActuator",
+    "device": "/device/12dd5c35de1a4aee898ddd90a6b9959c",
+    "config": {
+      "activityLogActive": false,
+      "name": "Push Notification Actuator"
+    }
+  },
+  {
+    "id": "785746d9822f4c9fbb81aa695e6924e0",
+    "type": "SmsActuator",
+    "device": "/device/12dd5c35de1a4aee898ddd90a6b9959c",
+    "config": {
+      "activityLogActive": false,
+      "name": "SMS Actuator"
+    }
+  },
+  {
+    "id": "f5f8458d68124fab80a6de0b8df8cdce",
+    "type": "EmailActuator",
+    "device": "/device/12dd5c35de1a4aee898ddd90a6b9959c",
+    "config": {
+      "activityLogActive": false,
+      "name": "Email Actuator"
+    }
+  },
+  {
+    "id": "f51f5774f6974f7e8a94b228df6a4977",
+    "type": "VirtualResident",
+    "device": "/device/00000000000000000000000000000000",
+    "config": {
+      "activityLogActive": true,
+      "name": "Virtual Resident"
+    }
+  },
+  {
+    "id": "74a80bc401bf4107b4b02c4900447f1b",
+    "type": "Calendar",
+    "device": "/device/00000000000000000000000000000000",
+    "config": {
+      "activityLogActive": false,
+      "name": "Calendar"
+    }
+  },
+  {
+    "id": "5e91522fcb08465db138f26a24a42493",
+    "type": "BooleanStateActuator",
+    "device": "/device/6d8bbb861c634b009d36827890500f7e",
+    "config": {
+      "activityLogActive": true,
+      "name": "Boolean State Actuator"
+    }
+  },
+  {
+    "id": "d3266979d4b745d5b392c3199a1bbe20",
+    "type": "BooleanStateActuator",
+    "device": "/device/316b75c4e9304557b78aa9e2f6917015",
+    "config": {
+      "activityLogActive": true,
+      "name": "Boolean State Actuator"
+    }
+  },
+  {
+    "id": "c4627eb11d574b54bbe5ee8b9f7c3da7",
+    "type": "SwitchActuator",
+    "device": "/device/3ab75667305a4db88fa62c3944fda20a",
+    "config": {
+      "activityLogActive": true,
+      "name": "Switch"
+    }
+  },
+  {
+    "id": "13f591681f82424d8ce764b649bd8237",
+    "type": "PushButtonSensor",
+    "device": "/device/752ac2801b534645a954afe11e8019f2",
+    "config": {
+      "activityLogActive": true,
+      "name": "WSC2"
+    }
+  },
+  {
+    "id": "ca43aa961a794880aa2bc026016fd4fc",
+    "type": "ThermostatActuator",
+    "device": "/device/ad4ecca5442b41b79ab9ba49cf139507",
+    "config": {
+      "activityLogActive": true,
+      "name": "Target Temperature"
+    }
+  },
+  {
+    "id": "6a605c933cb644f79a41a072340e3573",
+    "type": "TemperatureSensor",
+    "device": "/device/ad4ecca5442b41b79ab9ba49cf139507",
+    "config": {
+      "activityLogActive": true,
+      "name": "Actual Temperature"
+    }
+  },
+  {
+    "id": "e1d3f3c13eea46a797144beb439b952f",
+    "type": "HumiditySensor",
+    "device": "/device/ad4ecca5442b41b79ab9ba49cf139507",
+    "config": {
+      "activityLogActive": true,
+      "name": "Humidity Level"
+    }
+  },
+  {
+    "id": "c9e2c74c7ecc44aab02dbad0f93b7058",
+    "type": "RoomSetpoint",
+    "device": "/device/9f1acd5a8f2a48aea35c8ce70474dde5",
+    "config": {
+      "activityLogActive": true,
+      "name": "Room Setpoint"
+    }
+  },
+  {
+    "id": "388cf77f500e4d32bf8fcf3cd4a09d0c",
+    "type": "RoomTemperature",
+    "device": "/device/9f1acd5a8f2a48aea35c8ce70474dde5",
+    "config": {
+      "activityLogActive": true,
+      "name": "Actual Temperature"
+    }
+  },
+  {
+    "id": "5e1b6f0788db463c805540a25ac5bdb1",
+    "type": "RoomHumidity",
+    "device": "/device/9f1acd5a8f2a48aea35c8ce70474dde5",
+    "config": {
+      "activityLogActive": true,
+      "name": "Humidity Level"
+    }
+  },
+  {
+    "id": "727d49378f4b49ee97b9c6f8c29124a6",
+    "type": "ThermostatActuator",
+    "device": "/device/c0d3ea250c9b45bb8d76a16736858211",
+    "config": {
+      "activityLogActive": true,
+      "name": "Target Temperature"
+    }
+  },
+  {
+    "id": "d700de0905734c4880be21e88ec200fa",
+    "type": "TemperatureSensor",
+    "device": "/device/c0d3ea250c9b45bb8d76a16736858211",
+    "config": {
+      "activityLogActive": true,
+      "name": "Actual Temperature"
+    }
+  },
+  {
+    "id": "35a1d93391fb46d4a9af2f43e9ef9be0",
+    "type": "HumiditySensor",
+    "device": "/device/c0d3ea250c9b45bb8d76a16736858211",
+    "config": {
+      "activityLogActive": true,
+      "name": "Humidity Level"
+    }
+  },
+  {
+    "id": "7016cd4da6024fcfa55862687d3070d9",
+    "type": "RoomSetpoint",
+    "device": "/device/8ed27df9f4294b04968f8f95aa859868",
+    "config": {
+      "activityLogActive": true,
+      "name": "Room Setpoint"
+    }
+  },
+  {
+    "id": "077eca39416449ab8ad2bc3c90afe50d",
+    "type": "RoomTemperature",
+    "device": "/device/8ed27df9f4294b04968f8f95aa859868",
+    "config": {
+      "activityLogActive": true,
+      "name": "Actual Temperature"
+    }
+  },
+  {
+    "id": "fbf904d144d84ca6b56ab570f73194ae",
+    "type": "RoomHumidity",
+    "device": "/device/8ed27df9f4294b04968f8f95aa859868",
+    "config": {
+      "activityLogActive": true,
+      "name": "Humidity Level"
+    }
+  },
+  {
+    "id": "05afedf563864236b8625d9fb75f6d14",
+    "type": "SwitchActuator",
+    "device": "/device/d410e082b1454eedb298b248c6eb31f8",
+    "config": {
+      "activityLogActive": true,
+      "name": "Switch"
+    }
+  },
+  {
+    "id": "0a3c2707bbcf4163b4715d104bc3d9f2",
+    "type": "ThermostatActuator",
+    "device": "/device/77ba54809d1249af94245794c0bfccd4",
+    "config": {
+      "activityLogActive": true,
+      "name": "Target Temperature"
+    }
+  },
+  {
+    "id": "f852f9a2cef24b6f9536b8db916dca83",
+    "type": "TemperatureSensor",
+    "device": "/device/77ba54809d1249af94245794c0bfccd4",
+    "config": {
+      "activityLogActive": true,
+      "name": "Actual Temperature"
+    }
+  },
+  {
+    "id": "593da80fff674ec99f0d69a6faed11b8",
+    "type": "HumiditySensor",
+    "device": "/device/77ba54809d1249af94245794c0bfccd4",
+    "config": {
+      "activityLogActive": true,
+      "name": "Humidity Level"
+    }
+  },
+  {
+    "id": "4792d8a152b64f92a7ad7457422e4fd7",
+    "type": "RoomSetpoint",
+    "device": "/device/f1f89650a282488b8ddf1c06c2d81851",
+    "config": {
+      "activityLogActive": true,
+      "name": "Room Setpoint"
+    }
+  },
+  {
+    "id": "c24b35a83a984bafba40ea344608ccb5",
+    "type": "RoomTemperature",
+    "device": "/device/f1f89650a282488b8ddf1c06c2d81851",
+    "config": {
+      "activityLogActive": true,
+      "name": "Actual Temperature"
+    }
+  },
+  {
+    "id": "19ca34ca052844129f6e01d34f8c9889",
+    "type": "RoomHumidity",
+    "device": "/device/f1f89650a282488b8ddf1c06c2d81851",
+    "config": {
+      "activityLogActive": true,
+      "name": "Humidity Level"
+    }
+  },
+  {
+    "id": "258c8562ae8d4c06aa72923510e1387b",
+    "type": "ThermostatActuator",
+    "device": "/device/dd222ef62ab443219ff439a9fc569d89",
+    "config": {
+      "activityLogActive": true,
+      "name": "Target Temperature"
+    }
+  },
+  {
+    "id": "55c5aaee140345c1ae14e99b7c627eda",
+    "type": "TemperatureSensor",
+    "device": "/device/dd222ef62ab443219ff439a9fc569d89",
+    "config": {
+      "activityLogActive": true,
+      "name": "Actual Temperature"
+    }
+  },
+  {
+    "id": "adeb18edb3ba4d53b6d3550c84bf527e",
+    "type": "HumiditySensor",
+    "device": "/device/dd222ef62ab443219ff439a9fc569d89",
+    "config": {
+      "activityLogActive": true,
+      "name": "Humidity Level"
+    }
+  },
+  {
+    "id": "111f51d57c914850b9fd0c896ed91f8d",
+    "type": "RoomSetpoint",
+    "device": "/device/a94b411309d4475eb03c407cd4b2bb52",
+    "config": {
+      "activityLogActive": true,
+      "name": "Room Setpoint"
+    }
+  },
+  {
+    "id": "5207f3f65cae45d1be69719903184669",
+    "type": "RoomTemperature",
+    "device": "/device/a94b411309d4475eb03c407cd4b2bb52",
+    "config": {
+      "activityLogActive": true,
+      "name": "Actual Temperature"
+    }
+  },
+  {
+    "id": "9262f1be8be746d9a90646d56385eaa5",
+    "type": "RoomHumidity",
+    "device": "/device/a94b411309d4475eb03c407cd4b2bb52",
+    "config": {
+      "activityLogActive": true,
+      "name": "Humidity Level"
+    }
+  },
+  {
+    "id": "4b9d22c3573c4c8bbf189c83e200d2f4",
+    "type": "SunriseSunsetSensor",
+    "device": "/device/f9d87da05728413799ce73b17ca948de",
+    "config": {
+      "activityLogActive": true,
+      "name": "SunriseSunsetSensor"
+    }
+  }
+]

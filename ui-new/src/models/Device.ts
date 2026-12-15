@@ -1,4 +1,4 @@
-import {LocationResponse} from "@/src/models/Location.ts";
+import {LocationResponse} from "@/models/Location";
 
 export interface Device {
     manufacturer: string;

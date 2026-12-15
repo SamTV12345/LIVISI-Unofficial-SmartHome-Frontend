@@ -1,0 +1,11 @@
+{
+  "server_address": "smtp.gmail.com",
+  "server_port_number": 587,
+  "email_username": "samuelsemailtestsender@gmail.com",
+  "email_password": "pbyo nboa roca hnka",
+  "recipient_list": [
+    "samuel.name.-@hotmail.de"
+  ],
+  "notifications_device_unreachable": true,
+  "notification_device_low_battery": true
+}
