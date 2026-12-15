@@ -1,0 +1,8 @@
+{
+  "accountName": "admin",
+  "password": "secret",
+  "tenantId": "tenant-1",
+  "data": {
+    "latestTaCAccepted": true
+  }
+}

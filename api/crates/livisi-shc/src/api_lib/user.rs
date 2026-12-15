@@ -1,3 +1,4 @@
+use crate::api_lib::ApiError;
 use crate::client::ShcClient;
 use serde_derive::Deserialize;
 use serde_derive::Serialize;
@@ -31,13 +32,11 @@ impl User {
         }
     }
 
-    pub async fn get_users(&self) -> UserResponse {
+    pub async fn get_users(&self) -> Result<UserResponse, ApiError> {
         let api_client = self.client.http();
 
-        let response = api_client.get(self.base_url.clone()).send().await.unwrap();
+        let response = api_client.get(self.base_url.clone()).send().await?;
 
-        crate::api_lib::parse_json::<UserResponse>(response)
-            .await
-            .unwrap()
+        crate::api_lib::parse_json::<UserResponse>(response).await
     }
 }

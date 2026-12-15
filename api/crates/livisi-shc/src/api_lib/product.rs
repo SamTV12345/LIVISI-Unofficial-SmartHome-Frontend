@@ -1,3 +1,4 @@
+use crate::api_lib::ApiError;
 use crate::client::ShcClient;
 use serde_json::Value;
 
@@ -15,14 +16,13 @@ impl Product {
         }
     }
 
-    pub async fn get_products(&self) -> Value {
+    pub async fn get_products(&self) -> Result<Value, ApiError> {
         let api_client = self.client.http();
         let response = api_client
             .get(self.base_url.clone())
             .headers(self.client.auth_headers())
             .send()
-            .await
-            .unwrap();
-        crate::api_lib::parse_json::<Value>(response).await.unwrap()
+            .await?;
+        crate::api_lib::parse_json::<Value>(response).await
     }
 }

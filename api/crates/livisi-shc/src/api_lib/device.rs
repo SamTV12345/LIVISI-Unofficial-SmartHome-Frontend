@@ -1,3 +1,4 @@
+use crate::api_lib::ApiError;
 use crate::api_lib::capability::CapValueType;
 use crate::api_lib::location::LocationResponse;
 use crate::client::ShcClient;
@@ -48,6 +49,8 @@ pub struct DevicePost {
 #[serde(rename_all = "camelCase")]
 pub struct DeviceState {
     pub id: String,
+    /// The SHC sends `null` for devices without state.
+    #[serde(default, deserialize_with = "null_as_empty")]
     pub state: HashMap<String, CapValueType>,
 }
 
@@ -89,15 +92,22 @@ impl Device {
         crate::api_lib::parse_json::<DeviceResponse>(response).await
     }
 
-    pub async fn get_all_device_states(&self) -> DeviceStateResponse {
+    pub async fn get_all_device_states(&self) -> Result<DeviceStateResponse, ApiError> {
         let api_client = self.client.http();
         let response = api_client
             .get(self.base_url.clone() + "/states")
             .send()
-            .await
-            .unwrap();
-        crate::api_lib::parse_json::<DeviceStateResponse>(response)
-            .await
-            .unwrap()
+            .await?;
+        crate::api_lib::parse_json::<DeviceStateResponse>(response).await
     }
+}
+
+fn null_as_empty<'de, D>(deserializer: D) -> Result<HashMap<String, CapValueType>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    Ok(
+        <Option<HashMap<String, CapValueType>> as serde::Deserialize>::deserialize(deserializer)?
+            .unwrap_or_default(),
+    )
 }

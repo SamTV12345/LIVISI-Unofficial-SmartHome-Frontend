@@ -1,3 +1,4 @@
+use crate::api_lib::ApiError;
 use crate::client::ShcClient;
 use serde_derive::Deserialize;
 use serde_derive::Serialize;
@@ -31,12 +32,10 @@ impl Relationship {
         }
     }
 
-    pub async fn get_relationship(&self) -> Vec<RelationshipResponse> {
+    pub async fn get_relationship(&self) -> Result<Vec<RelationshipResponse>, ApiError> {
         let api_client = self.client.http();
-        let response = api_client.get(self.base_url.clone()).send().await.unwrap();
+        let response = api_client.get(self.base_url.clone()).send().await?;
 
-        crate::api_lib::parse_json::<Vec<RelationshipResponse>>(response)
-            .await
-            .unwrap()
+        crate::api_lib::parse_json::<Vec<RelationshipResponse>>(response).await
     }
 }

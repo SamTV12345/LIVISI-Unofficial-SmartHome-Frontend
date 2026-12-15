@@ -1,0 +1,9 @@
+[
+  {
+    "eventType": "StateChanged",
+    "eventTime": "2024-07-30T02:36:10Z",
+    "dataName": "temperature",
+    "dataValue": "21.5",
+    "entityId": "c4627eb11d574b54bbe5ee8b9f7c3da7"
+  }
+]

@@ -17,6 +17,7 @@ struct Session {
 
 struct Inner {
     base_url: String,
+    events_port: Option<u16>,
     session: RwLock<Option<Session>>,
 }
 
@@ -34,9 +35,27 @@ impl ShcClient {
         Self {
             inner: Arc::new(Inner {
                 base_url: base_url.into(),
+                events_port: None,
                 session: RwLock::new(None),
             }),
         }
+    }
+
+    /// Connects the event socket to `port` instead of the port of the
+    /// controller generation (8080 for SHC 1, 9090 for SHC 2). For tests and
+    /// for a controller behind a port forward.
+    pub fn with_events_port(self, port: u16) -> Self {
+        Self {
+            inner: Arc::new(Inner {
+                base_url: self.inner.base_url.clone(),
+                events_port: Some(port),
+                session: RwLock::new(None),
+            }),
+        }
+    }
+
+    pub fn events_port(&self) -> Option<u16> {
+        self.inner.events_port
     }
 
     pub fn base_url(&self) -> &str {

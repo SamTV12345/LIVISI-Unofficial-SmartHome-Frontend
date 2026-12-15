@@ -7,6 +7,7 @@ members = [
     "crates/livisi-registry",
     "crates/livisi-alerting",
     "crates/livisi-snapshots",
+    "crates/livisi-shc-mock",
 ]
 resolver = "3"
 
@@ -42,5 +43,7 @@ include_dir = "0.7.4"
 utoipa = { version = "6.0.0", features = ["chrono"] }
 
 [dev-dependencies]
+livisi-shc-mock = { path = "crates/livisi-shc-mock" }
+tungstenite = "0.29.0"
 tokio-postgres = "0.7"
 uuid = { version = "1", features = ["v7"] }

@@ -290,8 +290,16 @@ impl OidcAuthRuntime {
     }
 }
 
-fn env_flag_enabled(name: &str) -> bool {
-    let Ok(raw_value) = var(name) else {
+/// Where the settings come from: the process environment in production,
+/// a map in tests (the environment is shared by every test of the process).
+pub(crate) type Lookup<'a> = &'a dyn Fn(&str) -> Option<String>;
+
+pub(crate) fn process_env(name: &str) -> Option<String> {
+    var(name).ok()
+}
+
+fn env_flag_enabled(lookup: Lookup, name: &str) -> bool {
+    let Some(raw_value) = lookup(name) else {
         return false;
     };
 
@@ -301,23 +309,23 @@ fn env_flag_enabled(name: &str) -> bool {
     )
 }
 
-fn resolve_auth_mode() -> AuthMode {
-    if let Ok(auth_mode_raw) = var(AUTH_MODE) {
-        return AuthMode::from_str(&auth_mode_raw).unwrap_or_else(|error| panic!("{}", error));
+fn resolve_auth_mode(lookup: Lookup) -> Result<AuthMode, String> {
+    if let Some(auth_mode_raw) = lookup(AUTH_MODE) {
+        return AuthMode::from_str(&auth_mode_raw);
     }
 
-    if env_flag_enabled(OIDC_AUTH) {
-        return AuthMode::Oidc;
+    if env_flag_enabled(lookup, OIDC_AUTH) {
+        return Ok(AuthMode::Oidc);
     }
 
-    if env_flag_enabled(BASIC_AUTH) {
-        return AuthMode::Basic;
+    if env_flag_enabled(lookup, BASIC_AUTH) {
+        return Ok(AuthMode::Basic);
     }
 
-    AuthMode::None
+    Ok(AuthMode::None)
 }
 
-async fn load_oidc_discovery(authority: &str) -> OidcDiscoveryDocument {
+async fn load_oidc_discovery(authority: &str) -> Result<OidcDiscoveryDocument, String> {
     let well_known_url = format!(
         "{}/.well-known/openid-configuration",
         authority.trim_end_matches('/')
@@ -325,60 +333,60 @@ async fn load_oidc_discovery(authority: &str) -> OidcDiscoveryDocument {
 
     let response = reqwest::get(&well_known_url)
         .await
-        .unwrap_or_else(|error| panic!("Could not fetch OIDC discovery document: {}", error));
+        .map_err(|error| format!("Could not fetch OIDC discovery document: {}", error))?;
 
     if !response.status().is_success() {
-        panic!(
+        return Err(format!(
             "OIDC discovery endpoint {} returned status {}",
             well_known_url,
             response.status()
-        );
+        ));
     }
 
     response
         .json::<OidcDiscoveryDocument>()
         .await
-        .unwrap_or_else(|error| panic!("Could not parse OIDC discovery document: {}", error))
+        .map_err(|error| format!("Could not parse OIDC discovery document: {}", error))
 }
 
-pub(crate) async fn build_auth_runtime() -> AuthRuntime {
-    let auth_mode = resolve_auth_mode();
+pub(crate) async fn build_auth_runtime_from(lookup: Lookup<'_>) -> Result<AuthRuntime, String> {
+    let auth_mode = resolve_auth_mode(lookup)?;
     log::info!("Authentication mode selected: {}", auth_mode.as_str());
+    let required = |name: &str| {
+        lookup(name).ok_or_else(|| {
+            format!(
+                "{} is required when AUTH_MODE is set to '{}'",
+                name,
+                auth_mode.as_str()
+            )
+        })
+    };
 
     match auth_mode {
-        AuthMode::None => AuthRuntime::None,
-        AuthMode::Basic => {
-            let username = var(USERNAME_BASIC)
-                .expect("BASIC_USERNAME is required when AUTH_MODE is set to 'basic'");
-            let password = var(PASSWORD_BASIC)
-                .expect("BASIC_PASSWORD is required when AUTH_MODE is set to 'basic'");
-            AuthRuntime::Basic(BasicAuthRuntime { username, password })
-        }
+        AuthMode::None => Ok(AuthRuntime::None),
+        AuthMode::Basic => Ok(AuthRuntime::Basic(BasicAuthRuntime {
+            username: required(USERNAME_BASIC)?,
+            password: required(PASSWORD_BASIC)?,
+        })),
         AuthMode::Oidc => {
-            let scope = var(OIDC_SCOPE).unwrap_or("openid profile email".to_string());
             let oidc_config = OidcConfigModel {
-                redirect_uri: var(OIDC_REDIRECT_URI)
-                    .expect("OIDC_REDIRECT_URI is required when AUTH_MODE is set to 'oidc'"),
-                authority: var(OIDC_AUTHORITY)
-                    .expect("OIDC_AUTHORITY is required when AUTH_MODE is set to 'oidc'"),
-                client_id: var(OIDC_CLIENT_ID)
-                    .expect("OIDC_CLIENT_ID is required when AUTH_MODE is set to 'oidc'"),
-                scope,
+                redirect_uri: required(OIDC_REDIRECT_URI)?,
+                authority: required(OIDC_AUTHORITY)?,
+                client_id: required(OIDC_CLIENT_ID)?,
+                scope: lookup(OIDC_SCOPE).unwrap_or("openid profile email".to_string()),
             };
 
-            let discovery = load_oidc_discovery(&oidc_config.authority).await;
-            let audience = var(OIDC_AUDIENCE)
-                .ok()
-                .filter(|value| !value.trim().is_empty());
+            let discovery = load_oidc_discovery(&oidc_config.authority).await?;
+            let audience = lookup(OIDC_AUDIENCE).filter(|value| !value.trim().is_empty());
 
-            AuthRuntime::Oidc(OidcAuthRuntime {
+            Ok(AuthRuntime::Oidc(OidcAuthRuntime {
                 config: oidc_config,
                 issuer: discovery.issuer,
                 audience,
                 jwks_uri: discovery.jwks_uri,
                 client: reqwest::Client::new(),
                 jwks_cache: Arc::new(Mutex::new(None)),
-            })
+            }))
         }
     }
 }

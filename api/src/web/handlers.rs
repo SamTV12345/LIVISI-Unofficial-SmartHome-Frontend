@@ -47,6 +47,14 @@ fn upstream_error(err: ApiError) -> Response {
         .into_response()
 }
 
+/// Answers with the upstream result as JSON, or a 502 when the SHC could not be reached.
+fn upstream<T: Serialize>(result: Result<T, ApiError>) -> Response {
+    match result {
+        Ok(value) => Json(value).into_response(),
+        Err(err) => upstream_error(err),
+    }
+}
+
 pub(crate) async fn get_status(State(state): State<AppState>) -> Response {
     match state.shc.status.get_status().await {
         Ok(status) => Json(status).into_response(),
@@ -54,8 +62,8 @@ pub(crate) async fn get_status(State(state): State<AppState>) -> Response {
     }
 }
 
-pub(crate) async fn get_users(State(state): State<AppState>) -> impl IntoResponse {
-    Json(state.shc.users.get_users().await)
+pub(crate) async fn get_users(State(state): State<AppState>) -> Response {
+    upstream(state.shc.users.get_users().await)
 }
 
 pub(crate) async fn get_devices(State(state): State<AppState>) -> Response {
@@ -65,20 +73,20 @@ pub(crate) async fn get_devices(State(state): State<AppState>) -> Response {
     Json(devices).into_response()
 }
 
-pub(crate) async fn get_device_states(State(state): State<AppState>) -> impl IntoResponse {
-    Json(state.shc.devices.get_all_device_states().await)
+pub(crate) async fn get_device_states(State(state): State<AppState>) -> Response {
+    upstream(state.shc.devices.get_all_device_states().await)
 }
 
-pub(crate) async fn get_hash(State(state): State<AppState>) -> impl IntoResponse {
-    Json(state.shc.hash.get_hash().await)
+pub(crate) async fn get_hash(State(state): State<AppState>) -> Response {
+    upstream(state.shc.hash.get_hash().await)
 }
 
 pub(crate) async fn get_openapi_json() -> impl IntoResponse {
     Json(openapi_doc::ApiDoc::openapi())
 }
 
-pub(crate) async fn get_products(State(state): State<AppState>) -> impl IntoResponse {
-    Json(state.shc.product.get_products().await)
+pub(crate) async fn get_products(State(state): State<AppState>) -> Response {
+    upstream(state.shc.product.get_products().await)
 }
 
 pub(crate) async fn get_messages(State(state): State<AppState>) -> Response {
@@ -91,15 +99,18 @@ pub(crate) async fn get_messages(State(state): State<AppState>) -> Response {
 pub(crate) async fn get_message_by_id(
     State(state): State<AppState>,
     Path(message_id): Path<String>,
-) -> impl IntoResponse {
-    Json(state.shc.messages.get_message_by_id(message_id).await)
+) -> Response {
+    upstream(state.shc.messages.get_message_by_id(message_id).await)
 }
 
 pub(crate) async fn delete_message_by_id(
     State(state): State<AppState>,
     Path(message_id): Path<String>,
 ) -> Response {
-    let response = state.shc.messages.delete_message_by_id(message_id).await;
+    let response = match state.shc.messages.delete_message_by_id(message_id).await {
+        Ok(response) => response,
+        Err(err) => return upstream_error(err),
+    };
     if response.status().is_success() {
         StatusCode::OK.into_response()
     } else {
@@ -122,6 +133,10 @@ pub(crate) async fn update_message_by_id(
             },
         )
         .await;
+    let response = match response {
+        Ok(response) => response,
+        Err(err) => return upstream_error(err),
+    };
     if response.status().is_success() {
         StatusCode::OK.into_response()
     } else {
@@ -139,30 +154,30 @@ pub(crate) async fn get_locations(State(state): State<AppState>) -> Response {
 pub(crate) async fn get_location_by_id(
     State(state): State<AppState>,
     Path(id): Path<String>,
-) -> impl IntoResponse {
-    Json(state.shc.locations.get_location_by_id(id).await)
+) -> Response {
+    upstream(state.shc.locations.get_location_by_id(id).await)
 }
 
 pub(crate) async fn create_location(
     State(state): State<AppState>,
     Json(location_data): Json<LocationResponse>,
-) -> impl IntoResponse {
-    Json(state.shc.locations.create_location(location_data).await)
+) -> Response {
+    upstream(state.shc.locations.create_location(location_data).await)
 }
 
 pub(crate) async fn update_location(
     State(state): State<AppState>,
     Path(id): Path<String>,
     Json(location_data): Json<LocationResponse>,
-) -> impl IntoResponse {
-    Json(state.shc.locations.update_location(location_data, id).await)
+) -> Response {
+    upstream(state.shc.locations.update_location(location_data, id).await)
 }
 
 pub(crate) async fn delete_location(
     State(state): State<AppState>,
     Path(id): Path<String>,
-) -> impl IntoResponse {
-    Json(state.shc.locations.delete_location(id).await)
+) -> Response {
+    upstream(state.shc.locations.delete_location(id).await)
 }
 
 pub(crate) async fn get_capabilities(State(state): State<AppState>) -> Response {
@@ -276,8 +291,8 @@ pub(crate) async fn post_action(
     }
 }
 
-pub(crate) async fn get_relationship(State(state): State<AppState>) -> impl IntoResponse {
-    Json(state.shc.relationship.get_relationship().await)
+pub(crate) async fn get_relationship(State(state): State<AppState>) -> Response {
+    upstream(state.shc.relationship.get_relationship().await)
 }
 
 pub(crate) async fn get_interactions(State(state): State<AppState>) -> Response {
@@ -290,8 +305,8 @@ pub(crate) async fn get_interactions(State(state): State<AppState>) -> Response 
 pub(crate) async fn get_interaction_by_id(
     State(state): State<AppState>,
     Path(id): Path<String>,
-) -> impl IntoResponse {
-    Json(state.shc.interaction.get_interaction_by_id(id).await)
+) -> Response {
+    upstream(state.shc.interaction.get_interaction_by_id(id).await)
 }
 
 pub(crate) async fn update_interaction_by_id(
@@ -337,8 +352,10 @@ pub(crate) async fn get_all_api(State(state): State<AppState>) -> Response {
 }
 
 pub(crate) async fn unmount_usb_storage(State(state): State<AppState>) -> Response {
-    state.shc.usb_service.unmount_usb_storage().await;
-    (StatusCode::OK, "USB storage unmounted.").into_response()
+    match state.shc.usb_service.unmount_usb_storage().await {
+        Ok(()) => (StatusCode::OK, "USB storage unmounted.").into_response(),
+        Err(err) => upstream_error(err),
+    }
 }
 
 pub(crate) async fn get_usb_status(State(state): State<AppState>) -> Response {
@@ -359,15 +376,20 @@ pub(crate) async fn update_email_settings(
     State(state): State<AppState>,
     Json(email_data): Json<EmailAPI>,
 ) -> Response {
-    let status = state.shc.email.update_email_settings(&email_data).await;
-    state.registry.write(|data| data.set_email(email_data));
-    StatusCode::from_u16(status)
-        .unwrap_or(StatusCode::INTERNAL_SERVER_ERROR)
-        .into_response()
+    let status = match state.shc.email.update_email_settings(&email_data).await {
+        Ok(status) => status,
+        Err(err) => return upstream_error(err),
+    };
+    let status = StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
+    // Only what the SHC accepted may end up in the cache.
+    if status.is_success() {
+        state.registry.write(|data| data.set_email(email_data));
+    }
+    status.into_response()
 }
 
-pub(crate) async fn test_email(State(state): State<AppState>) -> impl IntoResponse {
-    Json(state.shc.email.test_email().await)
+pub(crate) async fn test_email(State(state): State<AppState>) -> Response {
+    upstream(state.shc.email.test_email().await)
 }
 
 pub(crate) async fn get_sentry_settings(State(state): State<AppState>) -> impl IntoResponse {

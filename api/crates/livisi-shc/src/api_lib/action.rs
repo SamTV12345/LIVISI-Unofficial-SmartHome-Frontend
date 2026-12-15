@@ -2,7 +2,7 @@ use crate::client::ShcClient;
 use std::collections::HashMap;
 
 use crate::api_lib::interaction::ValueItem;
-use crate::api_lib::livisi_response_type::LivisResponseType;
+use crate::api_lib::livisi_response_type::{ErrorConstruct, LivisResponseType};
 use serde::Deserialize;
 use serde::Serialize;
 use serde_json::Value;
@@ -57,8 +57,22 @@ impl Action {
             .json(&action)
             .send()
             .await?;
-        match crate::api_lib::parse_json::<LivisResponseType<ActionPostResponse>>(response).await {
-            Ok(parsed) => Ok(parsed),
+        let status = response.status();
+        let text = response.text().await?;
+        // A Livisi error has the same shape as an action result with every
+        // field defaulted, so it must be recognised before the result is.
+        if let Ok(error) = serde_json::from_str::<ErrorConstruct>(&text) {
+            return Ok(LivisResponseType::Err(error));
+        }
+        if !status.is_success() {
+            return Ok(LivisResponseType::Err(ErrorConstruct {
+                errorcode: 5002,
+                description: format!("The SHC answered the action with {status}: {text}"),
+                messages: Vec::new(),
+            }));
+        }
+        match serde_json::from_str::<ActionPostResponse>(&text) {
+            Ok(parsed) => Ok(LivisResponseType::Ok(parsed)),
             Err(err) => {
                 log::warn!(
                     "Could not parse action response (treating as accepted): {}",

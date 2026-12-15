@@ -1,3 +1,4 @@
+use crate::api_lib::ApiError;
 use crate::client::ShcClient;
 use serde_derive::Deserialize;
 use serde_derive::Serialize;
@@ -22,17 +23,14 @@ impl Hash {
         }
     }
 
-    pub async fn get_hash(&self) -> HashResponse {
+    pub async fn get_hash(&self) -> Result<HashResponse, ApiError> {
         let api_client = self.client.http();
         let response = api_client
             .get(self.base_url.clone())
             .headers(self.client.auth_headers())
             .send()
-            .await
-            .unwrap();
+            .await?;
 
-        crate::api_lib::parse_json::<HashResponse>(response)
-            .await
-            .unwrap()
+        crate::api_lib::parse_json::<HashResponse>(response).await
     }
 }

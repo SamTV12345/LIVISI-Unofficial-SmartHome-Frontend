@@ -1,0 +1,68 @@
+[
+  {
+    "partition": "HomepageDeviceVisibility",
+    "key": "LightingId",
+    "value": "{\"Show\":[]}",
+    "modifiedTime": "2024-07-28T18:44:30.661Z"
+  },
+  {
+    "partition": "HomepageDeviceVisibility",
+    "key": "ClimateId",
+    "value": "{\"Show\":[\"ad4ecca5442b41b79ab9ba49cf139507\",\"c0d3ea250c9b45bb8d76a16736858211\",\"77ba54809d1249af94245794c0bfccd4\",\"dd222ef62ab443219ff439a9fc569d89\",\"a94b411309d4475eb03c407cd4b2bb52\"]}",
+    "modifiedTime": "2024-07-28T18:44:30.661Z"
+  },
+  {
+    "partition": "HomepageDeviceVisibility",
+    "key": "SecurityId",
+    "value": "{\"Show\":[]}",
+    "modifiedTime": "2024-07-28T18:44:30.661Z"
+  },
+  {
+    "partition": "HomepageDeviceVisibility",
+    "key": "DoorsId",
+    "value": "{\"Show\":[]}",
+    "modifiedTime": "2024-07-28T18:44:30.661Z"
+  },
+  {
+    "partition": "HomepageDeviceVisibility",
+    "key": "OutsideId",
+    "value": "{\"Show\":[]}",
+    "modifiedTime": "2024-07-28T18:44:30.661Z"
+  },
+  {
+    "partition": "HomepageDeviceVisibility",
+    "key": "EnergyId",
+    "value": "{\"Show\":[]}",
+    "modifiedTime": "2024-07-28T18:44:30.661Z"
+  },
+  {
+    "partition": "HomepageDeviceVisibility",
+    "key": "HouseholdId",
+    "value": "{\"Show\":[]}",
+    "modifiedTime": "2024-07-28T18:44:30.661Z"
+  },
+  {
+    "partition": "HomepageDeviceVisibility",
+    "key": "HealthId",
+    "value": "{\"Show\":[]}",
+    "modifiedTime": "2024-07-28T18:44:30.661Z"
+  },
+  {
+    "partition": "HomepageDeviceVisibility",
+    "key": "EntertainmentId",
+    "value": "{\"Show\":[\"3ab75667305a4db88fa62c3944fda20a\",\"d410e082b1454eedb298b248c6eb31f8\"]}",
+    "modifiedTime": "2024-07-28T18:44:30.661Z"
+  },
+  {
+    "partition": "HomepageDeviceVisibility",
+    "key": "StatesId",
+    "value": "{\"Show\":[\"6d8bbb861c634b009d36827890500f7e\",\"316b75c4e9304557b78aa9e2f6917015\"]}",
+    "modifiedTime": "2024-07-28T18:44:35.678Z"
+  },
+  {
+    "partition": "Version",
+    "key": "UserData",
+    "value": "2",
+    "modifiedTime": "2024-07-28T18:44:35.678Z"
+  }
+]

@@ -7,28 +7,51 @@ import { playwright } from '@vitest/browser-playwright'
 export default defineConfig({
   plugins: [tsconfigPaths(),react()],
   test: {
-    setupFiles: ['./src/test/setup.ts'],
-    include: ['src/**/*.browser.test.{ts,tsx}'],
-    onConsoleLog(log) {
-      if (
-        log.includes('Documentation: https://mswjs.io/docs') ||
-        log.includes('Found an issue? https://github.com/mswjs/msw/issues') ||
-        log.includes('Worker script URL:') ||
-        log.includes('Worker scope:') ||
-        log.includes('Client ID:') ||
-        log.includes('Request {') ||
-        log.includes('Handler: HttpHandler {') ||
-        log.includes('Response {') ||
-        log.includes('[MSW] Mocking disabled.') ||
-        log.includes('i18next is maintained with support from Locize')
-      ) {
-        return false
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'browser',
+          setupFiles: ['./src/test/setup.ts'],
+          include: ['src/**/*.browser.test.{ts,tsx}'],
+          onConsoleLog(log) {
+            if (
+              log.includes('Documentation: https://mswjs.io/docs') ||
+              log.includes('Found an issue? https://github.com/mswjs/msw/issues') ||
+              log.includes('Worker script URL:') ||
+              log.includes('Worker scope:') ||
+              log.includes('Client ID:') ||
+              log.includes('Request {') ||
+              log.includes('Handler: HttpHandler {') ||
+              log.includes('Response {') ||
+              log.includes('[MSW] Mocking disabled.') ||
+              log.includes('i18next is maintained with support from Locize')
+            ) {
+              return false
+            }
+          },
+          browser: {
+            enabled: false,
+            provider: playwright(),
+            instances: [{ browser: 'chromium' }]
+          }
+        }
+      },
+      {
+        // Plain logic (parsers, reducers, clients) runs in node, without a browser.
+        extends: true,
+        test: {
+          name: 'unit',
+          environment: 'node',
+          include: ['src/**/*.test.ts'],
+          exclude: ['src/**/*.browser.test.*']
+        }
       }
-    },
-    browser: {
-      enabled: false,
-      provider: playwright(),
-      instances: [{ browser: 'chromium' }]
+    ],
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: ['src/**/*.test.*', 'src/test/**', 'src/**/*.d.ts', 'src/models/**']
     }
   },
   base: '/ui/',

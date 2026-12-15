@@ -64,6 +64,11 @@ pub(crate) async fn parse_json<T: DeserializeOwned>(
     response: reqwest::Response,
 ) -> Result<T, ApiError> {
     let text = response.text().await?;
-    let normalized = text.replace("[]", "null");
-    serde_json::from_str::<T>(&normalized).map_err(ApiError::from)
+    // Only fall back to the quirk's workaround when the plain text does not
+    // fit, so that legitimate empty arrays (`"messages": []`) stay arrays.
+    match serde_json::from_str::<T>(&text) {
+        Ok(parsed) => Ok(parsed),
+        Err(plain) => serde_json::from_str::<T>(&text.replace("[]", "null"))
+            .map_err(|_| ApiError::from(plain)),
+    }
 }

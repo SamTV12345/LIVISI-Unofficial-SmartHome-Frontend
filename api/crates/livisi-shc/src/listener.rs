@@ -55,9 +55,12 @@ pub fn spawn(
                 Ok(token) => {
                     let token_encoded =
                         urlencoding::encode(token.access_token.as_str()).into_owned();
-                    if let Some(url) =
-                        build_events_url(client.base_url(), &token_encoded, is_classic())
-                    {
+                    if let Some(url) = build_events_url(
+                        client.base_url(),
+                        &token_encoded,
+                        is_classic(),
+                        client.events_port(),
+                    ) {
                         match connect(url.as_str()) {
                             Ok((mut socket, _response)) => {
                                 log::info!("Connected to Livisi websocket.");
@@ -101,7 +104,12 @@ fn parse(payload: &str) -> Option<SocketEvent> {
     }
 }
 
-fn build_events_url(base_url: &str, token: &str, is_classic: bool) -> Option<Url> {
+fn build_events_url(
+    base_url: &str,
+    token: &str,
+    is_classic: bool,
+    port_override: Option<u16>,
+) -> Option<Url> {
     let ws_base = if base_url.starts_with("https://") {
         base_url.replacen("https://", "wss://", 1)
     } else {
@@ -117,7 +125,9 @@ fn build_events_url(base_url: &str, token: &str, is_classic: bool) -> Option<Url
             }
         };
 
-    let port = if is_classic {
+    let port = if let Some(port) = port_override {
+        port
+    } else if is_classic {
         CLASSIC_EVENTS_PORT
     } else {
         EVENTS_PORT
@@ -136,15 +146,21 @@ mod tests {
 
     #[test]
     fn events_url_uses_the_port_of_the_controller_generation() {
-        let classic = build_events_url("http://10.0.0.43:8080", "tok", true).unwrap();
+        let classic = build_events_url("http://10.0.0.43:8080", "tok", true, None).unwrap();
         assert_eq!(classic.as_str(), "ws://10.0.0.43:8080/events?token=tok");
-        let shc2 = build_events_url("http://10.0.0.43:8080", "tok", false).unwrap();
+        let shc2 = build_events_url("http://10.0.0.43:8080", "tok", false, None).unwrap();
         assert_eq!(shc2.as_str(), "ws://10.0.0.43:9090/events?token=tok");
     }
 
     #[test]
+    fn an_override_beats_the_generation_port() {
+        let url = build_events_url("http://10.0.0.43:8080", "tok", false, Some(1234)).unwrap();
+        assert_eq!(url.as_str(), "ws://10.0.0.43:1234/events?token=tok");
+    }
+
+    #[test]
     fn https_becomes_wss() {
-        let url = build_events_url("https://shc.local", "tok", false).unwrap();
+        let url = build_events_url("https://shc.local", "tok", false, None).unwrap();
         assert_eq!(url.scheme(), "wss");
     }
 

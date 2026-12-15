@@ -1,3 +1,4 @@
+use crate::api_lib::ApiError;
 use crate::client::ShcClient;
 use std::collections::HashMap;
 
@@ -177,18 +178,15 @@ impl Interaction {
         crate::api_lib::parse_json::<Vec<InteractionResponse>>(response).await
     }
 
-    pub async fn get_interaction_by_id(&self, id: String) -> InteractionResponse {
+    pub async fn get_interaction_by_id(&self, id: String) -> Result<InteractionResponse, ApiError> {
         let api_client = self.client.http();
 
         let response = api_client
             .get(self.base_url.clone() + "/" + &id)
             .send()
-            .await
-            .unwrap();
+            .await?;
 
-        crate::api_lib::parse_json::<InteractionResponse>(response)
-            .await
-            .unwrap()
+        crate::api_lib::parse_json::<InteractionResponse>(response).await
     }
 
     pub async fn update_interaction_by_id(

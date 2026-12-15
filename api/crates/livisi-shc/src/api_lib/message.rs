@@ -1,3 +1,4 @@
+use crate::api_lib::ApiError;
 use crate::client::ShcClient;
 use reqwest::Response;
 use serde_derive::Deserialize;
@@ -72,36 +73,35 @@ impl Message {
         crate::api_lib::parse_json::<Vec<MessageResponse>>(response).await
     }
 
-    pub async fn get_message_by_id(&self, message_id: String) -> MessageResponse {
+    pub async fn get_message_by_id(&self, message_id: String) -> Result<MessageResponse, ApiError> {
         let api_client = self.client.http();
         let response = api_client
             .get(self.base_url.clone() + &format!("/{}", message_id))
             .send()
-            .await
-            .unwrap();
+            .await?;
 
-        crate::api_lib::parse_json::<MessageResponse>(response)
-            .await
-            .unwrap()
+        crate::api_lib::parse_json::<MessageResponse>(response).await
     }
 
-    pub async fn delete_message_by_id(&self, message_id: String) -> Response {
+    pub async fn delete_message_by_id(&self, message_id: String) -> Result<Response, ApiError> {
         let api_client = self.client.http();
-        api_client
+        Ok(api_client
             .delete(self.base_url.clone() + &format!("/{}", message_id))
             .send()
-            .await
-            .unwrap()
+            .await?)
     }
 
-    pub async fn update_mesage_read(&self, message_id: String, read: MessageRead) -> Response {
+    pub async fn update_mesage_read(
+        &self,
+        message_id: String,
+        read: MessageRead,
+    ) -> Result<Response, ApiError> {
         let api_client = self.client.http();
 
-        api_client
+        Ok(api_client
             .put(self.base_url.clone() + &format!("/{}", message_id))
             .json(&read)
             .send()
-            .await
-            .unwrap()
+            .await?)
     }
 }

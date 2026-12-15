@@ -1,0 +1,19 @@
+[package]
+name = "livisi-shc-mock"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "A stand-in for the Livisi SmartHome Controller that checks every request against the API reference. Test support only."
+
+[[bin]]
+name = "livisi-shc-mock"
+path = "src/main.rs"
+
+[dependencies]
+axum = { version = "0.8.9", features = ["ws"] }
+base64 = "0.23.0"
+jsonschema = "0.30"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1.0.150"
+serde_yaml = "0.9"
+tokio = { version = "1.52.3", features = ["full"] }

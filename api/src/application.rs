@@ -20,7 +20,7 @@ use serde_json::Value;
 use tokio::sync::mpsc;
 
 use crate::cli::Args;
-use crate::web::auth::{AuthRuntime, build_auth_runtime};
+use crate::web::auth::{AuthRuntime, Lookup, build_auth_runtime_from, process_env};
 use crate::web::health::shutdown_signal;
 use crate::web::ws::LiveFeed;
 use crate::{ingest, refresh, web};
@@ -51,19 +51,72 @@ impl ConfigStore for RegistryConfig {
     }
 }
 
+/// Everything the gateway reads from its environment. Tests build it by hand,
+/// so they do not share (and race on) the process environment.
+pub(crate) struct Settings {
+    /// The SHC, e.g. `http://10.0.0.43:8080`.
+    pub base_url: String,
+    /// Where the local key-value store lives.
+    pub kv_path: String,
+    /// The address the web server listens on.
+    pub listen: String,
+    /// Postgres; `None` means `DATABASE_URL` or the compose default.
+    pub database_url: Option<String>,
+    /// The port of the SHC's event socket, when it is not the controller's own.
+    pub events_port: Option<u16>,
+    pub auth: AuthSettings,
+}
+
+pub(crate) enum AuthSettings {
+    /// `AUTH_MODE`, `BASIC_*` and `OIDC_*` from the process environment.
+    Environment,
+    /// The same variables as in the environment, from a map (tests).
+    #[cfg_attr(not(test), allow(dead_code))]
+    Variables(std::collections::HashMap<String, String>),
+}
+
+impl Settings {
+    pub fn from_env() -> Result<Self, String> {
+        Ok(Self {
+            base_url: var("BASE_URL").map_err(|_| "BASE_URL must be set".to_string())?,
+            kv_path: var("KV_PATH").unwrap_or_else(|_| "./db".to_string()),
+            listen: var("LISTEN_ADDR").unwrap_or_else(|_| "0.0.0.0:8000".to_string()),
+            database_url: None,
+            events_port: match var("SHC_EVENTS_PORT") {
+                Ok(port) => Some(
+                    port.trim()
+                        .parse()
+                        .map_err(|_| format!("SHC_EVENTS_PORT '{port}' is not a port"))?,
+                ),
+                Err(_) => None,
+            },
+            auth: AuthSettings::Environment,
+        })
+    }
+}
+
 pub(crate) struct Application {
     router: Router,
     processor: ProcessorHandle,
+    listen: String,
 }
 
 impl Application {
     pub async fn build(args: Args) -> Result<Self, String> {
-        let base_url = var("BASE_URL").map_err(|_| "BASE_URL must be set".to_string())?;
-        let kv_store = kv::Store::new(Config::new("./db"))
+        Self::build_with(args, Settings::from_env()?).await
+    }
+
+    pub async fn build_with(args: Args, settings: Settings) -> Result<Self, String> {
+        let base_url = settings.base_url.clone();
+        let kv_store = kv::Store::new(Config::new(settings.kv_path.as_str()))
             .map_err(|err| format!("Could not open the local store: {}", err))?;
 
         // Infrastructure
-        let database = Database::from_env().map_err(|err| err.to_string())?;
+        let database = match &settings.database_url {
+            Some(url) => Database::connect(url),
+            None => Database::from_env(),
+        }
+        .map_err(|err| err.to_string())?;
         database
             .check()
             .await
@@ -72,7 +125,10 @@ impl Application {
         bus.migrate().await.map_err(|err| err.to_string())?;
 
         // Contexts
-        let client = ShcClient::new(base_url.clone());
+        let client = match settings.events_port {
+            Some(port) => ShcClient::new(base_url.clone()).with_events_port(port),
+            None => ShcClient::new(base_url.clone()),
+        };
         let shc = ShcApi::new(&client);
         let registry = Registry::new();
         let alerting = Arc::new(AlertingService::new(database.clone()).await?);
@@ -129,23 +185,46 @@ impl Application {
             live,
             kv_store,
             resource_base_url: base_url.replace(":8080", ""),
-            auth_runtime: build_auth_runtime().await,
+            auth_runtime: match settings.auth {
+                AuthSettings::Environment => {
+                    let lookup: Lookup = &process_env;
+                    build_auth_runtime_from(lookup).await?
+                }
+                AuthSettings::Variables(variables) => {
+                    let lookup = |name: &str| variables.get(name).cloned();
+                    build_auth_runtime_from(&lookup).await?
+                }
+            },
         };
 
         Ok(Self {
             router: web::router::build(state),
             processor,
+            listen: settings.listen,
         })
     }
 
     pub async fn run(self) -> std::io::Result<()> {
-        log::info!("Starting Axum server at port 8000. The UI is served at /ui/");
-        let listener = tokio::net::TcpListener::bind("0.0.0.0:8000").await?;
+        log::info!(
+            "Starting Axum server at {}. The UI is served at /ui/",
+            self.listen
+        );
+        let listener = tokio::net::TcpListener::bind(&self.listen).await?;
         let served = axum::serve(listener, self.router)
             .with_graceful_shutdown(shutdown_signal())
             .await;
         self.processor.stop(Duration::from_secs(10)).await;
         served
+    }
+
+    /// Serves on an already bound listener until the returned handle is
+    /// aborted; for tests.
+    #[cfg(test)]
+    pub fn serve_on(self, listener: tokio::net::TcpListener) -> tokio::task::JoinHandle<()> {
+        let router = self.router;
+        tokio::spawn(async move {
+            let _ = axum::serve(listener, router).await;
+        })
     }
 }
 

@@ -1,0 +1,75 @@
+[
+  {
+    "config": {
+      "name": "Schlafzimmer Samuel",
+      "type": "Bedroom"
+    },
+    "id": "bdc7d99c4f7c4a27b51205524597f1ad",
+    "devices": [
+      "ad4ecca5442b41b79ab9ba49cf139507",
+      "752ac2801b534645a954afe11e8019f2",
+      "9f1acd5a8f2a48aea35c8ce70474dde5"
+    ]
+  },
+  {
+    "config": {
+      "name": "Büro ",
+      "type": "Office"
+    },
+    "id": "07a8d67ab1d74b5894d536f056b93cb4",
+    "devices": [
+      "3ab75667305a4db88fa62c3944fda20a",
+      "d410e082b1454eedb298b248c6eb31f8"
+    ]
+  },
+  {
+    "config": {
+      "name": "Wintergarten",
+      "type": "Bedroom"
+    },
+    "id": "3708d8fa5a8d492f9c834b736bf32265",
+    "devices": [
+      "c0d3ea250c9b45bb8d76a16736858211",
+      "8ed27df9f4294b04968f8f95aa859868"
+    ]
+  },
+  {
+    "config": {
+      "name": "Dachgeschoss",
+      "type": "Hobby"
+    },
+    "id": "98eb0f8b361e40b4b11b6ecef726313c"
+  },
+  {
+    "config": {
+      "name": "Wohnzimmer Esstisch",
+      "type": "Livingroom"
+    },
+    "id": "bd3ecc329f3d4bff8d123ac010fa2649",
+    "devices": [
+      "77ba54809d1249af94245794c0bfccd4",
+      "f1f89650a282488b8ddf1c06c2d81851"
+    ]
+  },
+  {
+    "config": {
+      "name": "Gästebad",
+      "type": "Bath"
+    },
+    "id": "96549b469e8a49b0a35433da743e649c",
+    "devices": [
+      "dd222ef62ab443219ff439a9fc569d89",
+      "a94b411309d4475eb03c407cd4b2bb52"
+    ]
+  },
+  {
+    "config": {
+      "name": "Test Location 5",
+      "type": "Other"
+    },
+    "id": "22e1fdaa19bf499aa86ba3fdd3c6779f",
+    "tags": {
+      "numeDeTag": "valoareDeTag"
+    }
+  }
+]

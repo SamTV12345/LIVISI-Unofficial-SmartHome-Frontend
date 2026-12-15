@@ -1,3 +1,4 @@
+use crate::api_lib::ApiError;
 use crate::client::ShcClient;
 use serde_derive::{Deserialize, Serialize};
 
@@ -41,27 +42,23 @@ impl Email {
         crate::api_lib::parse_json::<EmailAPI>(response).await
     }
 
-    pub async fn update_email_settings(&self, email_data: &EmailAPI) -> u16 {
+    pub async fn update_email_settings(&self, email_data: &EmailAPI) -> Result<u16, ApiError> {
         let api_client = self.client.http();
         let response = api_client
             .put(self.base_url.clone() + "/settings")
             .json(&email_data)
             .send()
-            .await
-            .unwrap();
+            .await?;
 
-        response.status().as_u16()
+        Ok(response.status().as_u16())
     }
 
-    pub async fn test_email(&self) -> EmailResponse {
+    pub async fn test_email(&self) -> Result<EmailResponse, ApiError> {
         let api_client = self.client.http();
         let response = api_client
             .get(self.base_url.clone() + "/test")
             .send()
-            .await
-            .unwrap();
-        crate::api_lib::parse_json::<EmailResponse>(response)
-            .await
-            .unwrap()
+            .await?;
+        crate::api_lib::parse_json::<EmailResponse>(response).await
     }
 }

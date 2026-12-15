@@ -1,3 +1,4 @@
+use crate::api_lib::ApiError;
 use crate::client::ShcClient;
 use serde_derive::{Deserialize, Serialize};
 
@@ -24,17 +25,16 @@ impl USBService {
         }
     }
 
-    pub async fn unmount_usb_storage(&self) {
+    pub async fn unmount_usb_storage(&self) -> Result<(), ApiError> {
         let api_client = self.client.http();
 
         api_client
             .get(self.base_url.clone())
             .send()
-            .await
-            .unwrap()
+            .await?
             .text()
-            .await
-            .unwrap();
+            .await?;
+        Ok(())
     }
 
     pub async fn get_usb_status(

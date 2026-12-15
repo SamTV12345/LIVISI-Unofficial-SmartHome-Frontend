@@ -1,0 +1,147 @@
+use super::*;
+
+#[tokio::test]
+async fn read_routes_that_proxy_the_shc_answer_with_its_data() {
+    let gateway = Gateway::start().await;
+
+    let status = assert_ok(gateway.get("/status").await);
+    assert_eq!(status["serialNumber"], "40156259078520000969");
+    assert_eq!(status["controllerType"], "Avatar");
+
+    let users = assert_ok(gateway.get("/users").await);
+    assert_eq!(users["accountName"], "admin");
+
+    let hash = assert_ok(gateway.get("/product/hash").await);
+    assert_eq!(hash["hash"], "9f8c1b6d0a4e");
+
+    let products = assert_ok(gateway.get("/product").await);
+    assert!(products.is_object());
+
+    let device_states = assert_ok(gateway.get("/device/states").await);
+    assert!(!device_states.as_array().unwrap().is_empty());
+
+    let capability_states = assert_ok(gateway.get("/capability/states").await);
+    assert_eq!(capability_states.as_array().unwrap().len(), 35);
+
+    let messages = assert_ok(gateway.get("/message").await);
+    assert_eq!(messages.as_array().unwrap().len(), 6);
+    let first = messages[0]["id"].as_str().unwrap();
+    let one = assert_ok(gateway.get(&format!("/message/{first}")).await);
+    assert_eq!(one["id"], first);
+
+    let locations = assert_ok(gateway.get("/location").await);
+    let location_id = locations[0]["id"].as_str().unwrap();
+    let location = assert_ok(gateway.get(&format!("/location/{location_id}")).await);
+    assert_eq!(location["id"], location_id);
+
+    let interactions = assert_ok(gateway.get("/interaction").await);
+    assert_eq!(interactions.as_array().unwrap().len(), 1);
+    let interaction_id = interactions[0]["id"].as_str().unwrap();
+    let interaction = assert_ok(gateway.get(&format!("/interaction/{interaction_id}")).await);
+    assert_eq!(interaction["id"], interaction_id);
+
+    let relationship = assert_ok(gateway.get("/relationship").await);
+    assert_eq!(relationship.as_array().unwrap().len(), 1);
+
+    let home = assert_ok(gateway.get("/home/setup").await);
+    assert_eq!(home["config"]["postCode"], "66359");
+
+    let usb = assert_ok(gateway.get("/usb_storage").await);
+    assert_eq!(usb["external_storage"], false);
+
+    let email = assert_ok(gateway.get("/email/settings").await);
+    assert!(email.get("server_address").is_some(), "{email}");
+    let test = assert_ok(gateway.get("/email/test").await);
+    assert!(test.is_object() || test.is_string(), "{test}");
+
+    let history = assert_ok(
+        gateway
+            .get("/data/capability?id=abc&startDate=2024-07-30")
+            .await,
+    );
+    assert_eq!(history.as_array().unwrap().len(), 1);
+
+    gateway.mock.assert_clean();
+}
+
+#[tokio::test]
+async fn the_history_route_only_answers_on_its_own_path() {
+    let gateway = Gateway::start().await;
+    // The route is `/data/capability`; anything below is not routed at all.
+    assert_eq!(gateway.status_of("/data/capability/other").await, 404);
+}
+
+#[tokio::test]
+async fn locations_are_sorted_for_the_ui() {
+    let gateway = Gateway::start().await;
+    let locations = assert_ok(gateway.get("/location").await);
+    let names: Vec<String> = locations
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|l| l["config"]["name"].as_str().unwrap_or("").to_lowercase())
+        .collect();
+    let mut sorted = names.clone();
+    sorted.sort();
+    assert_eq!(names, sorted, "locations are listed by name");
+}
+
+#[tokio::test]
+async fn sun_times_are_computed_from_the_homes_geo_location() {
+    let gateway = Gateway::start().await;
+    let sun = assert_ok(gateway.get("/service/sun-times").await);
+    assert_eq!(sun["latitude"], 49.2);
+    assert_eq!(sun["longitude"], 6.7);
+    assert!(sun["sunrise"].is_string());
+    assert!(sun["nextEventName"] == "sunrise" || sun["nextEventName"] == "sunset");
+    gateway.mock.assert_clean();
+}
+
+#[tokio::test]
+async fn sun_times_reject_a_geo_location_that_cannot_be_read() {
+    let gateway = Gateway::start().await;
+    let mut setup = serde_json::from_str::<Value>(include_str!(
+        "../../crates/livisi-shc-mock/fixtures/home_setup.json"
+    ))
+    .unwrap();
+    setup["config"]["geoLocation"] = json!("nowhere");
+    gateway.mock.fail("GET", "/home/setup", 200, setup, None);
+    let (status, body) = gateway.get("/service/sun-times").await;
+    assert_eq!(status, 400, "{body}");
+    assert_eq!(body["geoLocation"], "nowhere");
+}
+
+#[tokio::test]
+async fn sun_times_accept_longitude_before_latitude() {
+    let gateway = Gateway::start().await;
+    let mut setup = serde_json::from_str::<Value>(include_str!(
+        "../../crates/livisi-shc-mock/fixtures/home_setup.json"
+    ))
+    .unwrap();
+    setup["config"]["geoLocation"] = json!("lat 6.7 / lon 49.2");
+    gateway.mock.fail("GET", "/home/setup", 200, setup, None);
+    let sun = assert_ok(gateway.get("/service/sun-times").await);
+    // 6.7 is a valid latitude and 49.2 a valid longitude, so no swap happens.
+    assert_eq!(sun["latitude"], 6.7);
+    assert_eq!(sun["longitude"], 49.2);
+}
+
+#[tokio::test]
+async fn the_openapi_document_lists_the_routes() {
+    let gateway = Gateway::start().await;
+    let doc = assert_ok(gateway.get("/api-docs/openapi.json").await);
+    let paths = doc["paths"].as_object().expect("paths");
+    for path in [
+        "/status",
+        "/action",
+        "/location",
+        "/events/stats",
+        "/events/deliveries",
+        "/data/capability",
+    ] {
+        assert!(
+            paths.contains_key(path),
+            "{path} missing from the OpenAPI document"
+        );
+    }
+}

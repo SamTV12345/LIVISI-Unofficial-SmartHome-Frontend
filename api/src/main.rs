@@ -1,3 +1,5 @@
+#[cfg(test)]
+mod api_tests;
 mod application;
 mod cli;
 mod ingest;
