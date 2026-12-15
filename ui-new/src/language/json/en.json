@@ -558,7 +558,8 @@
       "stats_session": "Session",
       "system_actions_description": "Actions like logout, USB eject, and maintenance.",
       "system_actions_title": "System Actions",
-      "usb_connected": "USB connected"
+      "usb_connected": "USB connected",
+      "card_events": "Events"
     },
     "smoke_detector": {
       "alarm_off_title": "No Alarm",
@@ -605,6 +606,25 @@
       "title": "WLAN",
       "wps": "WPS",
       "wps_hint": "Enable WPS on the router and press PAIR on the controller."
+    },
+    "events": {
+      "title": "Events",
+      "description": "Alerts and configuration snapshots are triggered by events. Deliveries that failed are retried automatically; dead ones stay here until you retry them.",
+      "status": "Status",
+      "type": "Event",
+      "handler": "Handler",
+      "occurred": "Occurred",
+      "attempts": "Attempts",
+      "retry": "Retry",
+      "none": "No deliveries with this status.",
+      "retry_queued": "Delivery queued again.",
+      "retry_failed": "The delivery could not be queued again.",
+      "next_attempt": "Next attempt: {{time}}",
+      "status_pending": "Pending",
+      "status_processing": "Processing",
+      "status_done": "Done",
+      "status_failed": "Failed",
+      "status_dead": "Dead"
     }
   }
 }

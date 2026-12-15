@@ -2451,7 +2451,8 @@
       "stats_session": "Sitzung",
       "system_actions_description": "Aktionen wie Logout, USB-Auswurf und Wartung.",
       "system_actions_title": "Systemaktionen",
-      "usb_connected": "USB verbunden"
+      "usb_connected": "USB verbunden",
+      "card_events": "Ereignisse"
     },
     "smoke_detector": {
       "alarm_off_title": "Kein Alarm",
@@ -2498,6 +2499,25 @@
       "title": "WLAN",
       "wps": "WPS",
       "wps_hint": "WPS am Router aktivieren und PAIR an der Zentrale drücken."
+    },
+    "events": {
+      "title": "Ereignisse",
+      "description": "Alarme und Konfigurations-Snapshots werden durch Ereignisse ausgelöst. Fehlgeschlagene Zustellungen werden automatisch wiederholt; endgültig gescheiterte bleiben hier, bis du sie erneut anstößt.",
+      "status": "Status",
+      "type": "Ereignis",
+      "handler": "Handler",
+      "occurred": "Zeitpunkt",
+      "attempts": "Versuche",
+      "retry": "Wiederholen",
+      "none": "Keine Zustellungen mit diesem Status.",
+      "retry_queued": "Zustellung erneut eingeplant.",
+      "retry_failed": "Die Zustellung konnte nicht erneut eingeplant werden.",
+      "next_attempt": "Nächster Versuch: {{time}}",
+      "status_pending": "Ausstehend",
+      "status_processing": "In Arbeit",
+      "status_done": "Erledigt",
+      "status_failed": "Fehlgeschlagen",
+      "status_dead": "Gescheitert"
     }
   }
 }

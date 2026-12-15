@@ -1,0 +1,214 @@
+import type { ComponentType } from 'react'
+import { createBrowserRouter, type RouteObject } from 'react-router-dom'
+import { Root } from '@/app/Root'
+import { AuthWrapper } from '@/features/auth/AuthWrapper'
+
+/**
+ * A route component in its own chunk. The router loads it before it
+ * navigates, so pages need no Suspense of their own.
+ */
+const page =
+    <Module,>(load: () => Promise<Module>, pick: (module: Module) => ComponentType) =>
+    async () => ({ Component: pick(await load()) })
+
+const homePage = page(
+    () => import('@/features/home/HomeScreen'),
+    (module) => module.HomeScreen,
+)
+const deviceScreen = page(
+    () => import('@/features/devices/DeviceScreen'),
+    (module) => module.DeviceScreen,
+)
+const deviceDetailPage = page(
+    () => import('@/features/devices/DeviceDetailPage'),
+    (module) => module.DeviceDetailPage,
+)
+const historyScreen = page(
+    () => import('@/features/devices/HistoryScreen'),
+    (module) => module.HistoryScreen,
+)
+const servicesScreen = page(
+    () => import('@/features/services/ServicesScreen'),
+    (module) => module.ServicesScreen,
+)
+const mobileAccessScreen = page(
+    () => import('@/features/services/MobileAccessScreen'),
+    (module) => module.MobileAccessScreen,
+)
+const scenarioScreen = page(
+    () => import('@/features/automation/ScenarioScreen'),
+    (module) => module.ScenarioScreen,
+)
+const scenarioDetailScreen = page(
+    () => import('@/features/automation/ScenarioDetailScreen'),
+    (module) => module.ScenarioDetailScreen,
+)
+const statesScreen = page(
+    () => import('@/features/states/StatesScreen'),
+    (module) => module.StatesScreen,
+)
+const newsScreen = page(
+    () => import('@/features/messages/NewsScreen'),
+    (module) => module.NewsScreen,
+)
+const detailedMessageScreen = page(
+    () => import('@/features/messages/DetailedMessageScreen'),
+    (module) => module.DetailedMessageScreen,
+)
+const settingsPage = page(
+    () => import('@/features/settings/SettingsPage'),
+    (module) => module.SettingsPage,
+)
+const deviceDriversPage = page(
+    () => import('@/features/settings/drivers/DeviceDrivers'),
+    (module) => module.DeviceDrivers,
+)
+const networkPage = page(
+    () => import('@/features/settings/network/NetworkPage'),
+    (module) => module.NetworkPage,
+)
+const lanPage = page(
+    () => import('@/features/settings/network/LANPage'),
+    (module) => module.LANPage,
+)
+const wlanPage = page(
+    () => import('@/features/settings/network/WLANPage'),
+    (module) => module.WLANPage,
+)
+const deviceLocationsPage = page(
+    () => import('@/features/settings/locations/DeviceLocations'),
+    (module) => module.DeviceLocations,
+)
+const locationUpdateScreen = page(
+    () => import('@/features/settings/locations/LocationUpdateScreen'),
+    (module) => module.LocationUpdateScreen,
+)
+const emailPage = page(
+    () => import('@/features/settings/email/EmailPage'),
+    (module) => module.EmailPage,
+)
+const sentryPage = page(
+    () => import('@/features/sentry/SentryPage'),
+    (module) => module.SentryPage,
+)
+const eventsPage = page(
+    () => import('@/features/admin/EventsPage'),
+    (module) => module.EventsPage,
+)
+const imprintPage = page(
+    () => import('@/features/settings/Imprint'),
+    (module) => module.Imprint,
+)
+const helpPage = page(
+    () => import('@/features/help/HelpPage'),
+    (module) => module.HelpPage,
+)
+const aboutPage = page(
+    () => import('@/features/help/AboutPage'),
+    (module) => module.AboutPage,
+)
+const errorPage = page(
+    () => import('@/features/help/ErrorPage'),
+    (module) => module.ErrorPage,
+)
+const errorAdvancedPage = page(
+    () => import('@/features/help/ErrorAdvancedPage'),
+    (module) => module.ErrorAdvancedPage,
+)
+const loginPage = page(
+    () => import('@/features/auth/Login'),
+    ({ LoginComponent }) =>
+        () => (
+            <AuthWrapper>
+                <LoginComponent />
+            </AuthWrapper>
+        ),
+)
+const notFoundPage = page(
+    () => import('@/app/NotFoundPage'),
+    (module) => module.Page404,
+)
+
+const scenarioRoutes: RouteObject[] = [
+    { index: true, lazy: scenarioScreen },
+    { path: ':id', lazy: scenarioDetailScreen },
+]
+
+export const routes: RouteObject[] = [
+    {
+        path: '/',
+        children: [
+            {
+                path: '',
+                element: (
+                    <AuthWrapper>
+                        <Root />
+                    </AuthWrapper>
+                ),
+                children: [
+                    { index: true, lazy: homePage },
+                    { path: 'home', lazy: homePage },
+                    {
+                        path: 'devices',
+                        children: [
+                            { index: true, lazy: deviceScreen },
+                            { path: ':id', lazy: deviceDetailPage },
+                        ],
+                    },
+                    { path: 'history/:deviceId', lazy: historyScreen },
+                    {
+                        path: 'services',
+                        children: [
+                            { index: true, lazy: servicesScreen },
+                            { path: 'mobile-access', lazy: mobileAccessScreen },
+                        ],
+                    },
+                    { path: 'automation', children: scenarioRoutes },
+                    { path: 'scenarios', children: scenarioRoutes },
+                    { path: 'states', children: [{ index: true, lazy: statesScreen }] },
+                    {
+                        path: 'news',
+                        children: [
+                            { index: true, lazy: newsScreen },
+                            { path: ':id', lazy: detailedMessageScreen },
+                        ],
+                    },
+                    {
+                        path: 'settings',
+                        children: [
+                            { index: true, lazy: settingsPage },
+                            { path: 'deviceDrivers', lazy: deviceDriversPage },
+                            { path: 'network', lazy: networkPage },
+                            { path: 'lan', lazy: lanPage },
+                            { path: 'wlan', lazy: wlanPage },
+                            { path: 'deviceLocations', lazy: deviceLocationsPage },
+                            { path: 'deviceLocations/:id', lazy: locationUpdateScreen },
+                            { path: 'email', lazy: emailPage },
+                            { path: 'sentry', lazy: sentryPage },
+                            { path: 'events', lazy: eventsPage },
+                            { path: 'imprint', lazy: imprintPage },
+                        ],
+                    },
+                    {
+                        path: 'help',
+                        children: [
+                            { index: true, lazy: helpPage },
+                            { path: 'about', lazy: aboutPage },
+                            {
+                                path: 'errors',
+                                children: [
+                                    { index: true, lazy: errorPage },
+                                    { path: 'advanced', lazy: errorAdvancedPage },
+                                ],
+                            },
+                        ],
+                    },
+                ],
+            },
+            { path: 'logincom', lazy: loginPage },
+            { path: '*', lazy: notFoundPage },
+        ],
+    },
+]
+
+export const createAppRouter = () => createBrowserRouter(routes, { basename: import.meta.env.BASE_URL })

@@ -1,8 +1,8 @@
 import i18n from 'i18next'
 import LanguageDetector from 'i18next-browser-languagedetector'
-import de_translation from './json/de.json'
-import en_translation from './json/en.json'
-import fr_translation from './json/fr.json'
+import de_translation from '@/language/json/de.json'
+import en_translation from '@/language/json/en.json'
+import fr_translation from '@/language/json/fr.json'
 
 const resources = {
     de: {

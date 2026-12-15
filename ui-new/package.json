@@ -10,8 +10,8 @@
     "test:browser": "vitest --browser.enabled --run",
     "msw:init": "msw init public --save",
     "lint": "eslint src --ext ts,tsx --max-warnings 0",
-    "generate:schema": "openapi-typescript src/api/openapi.json -o src/api/schema.d.ts",
-    "generate:openapi": "cargo run --manifest-path ../api/Cargo.toml --bin export_openapi > src/api/openapi.json && pnpm run generate:schema",
+    "generate:schema": "openapi-typescript src/lib/api/openapi.json -o src/lib/api/schema.d.ts",
+    "generate:openapi": "cargo run --manifest-path ../api/Cargo.toml --bin export_openapi > src/lib/api/openapi.json && pnpm run generate:schema",
     "preview": "vite preview",
     "build:copy": "pnpm run build --emptyOutDir --out-dir ../api/static"
   },
