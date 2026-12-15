@@ -20,7 +20,7 @@ jobs:
     # The gateway tests run against a real Postgres (outbox, snapshots, settings).
     services:
       postgres:
-        image: postgres:16
+        image: postgres:19-alpine
         env:
           POSTGRES_PASSWORD: postgres
         ports:
