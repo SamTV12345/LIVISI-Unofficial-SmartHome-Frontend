@@ -23,6 +23,9 @@ jobs:
           java-version: "17"
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          # The action's default installs the package "tools", which no longer exists in the SDK repository.
+          packages: "platform-tools"
 
       - name: Checkout
         uses: actions/checkout@v4
