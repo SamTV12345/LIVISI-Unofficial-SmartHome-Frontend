@@ -6,6 +6,7 @@ import {
     DIMMER,
     FENSTERKONTAKT,
     HEATING,
+    HUE_LIGHT_TYPES,
     LICHTSCHALTER,
     LICHTSCHALTER_2,
     RADIATOR_THERMOSTAT,
@@ -24,6 +25,7 @@ import {WindowContactDevice} from "@/features/devices/cards/WindowContactDevice"
 import {SmokeDetector} from "@/features/devices/cards/SmokeDetector";
 import {DimmerDevice} from "@/features/devices/cards/DimmerDevice";
 import {ShutterDevice} from "@/features/devices/cards/ShutterDevice";
+import {HueLightDevice} from "@/features/devices/cards/HueLightDevice";
 import {MotionDevice} from "@/features/devices/cards/MotionDevice";
 import {RadiatorThermostatDevice} from "@/features/devices/cards/RadiatorThermostatDevice";
 
@@ -82,6 +84,10 @@ const getDeviceComponent = (device: Device): ReactElement | null => {
 
     if (device.type === BEWEGUNGSMELDER || device.type === BEWEGUNGSMELDER_OUTDOOR) {
         return <MotionDevice device={device} key={device.id} showRoom={true}/>;
+    }
+
+    if (HUE_LIGHT_TYPES.includes(device.type)) {
+        return <HueLightDevice device={device} key={device.id} showRoom={true}/>;
     }
 
     if (device.type === FENSTERKONTAKT) {
