@@ -491,7 +491,9 @@
       "on_upper": "On upper",
       "switch_failed": "Switch failed",
       "switch_off": "Switch off",
-      "switch_on": "Switch on"
+      "switch_on": "Switch on",
+      "energy_month": "Consumption (month)",
+      "power": "Power"
     },
     "page_404": {
       "back_home": "Back to home",
@@ -625,6 +627,57 @@
       "status_done": "Done",
       "status_failed": "Failed",
       "status_dead": "Dead"
+    },
+    "device_status": {
+      "battery_low": "Battery low",
+      "unreachable": "Unreachable"
+    },
+    "dimmer": {
+      "auto_saved": "Saved automatically",
+      "brightness": "Brightness",
+      "save_failed": "Saving failed.",
+      "saving": "Saving…",
+      "switch_off": "Switch off",
+      "switch_on": "Switch on"
+    },
+    "history": {
+      "capability": "Measurement",
+      "no_capabilities": "This device does not provide any recordable measurements.",
+      "no_data": "No history data in the selected period.",
+      "range_24h": "24 h",
+      "range_30d": "30 days",
+      "range_7d": "7 days",
+      "title": "History",
+      "value": "Value"
+    },
+    "hue_light": {
+      "brightness": "Brightness",
+      "color_temperature": "Color temperature",
+      "hue": "Hue",
+      "no_values": "No values reported yet",
+      "off": "Off",
+      "on": "On",
+      "saturation": "Saturation"
+    },
+    "motion": {
+      "brightness": "Brightness",
+      "last_motion": "Last motion"
+    },
+    "radiator": {
+      "controlled_via_room_climate": "Controlled via room climate device",
+      "setpoint": "Target temperature",
+      "temperature": "Current temperature",
+      "valve_position": "Valve position"
+    },
+    "shutter": {
+      "close": "Close",
+      "closed": "Closed",
+      "move_failed": "Move command failed.",
+      "open": "Open",
+      "opened": "Open",
+      "position": "Position",
+      "position_save_failed": "Could not set the position.",
+      "stop": "Stop"
     }
   }
 }
