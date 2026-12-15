@@ -1,5 +1,5 @@
 import {Interaction, InteractionAction, InteractionRule} from "@/models/Interaction";
-import {AllThingsResponse} from "@/app/store";
+import {AllThingsResponse} from "@/models/AllThings";
 import {Device} from "@/models/Device";
 
 type DeviceCapabilityRecord = {

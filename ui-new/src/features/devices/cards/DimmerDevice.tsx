@@ -1,11 +1,10 @@
 import {Device} from "@/models/Device";
-import {FC, useEffect, useMemo, useState} from "react";
+import {FC, useMemo} from "react";
 import {Card, CardContent, CardDescription, CardHeader, CardTitle} from "@/components/ui/Card";
 import {SliderCDN} from "@/components/ui/Slider";
-import {CAPABILITY_PREFIX} from "@/lib/FieldConstants";
 import {Lightbulb, Power} from "lucide-react";
 import {useNavigate} from "react-router-dom";
-import {postAction} from "@/lib/api/openapiClient";
+import {useCapabilitySetting} from "@/features/devices/cards/useCapabilitySetting";
 import {useTranslation} from "react-i18next";
 
 type DimmerDeviceProps = {
@@ -23,43 +22,15 @@ export const DimmerDevice: FC<DimmerDeviceProps> = ({device, showRoom}) => {
     }, [device.capabilityState]);
     const levelFromStore = dimCapability ? Number(dimCapability.state?.dimLevel?.value) : undefined;
 
-    const [level, setLevel] = useState<number>(levelFromStore ?? 0);
-    const [pending, setPending] = useState(false);
-    const [error, setError] = useState<string | undefined>(undefined);
-
-    useEffect(() => {
-        if (!pending && typeof levelFromStore === "number") {
-            setLevel(levelFromStore);
-        }
-    }, [levelFromStore, pending]);
-
-    useEffect(() => {
-        if (!dimCapability || levelFromStore === undefined || level === levelFromStore) {
-            return;
-        }
-        const timeout = setTimeout(() => {
-            setPending(true);
-            setError(undefined);
-            postAction({
-                id: dimCapability.id,
-                target: CAPABILITY_PREFIX + dimCapability.id,
-                type: "SetState",
-                // ponytail: same CoSIP actuator family as the switch, so device.product ("CosipDevices.RWE") is the namespace. Adjust here if a real ISD2 rejects it.
-                namespace: device.product,
-                params: {
-                    dimLevel: {
-                        type: "Constant",
-                        value: Math.round(level)
-                    }
-                }
-            }).catch(() => {
-                setError(t("ui_new.dimmer.save_failed"));
-            }).finally(() => {
-                setPending(false);
-            });
-        }, 700);
-        return () => clearTimeout(timeout);
-    }, [device.product, dimCapability, levelFromStore, level, t]);
+    // ponytail: same CoSIP actuator family as the switch, so device.product ("CosipDevices.RWE") is the namespace. Adjust here if a real ISD2 rejects it.
+    const {value: level, setValue: setLevel, pending, failed} = useCapabilitySetting({
+        capabilityId: dimCapability?.id,
+        namespace: device.product,
+        property: "dimLevel",
+        serverValue: levelFromStore,
+        transform: Math.round
+    });
+    const error = failed ? t("ui_new.dimmer.save_failed") : undefined;
 
     const isOn = level > 0;
 

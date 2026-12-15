@@ -4,7 +4,7 @@ import { worker } from "@/test/msw/browser";
 
 beforeAll(async () => {
   await worker.start({
-    onUnhandledRequest: "error",
+    onUnhandledFrame: "error",
     serviceWorker: {
       url: "/mockServiceWorker.js"
     }

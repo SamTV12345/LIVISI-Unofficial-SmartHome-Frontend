@@ -1,5 +1,5 @@
 import {PageComponent} from "@/components/ui/PageComponent";
-import {useContentModel} from "@/app/store";
+import {useAllThings} from "@/app/allThings";
 import {PageBox} from "@/components/ui/PageBox";
 import {LocationResponse} from "@/models/Location";
 import {TYPES} from "@/lib/FieldConstants";
@@ -11,7 +11,7 @@ import {PageSkeleton} from "@/app/layout/PageSkeleton";
 import {useTranslation} from "react-i18next";
 
 const DeviceLocationsContent = () => {
-    const allthings = useContentModel((state) => state.allThings);
+    const allthings = useAllThings();
     const [deviceDialogOpen, setDeviceDialogOpen] = useState(false);
     const {t} = useTranslation();
     const {data: locationsResponse} = apiQueryClient.useSuspenseQuery("get", "/location");

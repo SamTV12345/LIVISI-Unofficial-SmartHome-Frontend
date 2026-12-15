@@ -3,6 +3,12 @@ import createClient from "openapi-react-query";
 import type {paths} from "@/lib/api/schema";
 import {getAuthorizationHeader} from "@/lib/api/authHeaderStore";
 
+export class ApiError extends Error {
+    constructor(readonly status: number, readonly responseText: string) {
+        super(`HTTP request failed with status ${status}`);
+    }
+}
+
 export const openapiFetchClient = createFetchClient<paths>({
     baseUrl: "",
     credentials: "same-origin"
@@ -15,26 +21,28 @@ openapiFetchClient.use({
             request.headers.set("Authorization", authorization);
         }
         return request;
+    },
+    // openapi-fetch hands HTTP errors back as a value; react-query wants them thrown,
+    // and an empty error body would otherwise look like success.
+    async onResponse({response}) {
+        if (!response.ok) {
+            throw new ApiError(response.status, await response.clone().text());
+        }
+        return response;
     }
 });
 
 export const apiQueryClient = createClient(openapiFetchClient);
 
-export class ApiError extends Error {
-    constructor(readonly status: number, readonly responseText: string) {
-        super(`HTTP request failed with status ${status}`);
-    }
-}
+/** The gateway forwards commands to the controller, which may take a while. */
+const ACTION_TIMEOUT_MS = 15_000;
 
-// ponytail: openapi-fetch never throws on HTTP errors; this restores throw-on-error
-// (plus the old 15s timeout) for the many /action call sites with try/catch UIs.
-export const postAction = async (body: unknown): Promise<unknown> => {
-    const {data, error, response} = await openapiFetchClient.POST("/action", {
-        body,
-        signal: AbortSignal.timeout(15_000)
-    });
-    if (error !== undefined || !response.ok) {
-        throw new ApiError(response.status, typeof error === "string" ? error : JSON.stringify(error ?? ""));
-    }
-    return data;
-};
+/** Request for `useAction().mutate(...)`: the command body with the usual timeout. */
+export const actionRequest = (body: unknown) => ({
+    body,
+    signal: AbortSignal.timeout(ACTION_TIMEOUT_MS)
+});
+
+/** `POST /action`; failures arrive as `ApiError`. */
+export const useAction = (options?: {onSuccess?: () => unknown}) =>
+    apiQueryClient.useMutation("post", "/action", options);

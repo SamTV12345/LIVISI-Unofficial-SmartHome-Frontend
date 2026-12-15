@@ -4,7 +4,7 @@ import {PageComponent} from "@/components/ui/PageComponent";
 import {PrimaryButton} from "@/components/ui/PrimaryButton";
 import {ModernHero, ModernSection} from "@/components/ui/ModernSurface";
 import {Activity, Cpu, HardDrive, LogOut, Mail, MapPin, MemoryStick, Network, Router, Settings2, Shield, Wifi} from "lucide-react";
-import {apiQueryClient, openapiFetchClient} from "@/lib/api/openapiClient";
+import {apiQueryClient} from "@/lib/api/openapiClient";
 import {queryClient} from "@/app/queryClient";
 import {PageSkeleton} from "@/app/layout/PageSkeleton";
 import {clearAuthorizationHeader} from "@/lib/api/authHeaderStore";
@@ -48,15 +48,12 @@ const SettingsPageContent = () => {
         navigate("/logincom");
     };
 
-    const unmountUSBStorage = () => {
-        openapiFetchClient.GET("/unmount")
-            .then((response) => {
-                if (response.error) {
-                    return;
-                }
-                queryClient.setQueryData(apiQueryClient.queryOptions("get", "/usb_storage").queryKey, {external_storage: false});
-            });
-    };
+    const unmount = apiQueryClient.useMutation("get", "/unmount", {
+        onSuccess: () => {
+            queryClient.setQueryData(apiQueryClient.queryOptions("get", "/usb_storage").queryKey, {external_storage: false});
+        }
+    });
+    const unmountUSBStorage = () => unmount.mutate({});
 
     return <PageComponent title={t("ui_new.settings.page_title")}>
         <div className="space-y-5 p-4 md:p-6">

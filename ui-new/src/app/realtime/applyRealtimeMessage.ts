@@ -1,5 +1,5 @@
 import {SocketMessage} from "@/models/SocketMessage";
-import {AllThingsResponse} from "@/app/store";
+import {AllThingsResponse} from "@/models/AllThings";
 import {Device} from "@/models/Device";
 import {Message} from "@/models/Messages";
 import {Interaction} from "@/models/Interaction";

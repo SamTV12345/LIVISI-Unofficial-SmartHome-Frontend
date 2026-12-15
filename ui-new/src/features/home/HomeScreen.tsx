@@ -1,7 +1,7 @@
 import {PageComponent} from "@/components/ui/PageComponent";
 import {Accordion, AccordionContent, AccordionItem, AccordionTrigger} from "@/components/ui/Accordion";
 import {Suspense, useMemo, useState} from "react";
-import {useContentModel} from "@/app/store";
+import {useAllThings} from "@/app/allThings";
 import {Device} from "@/models/Device";
 import TimeSeriesChart, {DataPoint} from "@/components/charts/TimeSeriesChart";
 import {buildHomeSummary, getDevicesForHomeSection} from "@/features/home/homeSummary";
@@ -155,7 +155,7 @@ const RoomClimateHistoryCard = ({device, timeWindow}: {device: Device, timeWindo
 };
 
 export const HomeScreen = () => {
-    const allthings = useContentModel((state) => state.allThings);
+    const allthings = useAllThings();
     const {t} = useTranslation();
     const [climateHistoryOpen, setClimateHistoryOpen] = useState<string>("");
     const [historyWindow] = useState<HistoryWindow>(() => createHistoryWindow());

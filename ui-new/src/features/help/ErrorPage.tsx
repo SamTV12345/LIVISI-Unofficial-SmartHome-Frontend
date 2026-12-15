@@ -1,32 +1,12 @@
-import {useContentModel} from "@/app/store";
+import {useAllThings} from "@/app/allThings";
 import {useEffect, useMemo, useState} from "react";
 import {useNavigate} from "react-router-dom";
 import {PageComponent} from "@/components/ui/PageComponent";
 import {PageBox} from "@/components/ui/PageBox";
 import {PrimaryButton} from "@/components/ui/PrimaryButton";
-import {postAction} from "@/lib/api/openapiClient";
+import {actionRequest, useAction} from "@/lib/api/openapiClient";
+import {useLoggingAction, useLoggingConfig} from "@/features/help/loggingConfig";
 import {useTranslation} from "react-i18next";
-
-type LoggingReq = {
-    id: string,
-    type: string,
-    target: string,
-    namespace: string,
-}
-
-
-type LoggingResp = {
-    type: string,
-    namespace: string,
-    desc: string,
-    target: string,
-    properties:{
-        expiresAfterMinutes: number
-        module: string
-    },
-    resultCode: string
-}
-
 
 const formatTime = (seconds: number): string=> {
     const hours = Math.floor(seconds / 3600);
@@ -41,45 +21,30 @@ const formatTime = (seconds: number): string=> {
 export const ErrorPage = () => {
     const {t} = useTranslation();
     const navigate = useNavigate()
-    const allThings = useContentModel(state => state.allThings)
+    const allThings = useAllThings()
     const shc = useMemo(()=> {
        return allThings?.devices['00000000000000000000000000000000']
     },    [allThings])
-    const [loggingConf, setLoggingConf] = useState<LoggingResp|undefined>()
-    const [countDown, setCountDown] = useState<number>(0)
+    const {data: loggingConf, dataUpdatedAt} = useLoggingConfig(shc?.id)
+    const loggingAction = useLoggingAction()
+    const restart = useAction()
 
-    const retrieveLogging = ()=>{
-        postAction({
-            id: shc!.id,
-            type: "GetLoggingConfig",
-            target: "/device/" + shc!.id,
-            namespace: "core.RWE",
-        } satisfies LoggingReq).then((resp)=>{
-            setLoggingConf(resp as LoggingResp)
-        })
-    }
-
+    // The remaining logging time counts down from the moment the controller reported it.
+    const [now, setNow] = useState(() => Date.now())
+    const expiresAfterMinutes = loggingConf?.properties.expiresAfterMinutes ?? 0
     useEffect(() => {
-        if (!shc) return
-        retrieveLogging()
-    }, [shc]);
-
-    useEffect(() => {
-        if(loggingConf && loggingConf.properties.expiresAfterMinutes !== 0){
-            setCountDown(loggingConf.properties.expiresAfterMinutes * 60)
-            const interval = setInterval(() => {
-                setCountDown(countDown => countDown - 1);
-            }, 1000);
-            return () => clearInterval(interval);
-        }
-    }, [loggingConf]);
+        if (expiresAfterMinutes === 0) return
+        const interval = setInterval(() => setNow(Date.now()), 1000)
+        return () => clearInterval(interval)
+    }, [expiresAfterMinutes]);
+    const countDown = Math.max(0, expiresAfterMinutes * 60 - Math.floor((now - dataUpdatedAt) / 1000))
 
 
     return <PageComponent title={t("ui_new.errors.page_title")} to="/help">
         <div className="space-y-4 p-4 md:p-6">
             <PageBox title={t("ui_new.errors.restart_title")} description={t("ui_new.errors.restart_description")}>
-                <PrimaryButton onClick={async () => {
-                    await postAction({
+                <PrimaryButton onClick={() => {
+                    restart.mutate(actionRequest({
                             id: shc!.id,
                             type: "Restart",
                             target: "/device/" + shc!.id,
@@ -91,7 +56,7 @@ export const ErrorPage = () => {
                                 }
                             }
                         }
-                    )
+                    ))
                 }}>{t("ui_new.errors.restart_button")}</PrimaryButton>
             </PageBox>
 
@@ -107,7 +72,7 @@ export const ErrorPage = () => {
                         loggingConf&& (loggingConf.properties.expiresAfterMinutes === 0&&navigate('/help/errors/advanced'))
 
                         if (loggingConf && loggingConf.properties.expiresAfterMinutes !== 0) {
-                            postAction({
+                            loggingAction.mutate(actionRequest({
                                 id: shc!.id,
                                 type: "SetLoggingConfig",
                                 target: "/device/" + shc!.id,
@@ -123,9 +88,7 @@ export const ErrorPage = () => {
                                     }
 
                                 },
-                            }).then(()=>{
-                                setLoggingConf({...loggingConf, properties: {...loggingConf.properties, expiresAfterMinutes: 0,}})
-                        })
+                            }))
 
                     }}}>{loggingConf&& (loggingConf.properties.expiresAfterMinutes === 0? t("ui_new.errors.enable_advanced"): t("ui_new.errors.disable_advanced"))}</PrimaryButton>
             </PageBox>

@@ -1,11 +1,12 @@
 import {Device} from "@/models/Device";
-import {FC, MouseEvent, useCallback, useEffect, useMemo, useState} from "react";
+import {FC, MouseEvent, useMemo} from "react";
 import {Card, CardContent, CardDescription, CardHeader, CardTitle} from "@/components/ui/Card";
 import {SliderCDN} from "@/components/ui/Slider";
 import {CAPABILITY_PREFIX} from "@/lib/FieldConstants";
 import {ArrowDown, ArrowUp, Blinds, Square} from "lucide-react";
 import {useNavigate} from "react-router-dom";
-import {postAction} from "@/lib/api/openapiClient";
+import {actionRequest, useAction} from "@/lib/api/openapiClient";
+import {useCapabilitySetting} from "@/features/devices/cards/useCapabilitySetting";
 import {useTranslation} from "react-i18next";
 
 type ShutterDeviceProps = {
@@ -23,53 +24,34 @@ export const ShutterDevice: FC<ShutterDeviceProps> = ({device, showRoom}) => {
     }, [device.capabilityState]);
     const levelFromStore = shutterCapability ? Number(shutterCapability.state?.shutterLevel?.value) : undefined;
 
-    const [level, setLevel] = useState<number>(levelFromStore ?? 0);
-    const [pending, setPending] = useState(false);
-    const [error, setError] = useState<string | undefined>(undefined);
-
-    useEffect(() => {
-        if (!pending && typeof levelFromStore === "number") {
-            setLevel(levelFromStore);
-        }
-    }, [levelFromStore, pending]);
-
     // ponytail: device.product is the namespace (same CoSIP actuator family as the switch). Adjust here if a real ISR2 rejects it.
     const namespace = device.product;
 
-    const sendRamp = useCallback((event: MouseEvent, type: "StartRamp" | "StopRamp", direction?: "RampUp" | "RampDown") => {
+    const {value: level, setValue: setLevel, pending, failed} = useCapabilitySetting({
+        capabilityId: shutterCapability?.id,
+        namespace,
+        property: "shutterLevel",
+        serverValue: levelFromStore,
+        transform: Math.round
+    });
+    const ramp = useAction();
+    const error = failed
+        ? t("ui_new.shutter.position_save_failed")
+        : ramp.isError ? t("ui_new.shutter.move_failed") : undefined;
+
+    const sendRamp = (event: MouseEvent, type: "StartRamp" | "StopRamp", direction?: "RampUp" | "RampDown") => {
         event.stopPropagation();
         if (!shutterCapability) {
             return;
         }
-        setError(undefined);
-        postAction({
+        ramp.mutate(actionRequest({
             id: shutterCapability.id,
             target: CAPABILITY_PREFIX + shutterCapability.id,
             type,
             namespace,
             ...(direction ? {params: {rampDirection: {type: "Constant", value: direction}}} : {})
-        }).catch(() => setError(t("ui_new.shutter.move_failed")));
-    }, [shutterCapability, namespace, t]);
-
-    useEffect(() => {
-        if (!shutterCapability || levelFromStore === undefined || level === levelFromStore) {
-            return;
-        }
-        const timeout = setTimeout(() => {
-            setPending(true);
-            setError(undefined);
-            postAction({
-                id: shutterCapability.id,
-                target: CAPABILITY_PREFIX + shutterCapability.id,
-                type: "SetState",
-                namespace,
-                params: {shutterLevel: {type: "Constant", value: Math.round(level)}}
-            }).catch(() => {
-                setError(t("ui_new.shutter.position_save_failed"));
-            }).finally(() => setPending(false));
-        }, 700);
-        return () => clearTimeout(timeout);
-    }, [shutterCapability, namespace, levelFromStore, level, t]);
+        }));
+    };
 
     const buttonClass = "inline-flex h-11 flex-1 items-center justify-center gap-1 rounded-md border border-gray-200 bg-white text-sm font-semibold text-slate-700 hover:bg-gray-100 disabled:opacity-50";
 

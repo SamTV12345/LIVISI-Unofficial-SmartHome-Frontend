@@ -1,6 +1,5 @@
-import {useCallback, useEffect, useMemo, useState} from "react";
-import {openapiFetchClient} from "@/lib/api/openapiClient";
-import {useContentModel} from "@/app/store";
+import {apiQueryClient} from "@/lib/api/openapiClient";
+import {useAllThings} from "@/app/allThings";
 
 export type NetworkStatus = {
     backendAvailable?: boolean,
@@ -56,62 +55,34 @@ export const isWifiProfilePresent = (network: NetworkStatus | undefined): boolea
 };
 
 export const useNetworkStatus = (pollMs = 6000) => {
-    const fallbackFromStore = useContentModel((state) => state.allThings?.status?.network as NetworkStatus | undefined);
-    const fallbackConnected = useContentModel((state) => state.allThings?.status?.connected as boolean | undefined);
-    const [network, setNetwork] = useState<NetworkStatus | undefined>(fallbackFromStore);
-    const [controllerConnected, setControllerConnected] = useState<boolean | undefined>(fallbackConnected);
-    const [loading, setLoading] = useState<boolean>(!fallbackFromStore);
-    const [error, setError] = useState<string | undefined>(undefined);
+    const allThings = useAllThings();
+    // Until the first answer, the status that came with /api/all is shown.
+    const fallback: StatusResponse = {
+        connected: allThings.status?.connected,
+        network: allThings.status?.network as NetworkStatus | undefined
+    };
+    const status = apiQueryClient.useQuery("get", "/status", undefined, {
+        refetchInterval: pollMs,
+        staleTime: 0,
+        placeholderData: fallback as never,
+        select: (response) => response as StatusResponse
+    });
 
-    useEffect(() => {
-        if (!network && fallbackFromStore) {
-            setNetwork(fallbackFromStore);
-        }
-    }, [fallbackFromStore, network]);
-
-    useEffect(() => {
-        if (controllerConnected === undefined && fallbackConnected !== undefined) {
-            setControllerConnected(fallbackConnected);
-        }
-    }, [controllerConnected, fallbackConnected]);
-
-    const refresh = useCallback(async () => {
-        try {
-            const response = await openapiFetchClient.GET("/status");
-            if (response.error || !response.data) {
-                setError("Netzwerkstatus konnte nicht geladen werden.");
-                return;
-            }
-            const status = response.data as StatusResponse;
-            if (!status.network) {
-                setError("Netzwerkdaten sind aktuell nicht verfügbar.");
-                return;
-            }
-            setNetwork(status.network);
-            setControllerConnected(status.connected);
-            setError(undefined);
-        } catch {
-            setError("Netzwerkstatus konnte nicht geladen werden.");
-        } finally {
-            setLoading(false);
-        }
-    }, []);
-
-    useEffect(() => {
-        void refresh();
-        const interval = setInterval(() => {
-            void refresh();
-        }, pollMs);
-        return () => clearInterval(interval);
-    }, [pollMs, refresh]);
-
-    const activeConnection = useMemo(() => resolveActiveConnection(network), [network]);
+    const network = status.data?.network;
+    const activeConnection = resolveActiveConnection(network);
+    const error = status.isError
+        ? "Netzwerkstatus konnte nicht geladen werden."
+        : status.data && !status.data.network
+            ? "Netzwerkdaten sind aktuell nicht verfügbar."
+            : undefined;
     return {
         network,
-        controllerConnected,
+        controllerConnected: status.data?.connected,
         activeConnection,
-        loading,
+        loading: status.isPending || (status.isPlaceholderData && status.isFetching && !fallback.network),
         error,
-        refresh
+        refresh: async () => {
+            await status.refetch();
+        }
     };
 };

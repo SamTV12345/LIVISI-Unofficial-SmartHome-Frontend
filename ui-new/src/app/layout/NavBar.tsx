@@ -5,14 +5,15 @@ import {Menu, X} from "lucide-react";
 import {useState} from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import {cn} from "@/lib/utils";
-import {useContentModel} from "@/app/store";
+import {useAllThingsSelect} from "@/app/allThings";
+import {useClientState} from "@/app/store";
 import {useTranslation} from "react-i18next";
 
 export const NavBar = () => {
     const location = useLocation();
     const [open, setOpen] = useState(false);
-    const socketConnected = useContentModel((state) => state.socketConnected);
-    const unreadMessages = useContentModel((state) => state.allThings?.messages?.filter((message) => !message.read).length ?? 0);
+    const socketConnected = useClientState((state) => state.socketConnected);
+    const unreadMessages = useAllThingsSelect((allThings) => allThings.messages?.filter((message) => !message.read).length ?? 0);
     const navigate = useNavigate();
     const {t} = useTranslation();
 

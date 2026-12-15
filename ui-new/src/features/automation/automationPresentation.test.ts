@@ -1,6 +1,6 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 import type {Interaction, InteractionRule} from "@/models/Interaction";
-import type {AllThingsResponse} from "@/app/store";
+import type {AllThingsResponse} from "@/models/AllThings";
 import {
     buildAutomationPresentationLookup,
     readAutomationCategory,
