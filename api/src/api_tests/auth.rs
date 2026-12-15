@@ -243,7 +243,7 @@ mod oidc {
             .get("exp")
             .cloned()
             .unwrap_or(json!(4_102_444_800u64));
-        encode(&header, &claims, &EncodingKey::from_secret(key)).unwrap()
+        encode(&header, &claims, &EncodingKey::from_secret(key).unwrap()).unwrap()
     }
 
     fn settings(authority: &str, audience: Option<&str>) -> HashMap<String, String> {
@@ -321,7 +321,7 @@ mod oidc {
             encode(
                 &header,
                 &json!({"iss": "http://evil", "azp": "livisi-ui", "exp": 4_102_444_800u64}),
-                &EncodingKey::from_secret(SECRET),
+                &EncodingKey::from_secret(SECRET).unwrap(),
             )
             .unwrap()
         };
