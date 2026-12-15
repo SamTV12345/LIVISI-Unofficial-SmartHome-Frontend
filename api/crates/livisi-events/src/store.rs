@@ -47,6 +47,22 @@ impl DeliveryStatus {
     }
 }
 
+impl DeliveryStatus {
+    pub const ALL: [DeliveryStatus; 5] = [
+        Self::Pending,
+        Self::Processing,
+        Self::Done,
+        Self::Failed,
+        Self::Dead,
+    ];
+
+    pub fn parse(value: &str) -> Option<Self> {
+        Self::ALL
+            .into_iter()
+            .find(|status| status.as_str() == value)
+    }
+}
+
 impl fmt::Display for DeliveryStatus {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(self.as_str())
@@ -346,6 +362,26 @@ pub(crate) async fn retry(
         });
     }
     Ok(())
+}
+
+/// Number of deliveries per status; statuses without any are left out.
+pub(crate) async fn stats(
+    database: &Database,
+) -> Result<Vec<(DeliveryStatus, i64)>, EventBusError> {
+    let client = database.client().await?;
+    let rows = client
+        .query(
+            "select status, count(*) as total from event_deliveries group by status",
+            &[],
+        )
+        .await?;
+    Ok(rows
+        .iter()
+        .filter_map(|row| {
+            let status: String = row.get("status");
+            DeliveryStatus::parse(&status).map(|status| (status, row.get("total")))
+        })
+        .collect())
 }
 
 /// Deletes completed deliveries older than `retention`. Events stay as an audit log.

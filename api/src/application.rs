@@ -30,6 +30,7 @@ use crate::{ingest, refresh, web};
 pub(crate) struct AppState {
     pub shc: ShcApi,
     pub registry: Registry,
+    pub bus: Arc<EventBus>,
     pub alerting: Arc<AlertingService>,
     pub live: LiveFeed,
     pub kv_store: kv::Store,
@@ -123,6 +124,7 @@ impl Application {
         let state = AppState {
             shc,
             registry,
+            bus,
             alerting,
             live,
             kv_store,

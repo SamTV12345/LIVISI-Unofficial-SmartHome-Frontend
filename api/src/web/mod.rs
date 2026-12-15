@@ -1,3 +1,4 @@
+pub mod admin;
 pub mod auth;
 pub mod constants;
 pub mod handlers;

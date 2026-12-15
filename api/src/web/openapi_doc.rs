@@ -49,6 +49,31 @@ pub struct ProductDoc {
     pub state: Option<Value>,
 }
 
+#[derive(Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct EventDeliveryDoc {
+    pub event_seq: i64,
+    pub event_type: String,
+    pub event_version: i32,
+    pub aggregate_id: String,
+    pub payload: Value,
+    pub occurred_at: String,
+    pub handler: String,
+    pub status: String,
+    pub attempts: i32,
+    pub next_attempt_at: String,
+    pub last_error: Option<String>,
+}
+
+#[derive(Serialize, Deserialize, ToSchema)]
+pub struct EventStatsDoc {
+    pub pending: i64,
+    pub processing: i64,
+    pub done: i64,
+    pub failed: i64,
+    pub dead: i64,
+}
+
 #[derive(Debug, Serialize, Deserialize, Clone, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct SunTimesDoc {
@@ -432,6 +457,41 @@ fn post_sentry_test_doc() {}
 
 #[utoipa::path(
     get,
+    path = "/events/stats",
+    responses((status = 200, description = "Number of event deliveries per status", body = EventStatsDoc))
+)]
+fn get_event_stats_doc() {}
+
+#[utoipa::path(
+    get,
+    path = "/events/deliveries",
+    params(
+        ("status" = Option<String>, Query, description = "pending, processing, done, failed or dead"),
+        ("limit" = Option<i64>, Query, description = "At most this many deliveries, newest first (default 100, max 500)")
+    ),
+    responses(
+        (status = 200, description = "Event deliveries", body = Vec<EventDeliveryDoc>),
+        (status = 400, description = "Unknown status")
+    )
+)]
+fn get_event_deliveries_doc() {}
+
+#[utoipa::path(
+    post,
+    path = "/events/deliveries/{event_seq}/{handler}/retry",
+    params(
+        ("event_seq" = i64, Path, description = "Sequence number of the event"),
+        ("handler" = String, Path, description = "Name of the handler")
+    ),
+    responses(
+        (status = 204, description = "The delivery is queued again"),
+        (status = 404, description = "No failed or dead delivery for this event and handler")
+    )
+)]
+fn post_event_delivery_retry_doc() {}
+
+#[utoipa::path(
+    get,
     path = "/data/capability",
     params(
         ("entityId" = String, Query, description = "Entity id with capability suffix"),
@@ -478,6 +538,9 @@ fn get_capability_history_doc() {}
         get_sentry_settings_doc,
         put_sentry_settings_doc,
         post_sentry_test_doc,
+        get_event_stats_doc,
+        get_event_deliveries_doc,
+        post_event_delivery_retry_doc,
         get_capability_history_doc
     ),
     components(
@@ -501,6 +564,8 @@ fn get_capability_history_doc() {}
             NotificationProviderConfigDoc,
             SentrySettingsDoc,
             SentryTestDoc,
+            EventDeliveryDoc,
+            EventStatsDoc,
             MessageResponseDoc,
             MessagePropertiesDoc,
             MessageReadDoc

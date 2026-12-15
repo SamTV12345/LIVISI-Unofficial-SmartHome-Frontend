@@ -236,6 +236,11 @@ impl EventBus {
         store::deliveries(&self.database, status, limit).await
     }
 
+    /// How many deliveries there are per status.
+    pub async fn stats(&self) -> Result<Vec<(DeliveryStatus, i64)>, EventBusError> {
+        store::stats(&self.database).await
+    }
+
     /// Re-queues a failed or dead delivery and wakes the processor.
     pub async fn retry(&self, event_seq: i64, handler: &str) -> Result<(), EventBusError> {
         store::retry(&self.database, event_seq, handler).await?;

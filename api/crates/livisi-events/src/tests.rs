@@ -190,6 +190,7 @@ async fn a_handler_that_keeps_failing_ends_up_dead_and_can_be_retried() {
         .unwrap();
     assert_eq!(dead[0].attempts, 3);
     assert_eq!(dead[0].last_error.as_deref(), Some("still broken"));
+    assert_eq!(bus.stats().await.unwrap(), vec![(DeliveryStatus::Dead, 1)]);
 
     fixed.store(1, Ordering::SeqCst);
     bus.retry(dead[0].event_seq, "test.broken").await.unwrap();
@@ -317,4 +318,12 @@ async fn a_payload_of_an_unknown_version_goes_dead() {
     })
     .await;
     processor.stop(Duration::from_secs(1)).await;
+}
+
+#[test]
+fn a_status_is_parsed_from_its_name() {
+    for status in DeliveryStatus::ALL {
+        assert_eq!(DeliveryStatus::parse(status.as_str()), Some(status));
+    }
+    assert_eq!(DeliveryStatus::parse("lost"), None);
 }
