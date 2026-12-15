@@ -32,7 +32,11 @@ export const ROLLLADEN = "ISR2"
 export const BEWEGUNGSMELDER = "WMD"
 export const BEWEGUNGSMELDER_OUTDOOR = "WMDO"
 
-export const TYPES = [WANDSENDER, ZWISCHENSTECKER, HEATING, RADIATOR_THERMOSTAT, ZWISCHENSTECKER_OUTDOOR, FENSTERKONTAKT, RAUCHMELDER, LICHTSCHALTER, LICHTSCHALTER_2, DIMMER, ROLLLADEN, BEWEGUNGSMELDER, BEWEGUNGSMELDER_OUTDOOR]
+// Philips Hue lights behind the controller (product "Hue.Philips"). Shown read-only: the state names of their capabilities
+// (brightness, colorTemperature, hue, saturation) are known, their value ranges and the on/off state of OnOffLight are not.
+export const HUE_LIGHT_TYPES = ["OnOffLight", "DimmableLight", "ColorTemperatureLight", "ExtendedColorLight"]
+
+export const TYPES = [WANDSENDER, ZWISCHENSTECKER, HEATING, RADIATOR_THERMOSTAT, ZWISCHENSTECKER_OUTDOOR, FENSTERKONTAKT, RAUCHMELDER, LICHTSCHALTER, LICHTSCHALTER_2, DIMMER, ROLLLADEN, BEWEGUNGSMELDER, BEWEGUNGSMELDER_OUTDOOR, ...HUE_LIGHT_TYPES]
 
 export const LOCATION_ENDPOINT = '/location'
 

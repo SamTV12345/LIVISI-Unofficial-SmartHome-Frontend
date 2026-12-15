@@ -20,6 +20,10 @@
   "ISD2": "Dimmer",
   "ISR2": "Rollladen",
   "WMD": "Bewegungsmelder",
+  "OnOffLight": "Hue Lampe (Ein/Aus)",
+  "DimmableLight": "Hue Lampe (dimmbar)",
+  "ColorTemperatureLight": "Hue Lampe (Weißtöne)",
+  "ExtendedColorLight": "Hue Lampe (Farbe)",
   "RST": "Heizkörperthermostat (Ventil)",
   "1Day": "1 Tag",
   "1hour": "1 Stunde",
@@ -2335,6 +2339,15 @@
       "saving": "Speichern…",
       "switch_off": "Ausschalten",
       "switch_on": "Einschalten"
+    },
+    "hue_light": {
+      "brightness": "Helligkeit",
+      "color_temperature": "Farbtemperatur",
+      "hue": "Farbton",
+      "saturation": "Sättigung",
+      "on": "An",
+      "off": "Aus",
+      "no_values": "Noch keine Werte gemeldet"
     },
     "motion": {
       "brightness": "Helligkeit",

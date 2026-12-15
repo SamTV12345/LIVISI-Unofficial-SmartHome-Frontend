@@ -484,7 +484,9 @@
       "on_upper": "Marche supérieur",
       "switch_failed": "Interrupteur échoué",
       "switch_off": "Interrupteur arrêt",
-      "switch_on": "Interrupteur marche"
+      "switch_on": "Interrupteur marche",
+      "energy_month": "Consommation (mois)",
+      "power": "Puissance"
     },
     "page_404": {
       "back_home": "Retour à l'accueil",
@@ -618,6 +620,64 @@
       "status_done": "Terminé",
       "status_failed": "Échoué",
       "status_dead": "Abandonné"
+    },
+    "controller": {
+      "cpu": "CPU",
+      "description": "Charge système du contrôleur SmartHome",
+      "disk": "Disque",
+      "memory": "Mémoire vive",
+      "title": "Contrôleur"
+    },
+    "device_status": {
+      "battery_low": "Batterie faible",
+      "unreachable": "Injoignable"
+    },
+    "dimmer": {
+      "auto_saved": "Enregistré automatiquement",
+      "brightness": "Luminosité",
+      "save_failed": "Échec de l'enregistrement.",
+      "saving": "Enregistrement…",
+      "switch_off": "Éteindre",
+      "switch_on": "Allumer"
+    },
+    "history": {
+      "capability": "Mesure",
+      "no_capabilities": "Cet appareil ne fournit aucune mesure enregistrable.",
+      "no_data": "Aucune donnée d'historique pour la période choisie.",
+      "range_24h": "24 h",
+      "range_30d": "30 jours",
+      "range_7d": "7 jours",
+      "title": "Historique",
+      "value": "Valeur"
+    },
+    "hue_light": {
+      "brightness": "Luminosité",
+      "color_temperature": "Température de couleur",
+      "hue": "Teinte",
+      "no_values": "Aucune valeur transmise pour l'instant",
+      "off": "Éteint",
+      "on": "Allumé",
+      "saturation": "Saturation"
+    },
+    "motion": {
+      "brightness": "Luminosité",
+      "last_motion": "Dernier mouvement"
+    },
+    "radiator": {
+      "controlled_via_room_climate": "Commandé via l'appareil de climat de la pièce",
+      "setpoint": "Température cible",
+      "temperature": "Température actuelle",
+      "valve_position": "Position de la vanne"
+    },
+    "shutter": {
+      "close": "Fermer",
+      "closed": "Fermé",
+      "move_failed": "Échec de la commande de déplacement.",
+      "open": "Ouvrir",
+      "opened": "Ouvert",
+      "position": "Position",
+      "position_save_failed": "Impossible de régler la position.",
+      "stop": "Arrêt"
     }
   }
 }
