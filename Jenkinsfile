@@ -19,7 +19,7 @@ pipeline {
           set -euo pipefail
 
           corepack enable || true
-          corepack prepare pnpm@10.11.0 --activate || true
+          corepack prepare pnpm@12.29.0 --activate || true
 
           pnpm -C ui-new install --frozen-lockfile
 
@@ -39,7 +39,7 @@ pipeline {
           set -euo pipefail
 
           corepack enable || true
-          corepack prepare pnpm@10.11.0 --activate || true
+          corepack prepare pnpm@12.29.0 --activate || true
 
           pnpm -C ui-new install --frozen-lockfile
           pnpm -C ui-new run build
