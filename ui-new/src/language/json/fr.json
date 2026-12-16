@@ -537,7 +537,14 @@
       "action_level": "Régler la luminosité ou la température de couleur",
       "level_dimLevel": "Niveau de variation",
       "level_brightness": "Luminosité",
-      "level_colorTemperature": "Température de couleur"
+      "level_colorTemperature": "Température de couleur",
+      "trigger_sun": "Lever / coucher du soleil",
+      "sun_event": "Événement",
+      "sun_rise": "Lever du soleil",
+      "sun_set": "Coucher du soleil",
+      "sun_offset": "Décalage",
+      "sun_minutes": "min",
+      "trigger_sun_summary": "Se déclenche au {{event}} (décalage {{offset}} min)."
     },
     "services": {
       "automations": "Automatisations",

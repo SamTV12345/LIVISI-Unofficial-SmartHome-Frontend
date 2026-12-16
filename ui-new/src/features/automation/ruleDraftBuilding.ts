@@ -1,6 +1,9 @@
 import type {InteractionAction, InteractionRule} from "@/models/Interaction";
 import {
     clampLevel,
+    clampSunOffset,
+    SUN_NAMESPACE,
+    sunOffsetProperty,
     type AutomationRuleDraft,
     type CapabilityCatalog,
     type RuleActionDraft,
@@ -52,6 +55,16 @@ const buildTrigger = (draft: RuleTriggerDraft): unknown[] => {
                 dayOfWeek: draft.dayOfWeek,
                 recurrenceInterval: draft.recurrenceInterval
             }
+        }];
+    }
+
+    if (draft.kind === "sun") {
+        return [{
+            type: "Custom",
+            subtype: draft.event,
+            source: withCapabilityPrefix(draft.source),
+            namespace: draft.namespace || SUN_NAMESPACE,
+            properties: {[sunOffsetProperty(draft.event)]: clampSunOffset(draft.offsetMinutes)}
         }];
     }
 

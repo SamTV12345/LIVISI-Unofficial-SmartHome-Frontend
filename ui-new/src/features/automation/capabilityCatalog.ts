@@ -113,6 +113,7 @@ export const buildCapabilityCatalog = (allThings?: AllThingsResponse): Capabilit
 
     const buttonSources = byType((type) => type === "PushButtonSensor");
     const calendarSources = byType((type) => type === "Calendar");
+    const sunSources = byType((type) => type === "SunriseSunsetSensor");
     const switchTargets = byType((type) => type === "SwitchActuator" || type === "BooleanStateActuator");
     const setpointTargets = byType((type) => type === "RoomSetpoint" || type === "ThermostatActuator");
     const levelTargets = options.filter((option) => option.levelProperty !== undefined);
@@ -123,6 +124,7 @@ export const buildCapabilityCatalog = (allThings?: AllThingsResponse): Capabilit
         byId,
         buttonSources: buttonSources.length > 0 ? buttonSources : options,
         calendarSources: calendarSources.length > 0 ? calendarSources : options,
+        sunSources,
         switchTargets: switchTargets.length > 0 ? switchTargets : options,
         setpointTargets: setpointTargets.length > 0 ? setpointTargets : options,
         levelTargets: levelTargets.length > 0 ? levelTargets : options,

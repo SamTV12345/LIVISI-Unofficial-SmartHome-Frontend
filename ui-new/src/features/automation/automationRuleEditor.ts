@@ -1,10 +1,11 @@
 import type {AutomationRuleDraft, CapabilityCatalog, RuleActionDraft, RuleActionLevel, RuleTriggerDraft} from "@/features/automation/ruleDraftTypes";
-import {LEVEL_RANGES} from "@/features/automation/ruleDraftTypes";
+import {LEVEL_RANGES, SUN_NAMESPACE, SUN_OFFSET} from "@/features/automation/ruleDraftTypes";
 import {DEFAULT_DAY_MASK, DEFAULT_RECURRENCE} from "@/features/automation/ruleDraftSupport";
 
 const defaultSourceForTrigger = (kind: RuleTriggerDraft["kind"], catalog: CapabilityCatalog): string => {
     if (kind === "button") return catalog.buttonSources[0]?.id ?? catalog.options[0]?.id ?? "";
     if (kind === "weekly") return catalog.calendarSources[0]?.id ?? catalog.options[0]?.id ?? "";
+    if (kind === "sun") return catalog.sunSources[0]?.id ?? "";
     return catalog.options[0]?.id ?? "";
 };
 
@@ -40,9 +41,11 @@ export const createDefaultRuleDraft = (catalog: CapabilityCatalog): AutomationRu
     };
 };
 
-export const switchTriggerKind = (draft: AutomationRuleDraft, kind: "button" | "weekly", catalog: CapabilityCatalog): AutomationRuleDraft => {
+export const switchTriggerKind = (draft: AutomationRuleDraft, kind: "button" | "weekly" | "sun", catalog: CapabilityCatalog): AutomationRuleDraft => {
     const source = defaultSourceForTrigger(kind, catalog);
-    const trigger: RuleTriggerDraft = kind === "button"
+    const trigger: RuleTriggerDraft = kind === "sun"
+        ? {kind, source, namespace: SUN_NAMESPACE, event: "Sunset", offsetMinutes: 0}
+        : kind === "button"
         ? {
             kind,
             source,
@@ -109,6 +112,10 @@ export const validateAutomationRuleDrafts = (drafts: AutomationRuleDraft[]): str
         if (draft.trigger.kind === "button") {
             if (!draft.trigger.source) return `Regel ${index + 1}: Kein Ausloeser-Geraet gewaehlt.`;
             if (draft.trigger.buttonIndex < 1 || draft.trigger.buttonIndex > 8) return `Regel ${index + 1}: Ungueltige Taste.`;
+        }
+        if (draft.trigger.kind === "sun") {
+            if (!draft.trigger.source) return `Regel ${index + 1}: Kein Sonnenstand-Dienst vorhanden.`;
+            if (draft.trigger.offsetMinutes < SUN_OFFSET.min || draft.trigger.offsetMinutes > SUN_OFFSET.max) return `Regel ${index + 1}: Versatz ausserhalb ${SUN_OFFSET.min} bis ${SUN_OFFSET.max} Minuten.`;
         }
         if (draft.trigger.kind === "weekly") {
             if (!draft.trigger.source) return `Regel ${index + 1}: Kein Zeit-Ausloeser gewaehlt.`;

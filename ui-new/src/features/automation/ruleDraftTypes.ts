@@ -32,6 +32,7 @@ export type CapabilityCatalog = {
     byId: Map<string, CapabilityOption>,
     buttonSources: CapabilityOption[],
     calendarSources: CapabilityOption[],
+    sunSources: CapabilityOption[],
     switchTargets: CapabilityOption[],
     setpointTargets: CapabilityOption[],
     levelTargets: CapabilityOption[],
@@ -54,12 +55,36 @@ type RuleTriggerWeekly = {
     namespace: string
 };
 
+/** Product of the sunrise/sunset service; sun triggers belong to it. */
+export const SUN_NAMESPACE = "SunriseSunsetSensor.RWE";
+
+export const sunOffsetProperty = (event: "Sunrise" | "Sunset"): "timeToSunrise" | "timeToSunset" =>
+    event === "Sunrise" ? "timeToSunrise" : "timeToSunset";
+
+export const clampSunOffset = (minutes: number): number => {
+    const stepped = Math.round(minutes / SUN_OFFSET.step) * SUN_OFFSET.step;
+    return Math.min(SUN_OFFSET.max, Math.max(SUN_OFFSET.min, stepped));
+};
+
+export type SunEvent = "Sunrise" | "Sunset";
+
+/** The controller takes the shift of a sun trigger in minutes, at most two hours either way. */
+export const SUN_OFFSET = {min: -120, max: 120, step: 15} as const;
+
+type RuleTriggerSun = {
+    kind: "sun",
+    source: string,
+    namespace: string,
+    event: SunEvent,
+    offsetMinutes: number
+};
+
 type RuleTriggerUnknown = {
     kind: "unknown",
     rawTriggers: unknown[]
 };
 
-export type RuleTriggerDraft = RuleTriggerButton | RuleTriggerWeekly | RuleTriggerUnknown;
+export type RuleTriggerDraft = RuleTriggerButton | RuleTriggerWeekly | RuleTriggerSun | RuleTriggerUnknown;
 
 type RuleActionSwitchTimer = {
     kind: "switchTimer",

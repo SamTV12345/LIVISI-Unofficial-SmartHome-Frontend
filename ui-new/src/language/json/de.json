@@ -2451,7 +2451,14 @@
       "action_level": "Helligkeit oder Farbtemperatur setzen",
       "level_dimLevel": "Dimmstufe",
       "level_brightness": "Helligkeit",
-      "level_colorTemperature": "Farbtemperatur"
+      "level_colorTemperature": "Farbtemperatur",
+      "trigger_sun": "Sonnenauf-/-untergang",
+      "sun_event": "Ereignis",
+      "sun_rise": "Sonnenaufgang",
+      "sun_set": "Sonnenuntergang",
+      "sun_offset": "Versatz",
+      "sun_minutes": "Min.",
+      "trigger_sun_summary": "Wird ausgelöst bei {{event}} ({{offset}} Min. Versatz)."
     },
     "services": {
       "automations": "Automationen",
