@@ -63,6 +63,13 @@ describe("summarizeRule", () => {
         expect(preview.thenChips).toEqual(["Temperatur", "Lampe", "Solltemperatur 21.0 °C"]);
     });
 
+    it("explains dimming, brightness and colour temperature", () => {
+        const chips = (params: Record<string, unknown>) => summarizeRule({actions: [{type: "SetState", namespace: "x", target: "/capability/lamp-1", params}]}, lookup).thenChips;
+        expect(chips({dimLevel: {value: 40}})).toEqual(["Dimmen", "Lampe", "40 %"]);
+        expect(chips({brightness: {value: 75.4}})).toEqual(["Helligkeit", "Lampe", "75 %"]);
+        expect(chips({colorTemperature: {value: 2700}})).toEqual(["Farbtemperatur", "Lampe", "2700 K"]);
+    });
+
     it("knows the day masks and falls back for odd ones", () => {
         const chips = (dayOfWeek: unknown) => summarizeRule({triggers: [{subtype: "WeeklyTrigger", properties: {startTime: "01:00:00", dayOfWeek}}]}).whenChips;
         expect(chips(127)).toContain("jeden Tag");

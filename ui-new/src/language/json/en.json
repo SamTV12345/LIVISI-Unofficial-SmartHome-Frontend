@@ -519,7 +519,11 @@
       "trigger_button_summary": "Trigger button summary",
       "trigger_label": "Trigger",
       "trigger_time": "Trigger time",
-      "trigger_weekly_summary": "Weekly: {{days}} at {{time}}"
+      "trigger_weekly_summary": "Weekly: {{days}} at {{time}}",
+      "action_level": "Set brightness or colour temperature",
+      "level_dimLevel": "Dimming level",
+      "level_brightness": "Brightness",
+      "level_colorTemperature": "Colour temperature"
     },
     "services": {
       "automations": "Automations",

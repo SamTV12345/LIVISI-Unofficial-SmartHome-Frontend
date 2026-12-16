@@ -15,7 +15,25 @@ export type CapabilityOption = {
     type?: string,
     deviceName?: string,
     capabilityName?: string,
-    namespace?: string
+    namespace?: string,
+    /** The setting of a light this capability can take: dimming level, brightness or colour temperature. */
+    levelProperty?: LevelProperty
+};
+
+export type LevelProperty = "dimLevel" | "brightness" | "colorTemperature";
+
+/** Range the controller accepts per property; values outside are cut to it. */
+export const LEVEL_RANGES: Record<LevelProperty, {min: number, max: number, step: number}> = {
+    dimLevel: {min: 0, max: 100, step: 1},
+    brightness: {min: 0, max: 100, step: 1},
+    colorTemperature: {min: 2000, max: 6500, step: 100}
+};
+
+const LEVEL_PROPERTIES = Object.keys(LEVEL_RANGES) as LevelProperty[];
+
+export const clampLevel = (property: LevelProperty, value: number): number => {
+    const {min, max} = LEVEL_RANGES[property];
+    return Math.min(max, Math.max(min, Math.round(value)));
 };
 
 export type CapabilityCatalog = {
@@ -25,6 +43,7 @@ export type CapabilityCatalog = {
     calendarSources: CapabilityOption[],
     switchTargets: CapabilityOption[],
     setpointTargets: CapabilityOption[],
+    levelTargets: CapabilityOption[],
     notifyTargets: CapabilityOption[]
 };
 
@@ -72,6 +91,14 @@ type RuleActionSetpoint = {
     temperature: number
 };
 
+type RuleActionLevel = {
+    kind: "level",
+    target: string,
+    namespace: string,
+    property: LevelProperty,
+    value: number
+};
+
 type RuleActionNotify = {
     kind: "notify",
     target: string,
@@ -84,7 +111,7 @@ type RuleActionUnknown = {
     rawActions: InteractionAction[]
 };
 
-export type RuleActionDraft = RuleActionSwitchTimer | RuleActionOnState | RuleActionSetpoint | RuleActionNotify | RuleActionUnknown;
+export type RuleActionDraft = RuleActionSwitchTimer | RuleActionOnState | RuleActionSetpoint | RuleActionLevel | RuleActionNotify | RuleActionUnknown;
 
 export type AutomationRuleDraft = {
     id?: string,
@@ -269,6 +296,15 @@ const parseActionDraft = (rule: InteractionRule): RuleActionDraft => {
         }
     }
 
+    if (actionType === "SetState") {
+        for (const property of LEVEL_PROPERTIES) {
+            const level = asNumber(asRecord(params[property])?.value);
+            if (level !== undefined) {
+                return {kind: "level", target: targetId, namespace, property, value: clampLevel(property, level)};
+            }
+        }
+    }
+
     return {kind: "unknown", rawActions: actions};
 };
 
@@ -388,6 +424,17 @@ const buildAction = (draft: RuleActionDraft, catalog: CapabilityCatalog): Intera
         }];
     }
 
+    if (draft.kind === "level") {
+        return [{
+            type: "SetState",
+            namespace: chooseActionNamespace(draft.target, draft.namespace, catalog),
+            target: withCapabilityPrefix(draft.target),
+            params: {
+                [draft.property]: constantValue(clampLevel(draft.property, draft.value))
+            }
+        }];
+    }
+
     if (draft.kind === "notify") {
         return [{
             type: "SendNotification",
@@ -446,12 +493,18 @@ export const buildCapabilityCatalog = (allThings?: AllThingsResponse): Capabilit
     const deviceById = new Map<string, Device>();
     const deviceNameById = new Map<string, string>();
     const capabilityRecords = new Map<string, DeviceCapabilityRecord>();
+    const levelPropertyById = new Map<string, LevelProperty>();
 
     for (const device of Object.values(allThings?.devices ?? {}) as Device[]) {
         const deviceId = asString(device.id);
         if (!deviceId) continue;
         deviceById.set(deviceId, device);
         deviceNameById.set(deviceId, asString(device.config?.name) ?? deviceId);
+
+        for (const capabilityState of (device.capabilityState ?? [])) {
+            const property = LEVEL_PROPERTIES.find((key) => typeof capabilityState.state?.[key]?.value === "number");
+            if (property) levelPropertyById.set(normalizeCapabilityId(capabilityState.id), property);
+        }
 
         for (const capabilityData of (device.capabilityData ?? [])) {
             const capabilityId = asString(capabilityData.id);
@@ -503,7 +556,8 @@ export const buildCapabilityCatalog = (allThings?: AllThingsResponse): Capabilit
                 type: record.type,
                 deviceName,
                 capabilityName,
-                namespace: device?.product ?? "core.RWE"
+                namespace: device?.product ?? "core.RWE",
+                levelProperty: levelPropertyById.get(record.id)
             } satisfies CapabilityOption;
         })
         .sort((left, right) => left.label.localeCompare(right.label, "de"));
@@ -516,6 +570,7 @@ export const buildCapabilityCatalog = (allThings?: AllThingsResponse): Capabilit
     const calendarSources = byType((type) => type === "Calendar");
     const switchTargets = byType((type) => type === "SwitchActuator" || type === "BooleanStateActuator");
     const setpointTargets = byType((type) => type === "RoomSetpoint" || type === "ThermostatActuator");
+    const levelTargets = options.filter((option) => option.levelProperty !== undefined);
     const notifyTargets = byType((type) => type === "PushNotificationActuator" || type === "SmsActuator" || type === "EmailActuator");
 
     return {
@@ -525,6 +580,7 @@ export const buildCapabilityCatalog = (allThings?: AllThingsResponse): Capabilit
         calendarSources: calendarSources.length > 0 ? calendarSources : options,
         switchTargets: switchTargets.length > 0 ? switchTargets : options,
         setpointTargets: setpointTargets.length > 0 ? setpointTargets : options,
+        levelTargets: levelTargets.length > 0 ? levelTargets : options,
         notifyTargets: notifyTargets.length > 0 ? notifyTargets : options
     };
 };
@@ -538,6 +594,7 @@ const defaultSourceForTrigger = (kind: RuleTriggerDraft["kind"], catalog: Capabi
 const defaultTargetForAction = (kind: RuleActionDraft["kind"], catalog: CapabilityCatalog): string => {
     if (kind === "switchTimer" || kind === "onState") return catalog.switchTargets[0]?.id ?? catalog.options[0]?.id ?? "";
     if (kind === "setpoint") return catalog.setpointTargets[0]?.id ?? catalog.options[0]?.id ?? "";
+    if (kind === "level") return catalog.levelTargets[0]?.id ?? catalog.options[0]?.id ?? "";
     if (kind === "notify") return catalog.notifyTargets[0]?.id ?? catalog.options[0]?.id ?? "";
     return catalog.options[0]?.id ?? "";
 };
@@ -592,7 +649,13 @@ export const switchTriggerKind = (draft: AutomationRuleDraft, kind: "button" | "
     };
 };
 
-export const switchActionKind = (draft: AutomationRuleDraft, kind: "switchTimer" | "onState" | "setpoint" | "notify", catalog: CapabilityCatalog): AutomationRuleDraft => {
+/** Starting point for a light: full brightness of whatever the chosen light can take. */
+export const levelDraft = (catalog: CapabilityCatalog, target: string, namespace: string): RuleActionLevel => {
+    const property = catalog.byId.get(target)?.levelProperty ?? "dimLevel";
+    return {kind: "level", target, namespace, property, value: LEVEL_RANGES[property].max};
+};
+
+export const switchActionKind = (draft: AutomationRuleDraft, kind: "switchTimer" | "onState" | "setpoint" | "level" | "notify", catalog: CapabilityCatalog): AutomationRuleDraft => {
     const target = defaultTargetForAction(kind, catalog);
     const namespace = catalog.byId.get(target)?.namespace ?? "core.RWE";
 
@@ -603,7 +666,9 @@ export const switchActionKind = (draft: AutomationRuleDraft, kind: "switchTimer"
                 ? {kind, target, namespace, value: false}
                 : kind === "setpoint"
                     ? {kind, target, namespace, temperature: 20}
-                    : {kind, target, namespace, params: {}};
+                    : kind === "level"
+                        ? levelDraft(catalog, target, namespace)
+                        : {kind, target, namespace, params: {}};
 
     return {
         ...draft,
@@ -643,6 +708,11 @@ export const validateAutomationRuleDrafts = (drafts: AutomationRuleDraft[]): str
         if (draft.action.kind === "setpoint") {
             if (!draft.action.target) return `Regel ${index + 1}: Kein Zielgeraet gewaehlt.`;
             if (draft.action.temperature < 6 || draft.action.temperature > 30) return `Regel ${index + 1}: Solltemperatur ausserhalb 6-30 °C.`;
+        }
+        if (draft.action.kind === "level") {
+            if (!draft.action.target) return `Regel ${index + 1}: Kein Zielgeraet gewaehlt.`;
+            const {min, max} = LEVEL_RANGES[draft.action.property];
+            if (draft.action.value < min || draft.action.value > max) return `Regel ${index + 1}: Wert ausserhalb ${min}-${max}.`;
         }
         if (draft.action.kind === "notify") {
             if (!draft.action.target) return `Regel ${index + 1}: Kein Benachrichtigungsziel gewaehlt.`;

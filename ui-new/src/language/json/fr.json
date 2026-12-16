@@ -512,7 +512,11 @@
       "trigger_button_summary": "Déclencheur bouton résumé",
       "trigger_label": "Déclencheur",
       "trigger_time": "Déclencheur heure",
-      "trigger_weekly_summary": "Hebdomadaire: {{days}} à {{time}}"
+      "trigger_weekly_summary": "Hebdomadaire: {{days}} à {{time}}",
+      "action_level": "Régler la luminosité ou la température de couleur",
+      "level_dimLevel": "Niveau de variation",
+      "level_brightness": "Luminosité",
+      "level_colorTemperature": "Température de couleur"
     },
     "services": {
       "automations": "Automatisations",
