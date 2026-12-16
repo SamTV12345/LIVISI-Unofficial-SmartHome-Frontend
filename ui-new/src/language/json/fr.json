@@ -715,6 +715,14 @@
       "confirm_button": "Supprimer définitivement",
       "cancel": "Annuler",
       "failed": "L'appareil n'a pas pu être supprimé."
+    },
+    "edit_device": {
+      "title": "Modifier l'appareil",
+      "name": "Nom",
+      "room": "Pièce",
+      "save": "Enregistrer",
+      "saved": "Enregistré.",
+      "failed": "L'appareil n'a pas pu être enregistré."
     }
   }
 }
