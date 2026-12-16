@@ -404,6 +404,11 @@ impl Home {
         self.email = Some(email);
     }
 
+    /// Forgets a device the controller no longer has; `set_devices` only ever adds.
+    pub fn remove_device(&mut self, id: &str) {
+        self.devices.remove(id);
+    }
+
     pub fn set_devices(&mut self, devices: DeviceResponse) {
         devices.0.into_iter().for_each(|device| {
             let device_store = DeviceStore {

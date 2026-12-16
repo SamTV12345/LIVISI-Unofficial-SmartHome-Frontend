@@ -307,6 +307,10 @@ impl MockShc {
         self.shared.lock().store.status = status;
     }
 
+    pub fn devices(&self) -> Value {
+        self.shared.lock().store.devices.clone()
+    }
+
     pub fn set_devices(&self, devices: Value) {
         self.shared.lock().store.devices = devices;
     }
@@ -398,6 +402,7 @@ fn known_route(method: &Method, segments: &[&str]) -> bool {
             | ["data", "capability", ..],
         ) => true,
         (&M::PUT, ["email", "settings"]) => true,
+        (&M::PUT | &M::DELETE, ["device", _]) => true,
         (&M::POST, ["action"] | ["location"]) => true,
         (&M::GET | &M::PUT | &M::DELETE, ["location", _]) => true,
         (&M::GET | &M::PUT | &M::DELETE, ["message", _]) => true,
@@ -565,6 +570,37 @@ fn route(
     match (method, segments) {
         (&M::GET, ["status"]) => json_response(200, inner.store.status.clone()),
         (&M::GET, ["device"]) => json_response(200, inner.store.devices.clone()),
+        (&M::PUT, ["device", id]) => {
+            let Some(device) = body else {
+                violate(inner, format!("{what}: no body"));
+                return livisi_error(400, 1004, "no body");
+            };
+            conforms(inner, what, "device", "device", &device);
+            match inner
+                .store
+                .devices
+                .as_array_mut()
+                .and_then(|devices| devices.iter_mut().find(|d| id_of(d) == Some(id)))
+            {
+                Some(slot) => {
+                    *slot = device.clone();
+                    json_response(200, device)
+                }
+                None => livisi_error(404, 3000, "no such device"),
+            }
+        }
+        (&M::DELETE, ["device", id]) => {
+            let removed = inner.store.devices.as_array_mut().and_then(|devices| {
+                devices
+                    .iter()
+                    .position(|d| id_of(d) == Some(id))
+                    .map(|index| devices.remove(index))
+            });
+            match removed {
+                Some(device) => json_response(200, device),
+                None => livisi_error(404, 3000, "no such device"),
+            }
+        }
         (&M::GET, ["device", "states"]) => {
             let states: Vec<Value> = inner
                 .store

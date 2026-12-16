@@ -35,6 +35,7 @@ import {
 import TimeSeriesChart, {DataPoint} from "@/components/charts/TimeSeriesChart";
 import {actionRequest, apiQueryClient, useAction} from "@/lib/api/openapiClient";
 import {patchCapabilityState} from "@/app/allThings";
+import {RemoveDevice} from "@/features/devices/RemoveDevice";
 import {useCapabilitySetting} from "@/features/devices/cards/useCapabilitySetting";
 import {useTranslation} from "react-i18next";
 import {i18next} from "@/language/i18n";
@@ -545,6 +546,7 @@ export const DeviceDetailPage = () => {
                             </AccordionContent>
                         </AccordionItem>
                     </Accordion>
+                    <RemoveDevice deviceId={device.id}/>
                 </div>
             </PageComponent>
         );
@@ -617,6 +619,7 @@ export const DeviceDetailPage = () => {
                         </AccordionContent>
                     </AccordionItem>
                 </Accordion>
+                <RemoveDevice deviceId={device.id}/>
             </div>
         </PageComponent>
     );

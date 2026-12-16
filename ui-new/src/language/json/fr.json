@@ -678,6 +678,40 @@
       "position": "Position",
       "position_save_failed": "Impossible de régler la position.",
       "stop": "Arrêt"
+    },
+    "add_device": {
+      "page_title": "Ajouter un appareil",
+      "hero_title": "Ajouter un nouvel appareil",
+      "hero_subtitle": "La centrale recherche les appareils en mode d'appairage. Mettez l'appareil en mode d'appairage et lancez la recherche.",
+      "found_count": "{{count}} trouvé(s)",
+      "no_controller": "La centrale est introuvable – la recherche est impossible.",
+      "search_title": "Recherche d'appareils",
+      "search_description": "Les appareils trouvés apparaissent ici. Sélectionnez-en un pour définir son nom et sa pièce.",
+      "start": "Lancer la recherche",
+      "stop": "Arrêter la recherche",
+      "searching": "La centrale recherche des appareils …",
+      "search_failed": "La recherche n'a pas pu être lancée.",
+      "none_found": "Aucun appareil trouvé pour l'instant.",
+      "discovery_failure": "{{device}} n'a pas pu être appairé ({{code}}).",
+      "name": "Nom",
+      "room": "Pièce",
+      "save": "Enregistrer l'appareil",
+      "back": "Retour",
+      "save_failed": "L'appareil n'a pas pu être enregistré.",
+      "including": "L'appareil est en cours d'appairage …",
+      "included": "L'appareil a été ajouté.",
+      "to_devices": "Vers les appareils",
+      "inclusion_failed": "L'appareil n'a pas pu être appairé. Veuillez relancer la recherche.",
+      "inclusion_timeout": "La centrale n'a pas confirmé l'appareil à temps. Veuillez relancer la recherche.",
+      "open": "Ajouter un appareil"
+    },
+    "remove_device": {
+      "title": "Supprimer l'appareil",
+      "remove": "Supprimer l'appareil",
+      "confirm": "L'appareil est supprimé de la centrale et ses automatisations le perdent. Cette action est irréversible.",
+      "confirm_button": "Supprimer définitivement",
+      "cancel": "Annuler",
+      "failed": "L'appareil n'a pas pu être supprimé."
     }
   }
 }

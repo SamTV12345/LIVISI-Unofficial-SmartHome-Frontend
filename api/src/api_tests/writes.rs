@@ -256,3 +256,55 @@ async fn triggering_an_interaction_falls_back_to_an_action() {
         .collect();
     assert!(others.is_empty(), "{others:?}");
 }
+
+#[tokio::test]
+async fn a_device_update_goes_to_the_shc_and_refreshes_the_cache() {
+    let gateway = Gateway::start().await;
+    let mut body = gateway.mock.devices()[0].clone();
+    let id = body["id"].as_str().unwrap().to_string();
+    // The reference wants an object here; the recorded device has null.
+    body.as_object_mut().unwrap().remove("volatile");
+    body["config"]["name"] = json!("Flur Lampe neu");
+
+    let updated = assert_ok(gateway.put(&format!("/device/{id}"), body).await);
+    assert_eq!(updated["config"]["name"], "Flur Lampe neu");
+    assert_eq!(
+        gateway.mock.devices()[0]["config"]["name"],
+        "Flur Lampe neu"
+    );
+
+    let cached = assert_ok(gateway.get("/device").await);
+    assert_eq!(cached[&id]["config"]["name"], "Flur Lampe neu");
+    gateway.mock.assert_clean();
+}
+
+#[tokio::test]
+async fn a_deleted_device_is_gone_from_the_shc_and_the_cache_and_the_others_stay() {
+    let gateway = Gateway::start().await;
+    let shc_before = gateway.mock.devices().as_array().unwrap().len();
+    let cached_before = assert_ok(gateway.get("/device").await)
+        .as_object()
+        .unwrap()
+        .len();
+    let id = gateway.mock.devices()[0]["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+
+    assert_ok(gateway.delete(&format!("/device/{id}")).await);
+
+    assert_eq!(
+        gateway.mock.devices().as_array().unwrap().len(),
+        shc_before - 1
+    );
+    let cached = assert_ok(gateway.get("/device").await);
+    assert!(cached.get(&id).is_none(), "the cache still has the device");
+    assert_eq!(cached.as_object().unwrap().len(), cached_before - 1);
+    gateway.mock.assert_clean();
+}
+
+#[tokio::test]
+async fn changing_a_device_the_shc_does_not_know_is_a_gateway_error() {
+    let gateway = Gateway::start().await;
+    assert_eq!(gateway.delete("/device/nope").await.0, 502);
+}

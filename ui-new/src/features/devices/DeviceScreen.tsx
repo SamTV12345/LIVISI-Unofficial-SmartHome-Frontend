@@ -7,7 +7,8 @@ import {useTranslation} from "react-i18next";
 import {Device} from "@/models/Device";
 import {PageComponent} from "@/components/ui/PageComponent";
 import {ModernHero, ModernSection} from "@/components/ui/ModernSurface";
-import {House, Layers, MapPin} from "lucide-react";
+import {House, Layers, MapPin, Plus} from "lucide-react";
+import {Link} from "react-router-dom";
 import {cn} from "@/lib/utils";
 
 export const DeviceScreen = () => {
@@ -50,6 +51,9 @@ export const DeviceScreen = () => {
             <ModernHero
                 title={t("ui_new.devices.hero_title")}
                 subtitle={t("ui_new.devices.hero_subtitle")}
+                actionSlot={<Link to="/devices/add" className="inline-flex items-center gap-2 rounded-lg border border-white/30 bg-white/15 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/25">
+                    <Plus size={16}/>{t("ui_new.add_device.open")}
+                </Link>}
                 badges={[
                     {label: t("ui_new.devices.devices_count", {count: deviceCount}), icon: <House size={14}/>},
                     {label: t("ui_new.devices.rooms_count", {count: locationCount}), icon: <MapPin size={14}/>},

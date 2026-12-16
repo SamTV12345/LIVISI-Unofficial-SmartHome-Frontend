@@ -278,6 +278,30 @@ impl HomeService {
         Ok(response)
     }
 
+    /// Stores a device's settings and takes over the controller's new device list.
+    pub async fn update_device(&self, id: String, body: Value) -> ControllerResult<Value> {
+        let response = self.controller.update_device(id, body).await?;
+        self.refresh_devices().await;
+        Ok(response)
+    }
+
+    /// Removes a device from the controller and from the cached list.
+    pub async fn delete_device(&self, id: String) -> ControllerResult<Value> {
+        let response = self.controller.delete_device(id.clone()).await?;
+        self.state.write(|home| home.remove_device(&id));
+        Ok(response)
+    }
+
+    async fn refresh_devices(&self) {
+        match self.controller.devices().await {
+            Ok(refreshed) => self.state.write(|home| home.set_devices(refreshed)),
+            Err(err) => log::error!(
+                "Changed a device but could not refresh the cached list: {}",
+                err
+            ),
+        }
+    }
+
     /// Hands the e-mail settings to the controller. Only what it accepted may
     /// end up in the cache. Returns the status the controller answered with.
     pub async fn update_email_settings(&self, email: EmailAPI) -> ControllerResult<u16> {

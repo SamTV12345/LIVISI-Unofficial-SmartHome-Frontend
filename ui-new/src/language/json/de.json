@@ -2531,6 +2531,40 @@
       "status_done": "Erledigt",
       "status_failed": "Fehlgeschlagen",
       "status_dead": "Gescheitert"
+    },
+    "add_device": {
+      "page_title": "Gerät hinzufügen",
+      "hero_title": "Neues Gerät hinzufügen",
+      "hero_subtitle": "Die Zentrale sucht nach Geräten im Anlernmodus. Versetze das Gerät in den Anlernmodus und starte die Suche.",
+      "found_count": "{{count}} gefunden",
+      "no_controller": "Die Zentrale wurde nicht gefunden – eine Suche ist nicht möglich.",
+      "search_title": "Gerätesuche",
+      "search_description": "Gefundene Geräte erscheinen hier. Wähle eines aus, um Name und Raum festzulegen.",
+      "start": "Suche starten",
+      "stop": "Suche beenden",
+      "searching": "Die Zentrale sucht nach Geräten …",
+      "search_failed": "Die Suche konnte nicht gestartet werden.",
+      "none_found": "Noch kein Gerät gefunden.",
+      "discovery_failure": "{{device}} konnte nicht angelernt werden ({{code}}).",
+      "name": "Name",
+      "room": "Raum",
+      "save": "Gerät speichern",
+      "back": "Zurück",
+      "save_failed": "Das Gerät konnte nicht gespeichert werden.",
+      "including": "Das Gerät wird angelernt …",
+      "included": "Das Gerät wurde hinzugefügt.",
+      "to_devices": "Zu den Geräten",
+      "inclusion_failed": "Das Gerät konnte nicht angelernt werden. Bitte starte die Suche erneut.",
+      "inclusion_timeout": "Die Zentrale hat das Gerät nicht rechtzeitig bestätigt. Bitte suche erneut.",
+      "open": "Gerät hinzufügen"
+    },
+    "remove_device": {
+      "title": "Gerät entfernen",
+      "remove": "Gerät entfernen",
+      "confirm": "Das Gerät wird aus der Zentrale gelöscht, auch seine Automationen verlieren es. Das lässt sich nicht rückgängig machen.",
+      "confirm_button": "Endgültig entfernen",
+      "cancel": "Abbrechen",
+      "failed": "Das Gerät konnte nicht entfernt werden."
     }
   }
 }

@@ -318,6 +318,23 @@ fn get_interaction_doc() {}
 fn put_interaction_doc() {}
 
 #[utoipa::path(
+    put,
+    path = "/device/{id}",
+    params(("id" = String, Path, description = "Device id")),
+    request_body = Value,
+    responses((status = 200, description = "Stored device", body = Value))
+)]
+fn put_device_doc() {}
+
+#[utoipa::path(
+    delete,
+    path = "/device/{id}",
+    params(("id" = String, Path, description = "Device id")),
+    responses((status = 200, description = "Removed device", body = Value))
+)]
+fn delete_device_doc() {}
+
+#[utoipa::path(
     post,
     path = "/interaction/{id}/trigger",
     params(("id" = String, Path, description = "Interaction id")),
@@ -520,6 +537,8 @@ fn get_capability_history_doc() {}
         get_interactions_doc,
         get_interaction_doc,
         put_interaction_doc,
+        put_device_doc,
+        delete_device_doc,
         trigger_interaction_doc,
         get_locations_doc,
         post_location_doc,

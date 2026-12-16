@@ -3,6 +3,7 @@ import {useClientState} from "@/app/store";
 import {SocketClient} from "@/app/realtime/socketClient";
 import {SocketMessage} from "@/models/SocketMessage";
 import {applyRealtimeMessage} from "@/app/realtime/applyRealtimeMessage";
+import {publishSocketMessage} from "@/app/realtime/socketMessages";
 import {getAllThings, invalidateAllThings, patchAllThings} from "@/app/allThings";
 
 const REFRESH_DEBOUNCE_MS = 400;
@@ -30,6 +31,7 @@ export const useRealtimeSync = () => {
         const socketClient = new SocketClient<SocketMessage>({
             onConnectionChange: setSocketConnected,
             onMessage: (message) => {
+                publishSocketMessage(message);
                 const patchResult = applyRealtimeMessage(getAllThings(), message);
                 if (patchResult.patched && patchResult.nextAllThings) {
                     const next = patchResult.nextAllThings;
