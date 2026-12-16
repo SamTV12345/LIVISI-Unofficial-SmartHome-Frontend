@@ -9,6 +9,7 @@ import {PortalDialog} from "@/components/ui/PortalDialog";
 import {apiQueryClient} from "@/lib/api/openapiClient";
 import {PageSkeleton} from "@/app/layout/PageSkeleton";
 import {useTranslation} from "react-i18next";
+import {AddLocationForm} from "@/features/settings/locations/AddLocationForm";
 
 const DeviceLocationsContent = () => {
     const allthings = useAllThings();
@@ -30,9 +31,7 @@ const DeviceLocationsContent = () => {
 
     const AddDialogComponent = () => {
         return <PortalDialog setDeviceDialogOpen={setDeviceDialogOpen} deviceDialogOpen={deviceDialogOpen} title={t("ui_new.locations.add_title")} description={t("ui_new.locations.add_description")}>
-            <div className="mt-4 rounded-lg border border-dashed border-gray-300 bg-gray-50 p-3 text-sm text-gray-500">
-                {t("ui_new.locations.add_form_todo")}
-            </div>
+            <AddLocationForm onCreated={() => setDeviceDialogOpen(false)}/>
         </PortalDialog>
     };
 
