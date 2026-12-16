@@ -35,7 +35,7 @@ describe("scenario templates", () => {
 
     it("builds a sunset light from a sun trigger and a weekly switch-off", () => {
         const drafts = buildTemplateDrafts("sunsetLight", buildCapabilityCatalog(thingsWith([clock, sun])));
-        expect(drafts[0].trigger).toMatchObject({kind: "sun", event: "Sunset", offsetMinutes: 0, source: "sun-1"});
+        expect(drafts[0].trigger).toMatchObject({kind: "sun", event: "Sunset", offsetMinutes: 30, source: "sun-1"});
         expect(drafts[1].trigger).toMatchObject({kind: "weekly", startTime: "23:00"});
         expect(drafts.map((d) => d.action)).toMatchObject([{value: true}, {value: false}]);
     });
@@ -54,5 +54,34 @@ describe("scenario templates", () => {
         const read = createRuleDraftsFromInteraction(interaction as never);
         expect(read.map((d) => d.trigger.kind)).toEqual(["sun", "weekly"]);
         expect(read.every((d) => d.editable)).toBe(true);
+    });
+
+    describe("save energy", () => {
+        const withHeating = (capabilities: object[], devices: object = {}) => ({
+            devices: {
+                wall: {id: "wall", config: {name: "Wandsender"}, product: "core.RWE", capabilities: ["/capability/btn"],
+                    capabilityData: [{id: "btn", type: "PushButtonSensor", device: "wall", config: {name: "Taste"}}]},
+                plug: {id: "plug", config: {name: "Steckdose"}, product: "core.RWE", capabilities: ["/capability/sw"],
+                    capabilityData: [{id: "sw", type: "SwitchActuator", device: "plug", config: {name: "Schalter"}}]},
+                ...devices
+            },
+            locations: [], messages: [], interactions: [], capabilities
+        }) as unknown as AllThingsResponse;
+        const room = {id: "therm", type: "RoomSetpoint", config: {name: "Soll"}};
+
+        it("needs a button and a heating setpoint, not just any capability", () => {
+            expect(isTemplateAvailable("saveEnergy", buildCapabilityCatalog(withHeating([])))).toBe(false);
+            expect(isTemplateAvailable("saveEnergy", buildCapabilityCatalog(withHeating([room])))).toBe(true);
+            expect(isTemplateAvailable("saveEnergy", buildCapabilityCatalog(thingsWith([clock])))).toBe(false);
+        });
+
+        it("lowers the setpoint to 16 degrees and switches the light off on one button", () => {
+            const drafts = buildTemplateDrafts("saveEnergy", buildCapabilityCatalog(withHeating([room])));
+            expect(drafts).toHaveLength(2);
+            expect(drafts[0].trigger).toEqual(drafts[1].trigger);
+            expect(drafts[0].trigger).toMatchObject({kind: "button", source: "btn", buttonIndex: 1});
+            expect(drafts[0].action).toMatchObject({kind: "setpoint", target: "therm", temperature: 16});
+            expect(drafts[1].action).toMatchObject({kind: "onState", value: false});
+        });
     });
 });

@@ -92,12 +92,12 @@ describe("scenario lifecycle", () => {
     );
     mount(<NewScenario />);
     await userEvent.fill(page.getByLabelText("Name"), "Sunset light");
-    await expect.element(page.getByRole("option", { name: /at sunset/ })).toBeInTheDocument();
+    await expect.element(page.getByRole("option", { name: /after sunset/ })).toBeInTheDocument();
     await userEvent.selectOptions(page.getByRole("combobox"), "sunsetLight");
     await userEvent.click(page.getByRole("button", { name: "Create scenario" }));
     await expect.element(page.getByText("Editor of new-1")).toBeInTheDocument();
     expect(created[0].rules).toHaveLength(2);
-    expect(created[0].rules[0].triggers[0]).toMatchObject({ subtype: "Sunset", namespace: "SunriseSunsetSensor.RWE", source: "/capability/sun-1" });
+    expect(created[0].rules[0].triggers[0]).toMatchObject({ subtype: "Sunset", properties: { timeToSunset: 30 }, namespace: "SunriseSunsetSensor.RWE", source: "/capability/sun-1" });
     expect(created[0].validFrom.startsWith("2000-")).toBe(true);
   });
 

@@ -95,7 +95,8 @@
       "template_label": "Template",
       "template_blank": "Empty",
       "template_timedLight": "Timed light (on 07:00, off 22:00)",
-      "template_sunsetLight": "Light on at sunset, off at 23:00"
+      "template_sunsetLight": "Light on 30 min after sunset, off at 23:00",
+      "template_saveEnergy": "Save energy with a button (heating 16 °C, light off)"
     },
     "common": {
       "active": "Active",
