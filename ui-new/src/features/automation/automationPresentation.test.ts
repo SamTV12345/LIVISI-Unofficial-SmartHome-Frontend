@@ -63,6 +63,13 @@ describe("summarizeRule", () => {
         expect(preview.thenChips).toEqual(["Temperatur", "Lampe", "Solltemperatur 21.0 °C"]);
     });
 
+    it("explains a sun trigger with its shift", () => {
+        const when = (subtype: string, properties: Record<string, unknown>) =>
+            summarizeRule({triggers: [{type: "Custom", subtype, properties}]}).whenChips;
+        expect(when("Sunset", {timeToSunset: -30})).toEqual(["Sonnenuntergang", "-30 Min."]);
+        expect(when("Sunrise", {timeToSunrise: 0})).toEqual(["Sonnenaufgang", "genau"]);
+    });
+
     it("explains dimming, brightness and colour temperature", () => {
         const chips = (params: Record<string, unknown>) => summarizeRule({actions: [{type: "SetState", namespace: "x", target: "/capability/lamp-1", params}]}, lookup).thenChips;
         expect(chips({dimLevel: {value: 40}})).toEqual(["Dimmen", "Lampe", "40 %"]);

@@ -1,7 +1,10 @@
 import type {Interaction, InteractionRule} from "@/models/Interaction";
 import {
     clampLevel,
+    clampSunOffset,
     LEVEL_PROPERTIES,
+    SUN_NAMESPACE,
+    sunOffsetProperty,
     type AutomationRuleDraft,
     type RuleActionDraft,
     type RuleTriggerDraft
@@ -63,6 +66,21 @@ const parseTriggerDraft = (rule: InteractionRule): RuleTriggerDraft => {
             startTime: timeToInput(asString(properties?.startTime)),
             dayOfWeek: Math.round(asNumber(properties?.dayOfWeek) ?? DEFAULT_DAY_MASK),
             recurrenceInterval: Math.max(1, Math.round(asNumber(properties?.recurrenceInterval) ?? DEFAULT_RECURRENCE))
+        };
+    }
+
+    if (subtype === "Sunrise" || subtype === "Sunset") {
+        const source = asString(firstTrigger.source);
+        if (!source) {
+            return {kind: "unknown", rawTriggers: triggers};
+        }
+        const offset = asNumber(asRecord(firstTrigger.properties)?.[sunOffsetProperty(subtype)]);
+        return {
+            kind: "sun",
+            source: normalizeCapabilityId(source),
+            namespace: asString(firstTrigger.namespace) ?? SUN_NAMESPACE,
+            event: subtype,
+            offsetMinutes: clampSunOffset(offset ?? 0)
         };
     }
 

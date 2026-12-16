@@ -1,7 +1,7 @@
 import {Plus, Trash2, TriangleAlert} from "lucide-react";
 import {PrimaryButton} from "@/components/ui/PrimaryButton";
 import {SliderCDN} from "@/components/ui/Slider";
-import {AutomationRuleDraft, CapabilityCatalog, clampLevel, LEVEL_RANGES} from "@/features/automation/ruleDraftTypes";
+import {AutomationRuleDraft, CapabilityCatalog, clampLevel, LEVEL_RANGES, SUN_OFFSET, SunEvent} from "@/features/automation/ruleDraftTypes";
 import {createDefaultRuleDraft, switchActionKind, switchTriggerKind} from "@/features/automation/automationRuleEditor";
 import {DAY_MASK_OPTIONS, getDayMaskLabel} from "@/features/automation/ruleDraftSupport";
 import {useTranslation} from "react-i18next";
@@ -26,6 +26,7 @@ const targetOptionsForAction = (kind: AutomationRuleDraft["action"]["kind"], cat
 const sourceOptionsForTrigger = (kind: AutomationRuleDraft["trigger"]["kind"], catalog: CapabilityCatalog) => {
     if (kind === "button") return catalog.buttonSources;
     if (kind === "weekly") return catalog.calendarSources;
+    if (kind === "sun") return catalog.sunSources;
     return catalog.options;
 };
 
@@ -57,7 +58,7 @@ export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRule
             {drafts.map((draft, ruleIndex) => {
                 const sourceOptions = sourceOptionsForTrigger(draft.trigger.kind, catalog);
                 const targetOptions = targetOptionsForAction(draft.action.kind, catalog);
-                const triggerSourceValue = draft.trigger.kind === "button" || draft.trigger.kind === "weekly" ? draft.trigger.source : "";
+                const triggerSourceValue = draft.trigger.kind === "button" || draft.trigger.kind === "weekly" || draft.trigger.kind === "sun" ? draft.trigger.source : "";
                 const actionTargetValue = draft.action.kind !== "unknown" ? draft.action.target : "";
 
                 return (
@@ -91,12 +92,15 @@ export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRule
                                                 className={selectClassName}
                                                 value={draft.trigger.kind}
                                                 onChange={(event) => {
-                                                    const nextKind = event.target.value as "button" | "weekly";
+                                                    const nextKind = event.target.value as "button" | "weekly" | "sun";
                                                     onChange(updateRule(drafts, ruleIndex, switchTriggerKind(draft, nextKind, catalog)));
                                                 }}
                                             >
                                                 <option value="button">{t("ui_new.rule_editor.trigger_button_press")}</option>
                                                 <option value="weekly">{t("ui_new.rule_editor.trigger_time")}</option>
+                                                {(catalog.sunSources.length > 0 || draft.trigger.kind === "sun") && (
+                                                    <option value="sun">{t("ui_new.rule_editor.trigger_sun")}</option>
+                                                )}
                                             </select>
                                         </label>
 
@@ -115,6 +119,14 @@ export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRule
                                                                 buttonIndex: draft.trigger.buttonIndex,
                                                                 namespace: draft.trigger.namespace
                                                             }
+                                                        }));
+                                                        return;
+                                                    }
+
+                                                    if (draft.trigger.kind === "sun") {
+                                                        onChange(updateRule(drafts, ruleIndex, {
+                                                            ...draft,
+                                                            trigger: {...draft.trigger, source: event.target.value}
                                                         }));
                                                         return;
                                                     }
@@ -167,6 +179,50 @@ export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRule
                                                     ))}
                                                 </select>
                                             </label>
+                                        </div>
+                                    )}
+
+                                    {draft.trigger.kind === "sun" && (
+                                        <div className="mt-3 grid gap-3 md:grid-cols-2">
+                                            <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                                                {t("ui_new.rule_editor.sun_event")}
+                                                <select
+                                                    className={selectClassName}
+                                                    value={draft.trigger.event}
+                                                    onChange={(event) => {
+                                                        if (draft.trigger.kind !== "sun") return;
+                                                        onChange(updateRule(drafts, ruleIndex, {
+                                                            ...draft,
+                                                            trigger: {...draft.trigger, event: event.target.value as SunEvent}
+                                                        }));
+                                                    }}
+                                                >
+                                                    <option value="Sunrise">{t("ui_new.rule_editor.sun_rise")}</option>
+                                                    <option value="Sunset">{t("ui_new.rule_editor.sun_set")}</option>
+                                                </select>
+                                            </label>
+                                            <div className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                                                <div className="flex items-center justify-between">
+                                                    <span>{t("ui_new.rule_editor.sun_offset")}</span>
+                                                    <span className="text-sm font-semibold text-slate-800 dark:text-slate-100">{draft.trigger.offsetMinutes} {t("ui_new.rule_editor.sun_minutes")}</span>
+                                                </div>
+                                                <div className="mt-3">
+                                                    <SliderCDN
+                                                        min={SUN_OFFSET.min}
+                                                        max={SUN_OFFSET.max}
+                                                        step={SUN_OFFSET.step}
+                                                        variant="default"
+                                                        value={[draft.trigger.offsetMinutes]}
+                                                        onValueChange={(values) => {
+                                                            if (draft.trigger.kind !== "sun") return;
+                                                            onChange(updateRule(drafts, ruleIndex, {
+                                                                ...draft,
+                                                                trigger: {...draft.trigger, offsetMinutes: values[0]}
+                                                            }));
+                                                        }}
+                                                    />
+                                                </div>
+                                            </div>
                                         </div>
                                     )}
 
@@ -460,7 +516,9 @@ export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRule
 
                         {draft.editable && (
                             <div className="mt-3 text-xs text-slate-500 dark:text-slate-400">
-                                {draft.trigger.kind === "weekly"
+                                {draft.trigger.kind === "sun"
+                                    ? t("ui_new.rule_editor.trigger_sun_summary", {event: t(draft.trigger.event === "Sunrise" ? "ui_new.rule_editor.sun_rise" : "ui_new.rule_editor.sun_set"), offset: draft.trigger.offsetMinutes})
+                                    : draft.trigger.kind === "weekly"
                                     ? t("ui_new.rule_editor.trigger_weekly_summary", {days: getDayMaskLabel(draft.trigger.dayOfWeek), time: draft.trigger.startTime})
                                     : t("ui_new.rule_editor.trigger_button_summary")}
                             </div>

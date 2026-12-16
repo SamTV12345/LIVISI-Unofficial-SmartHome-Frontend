@@ -45,6 +45,7 @@ const things = (): AllThingsResponse => ({
     capabilities: [
         {id: "clock", type: "Calendar", config: {name: "Uhr"}, device: "/device/d2"},
         {id: "", type: "Calendar"},
+        {id: "sun-1", type: "SunriseSunsetSensor", config: {name: "Sonne"}},
         {id: "therm", type: "RoomSetpoint", config: {name: "Soll"}}
     ]
 } as unknown as AllThingsResponse);
@@ -299,5 +300,39 @@ describe("day masks", () => {
 
     it("offers masks whose bits are weekdays only", () => {
         for (const option of DAY_MASK_OPTIONS) expect(option.value & ~127).toBe(0);
+    });
+
+    describe("sun trigger", () => {
+        const sunRule = (subtype: string, properties: Record<string, unknown>): InteractionRule => ({
+            ...weeklyRule(),
+            triggers: [{type: "Custom", subtype, namespace: "SunriseSunsetSensor.RWE", source: "/capability/sun-1", properties}]
+        });
+
+        it("reads sunset with its offset and writes it back unchanged", () => {
+            const rule = sunRule("Sunset", {timeToSunset: -30});
+            const [draft] = createRuleDraftsFromInteraction(interaction([rule]));
+            expect(draft.trigger).toEqual({kind: "sun", source: "sun-1", namespace: "SunriseSunsetSensor.RWE", event: "Sunset", offsetMinutes: -30});
+            expect(buildInteractionRulesFromDrafts([draft], catalog())[0].triggers).toEqual(rule.triggers);
+        });
+
+        it("uses the sunrise property for sunrise and 0 when it is missing", () => {
+            const [draft] = createRuleDraftsFromInteraction(interaction([sunRule("Sunrise", {})]));
+            expect(draft.trigger).toMatchObject({event: "Sunrise", offsetMinutes: 0});
+            const built = buildInteractionRulesFromDrafts([{...draft, trigger: {...draft.trigger, offsetMinutes: 45} as never}], catalog())[0];
+            expect((built.triggers?.[0] as {properties?: unknown}).properties).toEqual({timeToSunrise: 45});
+        });
+
+        it("keeps the shift in range and in 15 minute steps", () => {
+            const [draft] = createRuleDraftsFromInteraction(interaction([sunRule("Sunset", {timeToSunset: 500})]));
+            expect(draft.trigger).toMatchObject({offsetMinutes: 120});
+            const [odd] = createRuleDraftsFromInteraction(interaction([sunRule("Sunset", {timeToSunset: -22})]));
+            expect(odd.trigger).toMatchObject({offsetMinutes: -15});
+        });
+
+        it("rejects a sun trigger without a sun service", () => {
+            const empty = buildCapabilityCatalog({capabilities: [], devices: []} as unknown as AllThingsResponse);
+            const draft = switchTriggerKind(createDefaultRuleDraft(empty), "sun", empty);
+            expect(validateAutomationRuleDrafts([draft])).toMatch(/Sonnenstand/);
+        });
     });
 });

@@ -544,7 +544,14 @@
       "action_level": "Set brightness or colour temperature",
       "level_dimLevel": "Dimming level",
       "level_brightness": "Brightness",
-      "level_colorTemperature": "Colour temperature"
+      "level_colorTemperature": "Colour temperature",
+      "trigger_sun": "Sunrise / sunset",
+      "sun_event": "Event",
+      "sun_rise": "Sunrise",
+      "sun_set": "Sunset",
+      "sun_offset": "Shift",
+      "sun_minutes": "min",
+      "trigger_sun_summary": "Runs at {{event}} ({{offset}} min shift)."
     },
     "services": {
       "automations": "Automations",

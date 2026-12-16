@@ -380,6 +380,14 @@ const summarizeTriggerChips = (trigger: unknown, lookup?: AutomationPresentation
         return chips;
     }
 
+    if (subtype === "Sunrise" || subtype === "Sunset") {
+        const properties = toRecord(triggerObject.properties);
+        const offset = toNumber(properties?.[subtype === "Sunrise" ? "timeToSunrise" : "timeToSunset"]) ?? 0;
+        const chips = [subtype === "Sunrise" ? "Sonnenaufgang" : "Sonnenuntergang"];
+        chips.push(offset === 0 ? "genau" : `${offset > 0 ? "+" : ""}${offset} Min.`);
+        return chips;
+    }
+
     if (eventType && sourceLabel) {
         const buttonIndex = readButtonIndex(triggerObject);
         if (eventType === "Tastendruck" && buttonIndex !== undefined) {
