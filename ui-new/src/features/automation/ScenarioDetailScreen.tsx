@@ -31,6 +31,7 @@ import {
     validateHeatingSchedules
 } from "@/features/automation/heatingAutomation";
 import {useTranslation} from "react-i18next";
+import {DeleteScenario} from "@/features/automation/DeleteScenario";
 
 const toDateTimeInput = (isoDateTime?: string): string => {
     if (!isoDateTime) return "";
@@ -391,6 +392,7 @@ const ScenarioDetailForm = ({interaction, interactionId}: {interaction: Interact
                         </PrimaryButton>
                     </div>
                 </ModernSection>
+                <DeleteScenario interactionId={interactionId}/>
             </div>
         </PageComponent>
     );

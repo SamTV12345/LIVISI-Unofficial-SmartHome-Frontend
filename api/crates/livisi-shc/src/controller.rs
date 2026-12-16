@@ -219,6 +219,22 @@ impl Controller for ShcController {
             .map_err(failed)
     }
 
+    async fn create_interaction(&self, body: Value) -> ControllerResult<Value> {
+        self.api
+            .interaction
+            .create_interaction(body)
+            .await
+            .map_err(failed)
+    }
+
+    async fn delete_interaction(&self, id: String) -> ControllerResult<Value> {
+        self.api
+            .interaction
+            .delete_interaction(id)
+            .await
+            .map_err(failed)
+    }
+
     async fn update_device(&self, id: String, body: Value) -> ControllerResult<Value> {
         self.api
             .devices

@@ -1934,7 +1934,17 @@
       "updated_label": "Zuletzt geändert: {{time}}",
       "valid_from": "Gültig ab",
       "valid_to": "Gültig bis",
-      "when": "Wenn"
+      "when": "Wenn",
+      "new_title": "Neues Szenario",
+      "new_description": "Legt ein ausgeschaltetes Szenario mit einer ersten Regel an, die du danach anpasst.",
+      "new_name": "Name",
+      "new_create": "Szenario anlegen",
+      "new_failed": "Das Szenario konnte nicht angelegt werden.",
+      "delete": "Szenario löschen",
+      "delete_confirm": "Das Szenario wird aus der Zentrale gelöscht. Das lässt sich nicht rückgängig machen.",
+      "delete_yes": "Endgültig löschen",
+      "delete_cancel": "Abbrechen",
+      "delete_failed": "Das Szenario konnte nicht gelöscht werden."
     },
     "common": {
       "active": "Gültig",

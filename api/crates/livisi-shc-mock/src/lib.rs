@@ -467,7 +467,8 @@ fn known_route(method: &Method, segments: &[&str]) -> bool {
         (&M::POST, ["action"] | ["location"]) => true,
         (&M::GET | &M::PUT | &M::DELETE, ["location", _]) => true,
         (&M::GET | &M::PUT | &M::DELETE, ["message", _]) => true,
-        (&M::GET | &M::PUT, ["interaction", _]) => true,
+        (&M::GET | &M::PUT | &M::DELETE, ["interaction", _]) => true,
+        (&M::POST, ["interaction"]) => true,
         (&M::POST, ["interaction", _, "trigger" | "execute"]) => true,
         _ => false,
     }
@@ -856,6 +857,29 @@ fn route(
                     json_response(200, interaction)
                 }
                 None => livisi_error(404, 3000, "no such interaction"),
+            }
+        }
+        (&M::POST, ["interaction"]) => {
+            let Some(mut interaction) = body else {
+                violate(inner, format!("{what}: no body"));
+                return livisi_error(400, 1004, "no body");
+            };
+            conforms(inner, what, "interaction", "interaction", &interaction);
+            inner.created += 1;
+            interaction["id"] = json!(format!("created-interaction-{}", inner.created));
+            inner.store.interactions.push(interaction.clone());
+            json_response(200, interaction)
+        }
+        (&M::DELETE, ["interaction", id]) => {
+            let before = inner.store.interactions.len();
+            inner
+                .store
+                .interactions
+                .retain(|interaction| id_of(interaction) != Some(id));
+            if inner.store.interactions.len() == before {
+                livisi_error(404, 3000, "no such interaction")
+            } else {
+                (StatusCode::NO_CONTENT, "").into_response()
             }
         }
         // The reference documents no way to run an interaction; the real

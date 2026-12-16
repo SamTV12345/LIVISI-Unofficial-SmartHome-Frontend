@@ -16,6 +16,7 @@ import {
     summarizeInteraction
 } from "@/features/automation/automationPresentation";
 import {useTranslation} from "react-i18next";
+import {NewScenario} from "@/features/automation/NewScenario";
 
 const ALL_CATEGORIES = "__all_categories__";
 
@@ -111,6 +112,10 @@ const ScenarioScreenContent = () => {
             {actionError && (
                 <div className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300">{actionError}</div>
             )}
+
+            <ModernSection title={t("ui_new.automation.new_title")} description={t("ui_new.automation.new_description")} icon={<Workflow size={18}/>}>
+                <NewScenario/>
+            </ModernSection>
 
             <ModernSection title={t("ui_new.automation.filter_title")} description={t("ui_new.automation.filter_description")} icon={<Search size={18}/>}>
                 <div className="grid gap-3">

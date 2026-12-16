@@ -69,6 +69,47 @@ impl Interaction {
             .map_err(|err| format!("Could not parse interaction update response JSON: {}", err))
     }
 
+    /// Creates a scenario; the controller answers with it, including its id.
+    pub async fn create_interaction(&self, interaction_data: Value) -> Result<Value, String> {
+        let response = self
+            .client
+            .http()
+            .post(self.base_url.clone())
+            .json(&interaction_data)
+            .send()
+            .await
+            .map_err(|err| format!("Could not create interaction: {}", err))?;
+        Self::json_or_error("Interaction creation", response).await
+    }
+
+    pub async fn delete_interaction(&self, id: String) -> Result<Value, String> {
+        let response = self
+            .client
+            .http()
+            .delete(self.base_url.clone() + "/" + &id)
+            .send()
+            .await
+            .map_err(|err| format!("Could not delete interaction: {}", err))?;
+        Self::json_or_error("Interaction deletion", response).await
+    }
+
+    /// The controller answers with the scenario (or nothing); an error status is an error.
+    async fn json_or_error(what: &str, response: reqwest::Response) -> Result<Value, String> {
+        let status = response.status();
+        let text = response
+            .text()
+            .await
+            .map_err(|err| format!("Could not read the answer of {what}: {err}"))?;
+        if !status.is_success() {
+            return Err(format!("{what} failed with status {status}: {text}"));
+        }
+        if text.trim().is_empty() {
+            return Ok(Value::Null);
+        }
+        serde_json::from_str::<Value>(&text)
+            .map_err(|err| format!("Could not parse the answer of {what}: {err}"))
+    }
+
     pub async fn trigger_interaction(&self, id: String) -> Result<Value, String> {
         let api_client = self.client.http();
 

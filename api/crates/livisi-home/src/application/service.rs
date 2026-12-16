@@ -273,14 +273,32 @@ impl HomeService {
     /// Changes an interaction and takes over the controller's new list.
     pub async fn update_interaction(&self, id: String, body: Value) -> ControllerResult<Value> {
         let response = self.controller.update_interaction(id, body).await?;
+        self.refresh_interactions().await;
+        Ok(response)
+    }
+
+    /// Creates a scenario and takes over the controller's new list.
+    pub async fn create_interaction(&self, body: Value) -> ControllerResult<Value> {
+        let response = self.controller.create_interaction(body).await?;
+        self.refresh_interactions().await;
+        Ok(response)
+    }
+
+    /// Removes a scenario from the controller and the cached list.
+    pub async fn delete_interaction(&self, id: String) -> ControllerResult<Value> {
+        let response = self.controller.delete_interaction(id).await?;
+        self.refresh_interactions().await;
+        Ok(response)
+    }
+
+    async fn refresh_interactions(&self) {
         match self.controller.interactions().await {
             Ok(refreshed) => self.state.write(|home| home.set_interactions(refreshed)),
             Err(err) => log::error!(
-                "Updated interaction but could not refresh the cached list: {}",
+                "Changed an interaction but could not refresh the cached list: {}",
                 err
             ),
         }
-        Ok(response)
     }
 
     /// Stores a device's settings and takes over the controller's new device list.
