@@ -1,0 +1,24 @@
+[package]
+name = "livisi-matter"
+version = "0.1.0"
+edition = "2024"
+description = "Spike: Matter bridge that shows one LIVISI plug socket to Alexa, Google Home and Apple Home"
+
+# Its own workspace: rs-matter is large and experimental, so it stays out of the
+# gateway's build and CI until the spike has shown that it works.
+[workspace]
+
+[dependencies]
+rs-matter = { version = "0.5.1", features = ["async-io", "groups", "persistent-subscriptions", "max-groups-per-fabric-12", "max-group-keys-per-fabric-3", "max-group-endpoints-per-fabric-3", "max-sessions-32"] }
+rand = { version = "0.10", features = ["std", "std_rng", "sys_rng", "thread_rng"] }
+futures-lite = "2"
+# The timer of rs-matter needs a driver and a queue; the `bridge` example enables the same features.
+embassy-time = { version = "0.5", features = ["std"] }
+embassy-time-queue-utils = { version = "0.3", features = ["generic-queue-64"] }
+static_cell = "2"
+env_logger = "0.11"
+log = "0.4"
+serde_json = "1"
+reqwest = { version = "0.13", default-features = false, features = ["blocking", "json"] }
+
+[dev-dependencies]
