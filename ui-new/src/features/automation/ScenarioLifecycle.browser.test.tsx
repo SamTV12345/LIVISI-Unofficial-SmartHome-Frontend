@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { createRoot, Root } from "react-dom/client";
 import { NewScenario } from "@/features/automation/NewScenario";
+import { CopyScenario } from "@/features/automation/CopyScenario";
 import { DeleteScenario } from "@/features/automation/DeleteScenario";
 import { worker } from "@/test/msw/browser";
 import { TestProviders } from "@/test/renderWithProviders";
@@ -99,6 +100,16 @@ describe("scenario lifecycle", () => {
     expect(created[0].rules).toHaveLength(2);
     expect(created[0].rules[0].triggers[0]).toMatchObject({ subtype: "Sunset", properties: { timeToSunset: 30 }, namespace: "SunriseSunsetSensor.RWE", source: "/capability/sun-1" });
     expect(created[0].validFrom.startsWith("2000-")).toBe(true);
+  });
+
+  it("copies a scenario switched off and opens the copy", async () => {
+    mount(<CopyScenario interaction={{ id: "s1", created: "", modified: "", name: "Evening", validFrom: "2024-01-01T00:00:00Z", validTo: "2099-01-01T00:00:00Z",
+      rules: [{ id: "r1", triggers: [], actions: [{ id: "a1", type: "SetState", namespace: "core.RWE", target: "/capability/sw", params: {} }] }] }} />);
+    await userEvent.click(page.getByRole("button", { name: "Copy scenario" }));
+    await expect.element(page.getByText("Editor of new-1")).toBeInTheDocument();
+    expect(created[0]).toMatchObject({ id: "", name: "Evening (copy)" });
+    expect(created[0].validFrom.startsWith("2000-")).toBe(true);
+    expect(created[0].rules[0].id).toBeUndefined();
   });
 
   it("deletes nothing before the second confirmation", async () => {

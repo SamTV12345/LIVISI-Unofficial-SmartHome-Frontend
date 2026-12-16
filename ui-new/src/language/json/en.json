@@ -96,7 +96,10 @@
       "template_blank": "Empty",
       "template_timedLight": "Timed light (on 07:00, off 22:00)",
       "template_sunsetLight": "Light on 30 min after sunset, off at 23:00",
-      "template_saveEnergy": "Save energy with a button (heating 16 °C, light off)"
+      "template_saveEnergy": "Save energy with a button (heating 16 °C, light off)",
+      "copy": "Copy scenario",
+      "copy_suffix": "(copy)",
+      "copy_failed": "Copying failed."
     },
     "common": {
       "active": "Active",

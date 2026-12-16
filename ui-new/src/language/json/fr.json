@@ -96,7 +96,10 @@
       "template_blank": "Vide",
       "template_timedLight": "Lampe programmée (allumée 07:00, éteinte 22:00)",
       "template_sunsetLight": "Lampe allumée 30 min après le coucher du soleil, éteinte à 23:00",
-      "template_saveEnergy": "Économiser l'énergie avec un bouton (chauffage 16 °C, lampe éteinte)"
+      "template_saveEnergy": "Économiser l'énergie avec un bouton (chauffage 16 °C, lampe éteinte)",
+      "copy": "Copier le scénario",
+      "copy_suffix": "(copie)",
+      "copy_failed": "Échec de la copie."
     },
     "common": {
       "active": "Actif",

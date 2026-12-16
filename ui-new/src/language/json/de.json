@@ -1949,7 +1949,10 @@
       "template_blank": "Leer",
       "template_timedLight": "Lampe zeitgesteuert (07:00 an, 22:00 aus)",
       "template_sunsetLight": "Lampe 30 Min. nach Sonnenuntergang an, 23:00 aus",
-      "template_saveEnergy": "Energie sparen per Taster (Heizung 16 °C, Lampe aus)"
+      "template_saveEnergy": "Energie sparen per Taster (Heizung 16 °C, Lampe aus)",
+      "copy": "Szenario kopieren",
+      "copy_suffix": "(Kopie)",
+      "copy_failed": "Kopieren fehlgeschlagen."
     },
     "common": {
       "active": "Gültig",
