@@ -21,6 +21,7 @@ import {Checkbox} from "@/components/ui/CheckBox";
 import {FC, useEffect} from "react";
 import {apiQueryClient} from "@/lib/api/openapiClient";
 import {setAuthorizationHeader} from "@/lib/api/authHeaderStore";
+import {takeReturnTo} from "@/features/auth/returnTo";
 
 const formSchema = z.object({
     username: z.string().min(2, {
@@ -65,7 +66,7 @@ export const LoginComponent:FC<LoginComponentProps> = () => {
                     sessionStorage.setItem("auth", basicAuthString)
                 }
                 setAuthorizationHeader('Basic ' + basicAuthString);
-                setTimeout(()=>navigate('/'), 1000)
+                setTimeout(()=>navigate(takeReturnTo(), {replace: true}), 1000)
             },
             onError: () => {
                 toast({

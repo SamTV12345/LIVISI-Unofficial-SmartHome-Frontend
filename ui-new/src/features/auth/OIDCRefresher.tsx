@@ -19,9 +19,14 @@ export const OIDCRefresher:FC<PropsWithChildren> = ({children})=>{
         return ()=>clearInterval(interval)
     })
 
+    // Beim Rendern setzen, nicht erst im Effect: Die Kinder starten ihre Abfragen in eigenen
+    // Effects, die vor dem Effect dieser Komponente laufen und sonst ohne Kopfzeile abgeschickt würden.
+    if (auth.user?.access_token) {
+        setAuthorizationHeader('Bearer ' + auth.user.access_token)
+    }
+
     useEffect(() => {
         if (auth.user?.access_token) {
-            setAuthorizationHeader('Bearer ' + auth.user.access_token)
             return;
         }
         if (!auth.isLoading) {
