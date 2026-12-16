@@ -15,27 +15,42 @@ export const HUE_COLOR_TEMPERATURE_RANGE = {min: 2000, max: 6500} as const;
 /** The controller reports the saturation as 0-255. */
 export const HUE_SATURATION_MAX = 255;
 
-const findCapability = (device: Device, key: string, type: "number" | "boolean") =>
-    (device.capabilityState ?? []).find((capability) => typeof capability.state?.[key]?.value === type);
+/** A Luminaire has an upper and a lower light with capabilities of their own (`BrightnessTop`, `HueBottom` …). */
+export type HuePart = "" | "Top" | "Bottom";
+
+const partOfType = (type: string | undefined): HuePart => type?.endsWith("Top") ? "Top" : type?.endsWith("Bottom") ? "Bottom" : "";
+
+const partOf = (device: Device, capabilityId: string): HuePart =>
+    partOfType(device.capabilityData?.find((capability) => capability.id === capabilityId)?.type);
+
+/** The parts a light has, in a fixed order; an ordinary light is one part without a name. */
+export const hueParts = (device: Device): HuePart[] => {
+    const found = new Set((device.capabilityState ?? []).map((capability) => partOf(device, capability.id)));
+    const parts = (["", "Top", "Bottom"] as const).filter((part) => found.has(part));
+    return parts.length > 0 ? parts : [""];
+};
+
+const findCapability = (device: Device, key: string, type: "number" | "boolean", part: HuePart) =>
+    (device.capabilityState ?? []).find((capability) => typeof capability.state?.[key]?.value === type && partOf(device, capability.id) === part);
 
 /** The capability that holds the state `key`, if the light has one; used to address a command. */
-export const hueCapabilityId = (device: Device, key: string, type: "number" | "boolean" = "number"): string | undefined =>
-    findCapability(device, key, type)?.id;
+export const hueCapabilityId = (device: Device, key: string, type: "number" | "boolean" = "number", part: HuePart = ""): string | undefined =>
+    findCapability(device, key, type, part)?.id;
 
-const readValue = <T,>(device: Device, key: string, type: "number" | "boolean"): T | undefined =>
-    findCapability(device, key, type)?.state[key].value as T | undefined;
+const readValue = <T,>(device: Device, key: string, type: "number" | "boolean", part: HuePart): T | undefined =>
+    findCapability(device, key, type, part)?.state[key].value as T | undefined;
 
 /**
  * Reads what the Hue capabilities report. The state names are the `action` names of the original app's table
  * (onOff, brightness, colorTemperature); hue and saturation come from a public dump of an ExtendedColorLight.
  */
-export const readHueLightState = (device: Device): HueLightState => {
-    const brightness = readValue<number>(device, "brightness", "number");
+export const readHueLightState = (device: Device, part: HuePart = ""): HueLightState => {
+    const brightness = readValue<number>(device, "brightness", "number", part);
     return {
-        on: readValue<boolean>(device, "onOff", "boolean") ?? (brightness === undefined ? undefined : brightness > 0),
+        on: readValue<boolean>(device, "onOff", "boolean", part) ?? (brightness === undefined ? undefined : brightness > 0),
         brightness,
-        colorTemperature: readValue<number>(device, "colorTemperature", "number"),
-        hue: readValue<number>(device, "hue", "number"),
-        saturation: readValue<number>(device, "saturation", "number")
+        colorTemperature: readValue<number>(device, "colorTemperature", "number", part),
+        hue: readValue<number>(device, "hue", "number", part),
+        saturation: readValue<number>(device, "saturation", "number", part)
     };
 };

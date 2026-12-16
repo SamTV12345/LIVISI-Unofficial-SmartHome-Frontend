@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hueCapabilityId, readHueLightState } from "@/features/devices/cards/hueLightState";
+import { hueCapabilityId, hueParts, readHueLightState } from "@/features/devices/cards/hueLightState";
 import type { Device } from "@/models/Device";
 
 const withStates = (capabilityState: unknown): Device => ({ capabilityState }) as unknown as Device;
@@ -44,6 +44,35 @@ describe("readHueLightState", () => {
       colorTemperature: undefined,
       hue: undefined,
       saturation: undefined
+    });
+  });
+
+  describe("a Luminaire with an upper and a lower light", () => {
+    const luminaire = {
+      capabilityData: [
+        { id: "top", type: "BrightnessTop" },
+        { id: "bottom", type: "BrightnessBottom" }
+      ],
+      capabilityState: [
+        { id: "top", state: { brightness: { value: 70 } } },
+        { id: "bottom", state: { brightness: { value: 0 } } }
+      ]
+    } as unknown as Device;
+
+    it("tells the parts apart by the type of their capabilities", () => {
+      expect(hueParts(luminaire)).toEqual(["Top", "Bottom"]);
+    });
+
+    it("reads and addresses each part on its own", () => {
+      expect(readHueLightState(luminaire, "Top").brightness).toBe(70);
+      expect(readHueLightState(luminaire, "Bottom").on).toBe(false);
+      expect(hueCapabilityId(luminaire, "brightness", "number", "Bottom")).toBe("bottom");
+      expect(hueCapabilityId(luminaire, "brightness")).toBeUndefined();
+    });
+
+    it("treats a light without part types as one part", () => {
+      expect(hueParts(withStates([{ id: "a", state: { brightness: { value: 1 } } }]))).toEqual([""]);
+      expect(hueParts(withStates([]))).toEqual([""]);
     });
   });
 });

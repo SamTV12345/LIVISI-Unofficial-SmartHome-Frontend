@@ -701,7 +701,9 @@
       "no_values": "Aucune valeur transmise pour l'instant",
       "off": "Éteint",
       "on": "Allumé",
-      "saturation": "Saturation"
+      "saturation": "Saturation",
+      "top": "Haut",
+      "bottom": "Bas"
     },
     "motion": {
       "brightness": "Luminosité",
