@@ -378,9 +378,13 @@
     },
     "locations": {
       "add_description": "Create a new location.",
-      "add_form_todo": "Add form todo",
       "add_title": "Add Location",
-      "page_title": "Locations"
+      "page_title": "Locations",
+      "add_name": "Room name",
+      "add_type": "Room type",
+      "add_save": "Create room",
+      "add_failed": "The room could not be created.",
+      "type_label": "Room type"
     },
     "login": {
       "password_description": "Password for login.",
@@ -750,6 +754,41 @@
       "save": "Save",
       "saved": "Saved.",
       "failed": "The settings could not be saved."
+    },
+    "location_types": {
+      "Livingroom": "Living room",
+      "WinterGarden": "Winter garden",
+      "Laundry": "Laundry room",
+      "StorageRoom": "Storage room",
+      "Staircase": "Staircase",
+      "Terrace": "Terrace",
+      "FamilyRoom": "Family room",
+      "Bedroom": "Bedroom",
+      "Pool": "Pool",
+      "PartyRoom": "Party room",
+      "MusicRoom": "Music room",
+      "Mobile": "Mobile",
+      "Kitchen": "Kitchen",
+      "Nursery": "Nursery",
+      "Cellar": "Cellar",
+      "Hobby": "Hobby room",
+      "UtilityRoom": "Utility room",
+      "Greenhouse": "Greenhouse",
+      "GuestRoom": "Guest room",
+      "SummerHouse": "Summer house",
+      "Garden": "Garden",
+      "Garage": "Garage",
+      "Hall": "Hall",
+      "TvRoom": "TV room",
+      "Diningroom": "Dining room",
+      "Gallery": "Gallery",
+      "Entrance": "Entrance",
+      "Attic": "Attic",
+      "Office": "Office",
+      "Library": "Library",
+      "Balcony": "Balcony",
+      "Bath": "Bathroom",
+      "Other": "Other"
     }
   }
 }

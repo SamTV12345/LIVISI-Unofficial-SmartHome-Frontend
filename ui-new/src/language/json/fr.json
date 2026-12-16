@@ -371,9 +371,13 @@
     },
     "locations": {
       "add_description": "Créer un nouvel emplacement.",
-      "add_form_todo": "Ajouter formulaire todo",
       "add_title": "Ajouter un emplacement",
-      "page_title": "Emplacements"
+      "page_title": "Emplacements",
+      "add_name": "Nom de la pièce",
+      "add_type": "Type de pièce",
+      "add_save": "Créer la pièce",
+      "add_failed": "La pièce n'a pas pu être créée.",
+      "type_label": "Type de pièce"
     },
     "login": {
       "password_description": "Mot de passe de connexion.",
@@ -750,6 +754,41 @@
       "save": "Enregistrer",
       "saved": "Enregistré.",
       "failed": "Les réglages n'ont pas pu être enregistrés."
+    },
+    "location_types": {
+      "Livingroom": "Salon",
+      "WinterGarden": "Jardin d'hiver",
+      "Laundry": "Buanderie",
+      "StorageRoom": "Débarras",
+      "Staircase": "Cage d'escalier",
+      "Terrace": "Terrasse",
+      "FamilyRoom": "Salle de famille",
+      "Bedroom": "Chambre",
+      "Pool": "Piscine",
+      "PartyRoom": "Salle de fête",
+      "MusicRoom": "Salle de musique",
+      "Mobile": "Mobile",
+      "Kitchen": "Cuisine",
+      "Nursery": "Chambre d'enfant",
+      "Cellar": "Cave",
+      "Hobby": "Salle de loisirs",
+      "UtilityRoom": "Local technique",
+      "Greenhouse": "Serre",
+      "GuestRoom": "Chambre d'amis",
+      "SummerHouse": "Maison d'été",
+      "Garden": "Jardin",
+      "Garage": "Garage",
+      "Hall": "Couloir",
+      "TvRoom": "Salle de télévision",
+      "Diningroom": "Salle à manger",
+      "Gallery": "Galerie",
+      "Entrance": "Entrée",
+      "Attic": "Grenier",
+      "Office": "Bureau",
+      "Library": "Bibliothèque",
+      "Balcony": "Balcon",
+      "Bath": "Salle de bain",
+      "Other": "Autre"
     }
   }
 }

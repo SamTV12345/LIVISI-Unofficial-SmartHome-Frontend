@@ -2224,9 +2224,13 @@
     },
     "locations": {
       "add_description": "Neuen Ort anlegen.",
-      "add_form_todo": "Hinzufügen formular todo",
       "add_title": "Ort hinzufügen",
-      "page_title": "Orte"
+      "page_title": "Orte",
+      "add_name": "Name des Raums",
+      "add_type": "Raumtyp",
+      "add_save": "Raum anlegen",
+      "add_failed": "Der Raum konnte nicht angelegt werden.",
+      "type_label": "Raumtyp"
     },
     "login": {
       "password_description": "Passwort für die Anmeldung.",
@@ -2603,6 +2607,41 @@
       "save": "Speichern",
       "saved": "Gespeichert.",
       "failed": "Die Einstellungen konnten nicht gespeichert werden."
+    },
+    "location_types": {
+      "Livingroom": "Wohnzimmer",
+      "WinterGarden": "Wintergarten",
+      "Laundry": "Waschküche",
+      "StorageRoom": "Abstellraum",
+      "Staircase": "Treppenhaus",
+      "Terrace": "Terrasse",
+      "FamilyRoom": "Familienzimmer",
+      "Bedroom": "Schlafzimmer",
+      "Pool": "Pool",
+      "PartyRoom": "Partyraum",
+      "MusicRoom": "Musikzimmer",
+      "Mobile": "Unterwegs",
+      "Kitchen": "Küche",
+      "Nursery": "Kinderzimmer",
+      "Cellar": "Keller",
+      "Hobby": "Hobbyraum",
+      "UtilityRoom": "Hauswirtschaftsraum",
+      "Greenhouse": "Gewächshaus",
+      "GuestRoom": "Gästezimmer",
+      "SummerHouse": "Gartenhaus",
+      "Garden": "Garten",
+      "Garage": "Garage",
+      "Hall": "Flur",
+      "TvRoom": "Fernsehzimmer",
+      "Diningroom": "Esszimmer",
+      "Gallery": "Galerie",
+      "Entrance": "Eingang",
+      "Attic": "Dachboden",
+      "Office": "Büro",
+      "Library": "Bibliothek",
+      "Balcony": "Balkon",
+      "Bath": "Bad",
+      "Other": "Sonstiges"
     }
   }
 }

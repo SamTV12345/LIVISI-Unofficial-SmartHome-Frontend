@@ -1,4 +1,6 @@
 import {PageComponent} from "@/components/ui/PageComponent";
+import {locationTypeSelectClassName} from "@/features/settings/locations/AddLocationForm";
+import {DEFAULT_LOCATION_TYPE, LOCATION_TYPES} from "@/features/settings/locations/locationTypes";
 import {PageBox} from "@/components/ui/PageBox";
 import {useParams} from "react-router-dom";
 import {Suspense, useState} from "react";
@@ -25,6 +27,8 @@ const LocationForm = ({location}: {location: LocationResponse}) => {
     // The name the user typed; empty until the first edit.
     const [nameDraft, setName] = useState<string | undefined>(undefined);
     const name = nameDraft ?? location.config.name;
+    const [typeDraft, setType] = useState<string | undefined>(undefined);
+    const type = typeDraft ?? (location.config as {type?: string}).type ?? DEFAULT_LOCATION_TYPE;
 
     const devices = (location.devices ?? [])
         .map((deviceId) => allThings.devices[deviceId])
@@ -42,7 +46,7 @@ const LocationForm = ({location}: {location: LocationResponse}) => {
     });
 
     const saveLocation = () => {
-        const updated = {...location, config: {...location.config, name}};
+        const updated = {...location, config: {...location.config, name, type}};
         save.mutate({params: {path: {id: location.id}}, body: updated}, {
             onSuccess: () => {
                 queryClient.setQueryData(locationQueryKey(location.id), updated);
@@ -51,6 +55,7 @@ const LocationForm = ({location}: {location: LocationResponse}) => {
                     locations: current.locations.map((entry) => entry.id === location.id ? updated : entry)
                 }));
                 setName(undefined);
+                setType(undefined);
             }
         });
     };
@@ -60,6 +65,12 @@ const LocationForm = ({location}: {location: LocationResponse}) => {
             <PageBox variant="gray" title={t("ui_new.location_update.rename_title")}/>
                 <PageBox title="">
                     <Input value={name} onChange={(event) => setName(event.target.value)}/>
+                    <label className="mt-3 block text-xs font-medium text-slate-700">
+                        {t("ui_new.locations.type_label")}
+                        <select className={locationTypeSelectClassName} value={type} onChange={(event) => setType(event.target.value)}>
+                            {LOCATION_TYPES.map((entry) => <option key={entry} value={entry}>{t(`ui_new.location_types.${entry}`)}</option>)}
+                        </select>
+                    </label>
                 </PageBox>
             <PageBox title={t("ui_new.location_update.devices_in_area")}>
                 <div className="sm:grid-cols-1 grid grid-cols-2 gap-3">{
