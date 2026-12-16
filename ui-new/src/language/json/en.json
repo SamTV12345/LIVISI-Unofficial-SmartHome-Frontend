@@ -81,7 +81,17 @@
       "updated_label": "Last updated: {{time}}",
       "valid_from": "Valid from",
       "valid_to": "Valid to",
-      "when": "When"
+      "when": "When",
+      "new_title": "New scenario",
+      "new_description": "Creates a switched-off scenario with a first rule that you then adjust.",
+      "new_name": "Name",
+      "new_create": "Create scenario",
+      "new_failed": "The scenario could not be created.",
+      "delete": "Delete scenario",
+      "delete_confirm": "The scenario will be deleted from the controller. This cannot be undone.",
+      "delete_yes": "Delete permanently",
+      "delete_cancel": "Cancel",
+      "delete_failed": "The scenario could not be deleted."
     },
     "common": {
       "active": "Active",

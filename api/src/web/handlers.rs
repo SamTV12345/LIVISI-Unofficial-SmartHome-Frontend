@@ -260,6 +260,26 @@ pub(crate) async fn update_interaction_by_id(
     }
 }
 
+pub(crate) async fn create_interaction(
+    State(state): State<AppState>,
+    Json(body): Json<Value>,
+) -> Response {
+    match state.home.create_interaction(body).await {
+        Ok(response) => (StatusCode::OK, Json(response)).into_response(),
+        Err(err) => bad_gateway(err),
+    }
+}
+
+pub(crate) async fn delete_interaction_by_id(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> Response {
+    match state.home.delete_interaction(id).await {
+        Ok(response) => (StatusCode::OK, Json(response)).into_response(),
+        Err(err) => bad_gateway(err),
+    }
+}
+
 pub(crate) async fn update_device_by_id(
     State(state): State<AppState>,
     Path(id): Path<String>,

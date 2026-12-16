@@ -89,6 +89,8 @@ pub trait Controller: Send + Sync {
     async fn interactions(&self) -> ControllerResult<Vec<InteractionResponse>>;
     async fn interaction(&self, id: String) -> ControllerResult<InteractionResponse>;
     async fn update_interaction(&self, id: String, body: Value) -> ControllerResult<Value>;
+    async fn create_interaction(&self, body: Value) -> ControllerResult<Value>;
+    async fn delete_interaction(&self, id: String) -> ControllerResult<Value>;
 
     /// Stores the settings of a device (name, room, tags) the controller found or already has.
     async fn update_device(&self, id: String, body: Value) -> ControllerResult<Value>;

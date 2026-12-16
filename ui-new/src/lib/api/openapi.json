@@ -439,6 +439,28 @@
             }
           }
         }
+      },
+      "post": {
+        "tags": [],
+        "operationId": "post_interaction_doc",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Created interaction",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
       }
     },
     "/interaction/{id}": {
@@ -497,6 +519,26 @@
                 "schema": {}
               }
             }
+          }
+        }
+      },
+      "delete": {
+        "tags": [],
+        "operationId": "delete_interaction_doc",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Interaction id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Interaction deleted"
           }
         }
       }

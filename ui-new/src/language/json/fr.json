@@ -81,7 +81,17 @@
       "updated_label": "Dernière mise à jour: {{time}}",
       "valid_from": "Valide de",
       "valid_to": "Valide à",
-      "when": "Quand"
+      "when": "Quand",
+      "new_title": "Nouveau scénario",
+      "new_description": "Crée un scénario désactivé avec une première règle que vous adaptez ensuite.",
+      "new_name": "Nom",
+      "new_create": "Créer le scénario",
+      "new_failed": "Le scénario n'a pas pu être créé.",
+      "delete": "Supprimer le scénario",
+      "delete_confirm": "Le scénario sera supprimé de la centrale. Cette action est irréversible.",
+      "delete_yes": "Supprimer définitivement",
+      "delete_cancel": "Annuler",
+      "delete_failed": "Le scénario n'a pas pu être supprimé."
     },
     "common": {
       "active": "Actif",

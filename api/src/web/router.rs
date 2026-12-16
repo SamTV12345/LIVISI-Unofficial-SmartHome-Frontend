@@ -56,10 +56,15 @@ pub fn build(state: AppState) -> Router {
         .route("/service/sun-times", get(get_sun_times))
         .route("/action", post(post_action))
         .route("/relationship", get(get_relationship))
-        .route("/interaction", get(get_interactions))
+        .route(
+            "/interaction",
+            get(get_interactions).post(create_interaction),
+        )
         .route(
             "/interaction/{id}",
-            get(get_interaction_by_id).put(update_interaction_by_id),
+            get(get_interaction_by_id)
+                .put(update_interaction_by_id)
+                .delete(delete_interaction_by_id),
         )
         .route("/interaction/{id}/trigger", post(trigger_interaction))
         .route("/api/all", get(get_all_api))

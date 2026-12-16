@@ -335,3 +335,48 @@ async fn a_broken_home_setup_is_not_sent_on() {
     assert!(status == 400 || status == 422, "status {status}");
     assert!(gateway.mock.requests_to("PUT", "/home/setup").is_empty());
 }
+
+#[tokio::test]
+async fn a_new_interaction_is_created_on_the_shc_and_shows_up_in_the_cache() {
+    let gateway = Gateway::start().await;
+    let before = gateway.mock.interactions().len();
+    let mut template = assert_ok(gateway.get("/interaction").await)[0].clone();
+    template["name"] = json!("Neu");
+    template["id"] = json!("");
+
+    let created = assert_ok(gateway.post("/interaction", template).await);
+    assert_eq!(created["name"], "Neu");
+    let id = created["id"].as_str().unwrap().to_string();
+    assert!(!id.is_empty());
+    assert_eq!(gateway.mock.interactions().len(), before + 1);
+
+    let listed = assert_ok(gateway.get("/interaction").await);
+    assert!(listed.as_array().unwrap().iter().any(|i| i["id"] == id));
+    gateway.mock.assert_clean();
+}
+
+#[tokio::test]
+async fn a_deleted_interaction_is_gone_from_the_shc_and_the_cache() {
+    let gateway = Gateway::start().await;
+    let id = assert_ok(gateway.get("/interaction").await)[0]["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let before = gateway.mock.interactions().len();
+
+    let (status, _) = gateway.delete(&format!("/interaction/{id}")).await;
+    assert_eq!(status, 200);
+    assert_eq!(gateway.mock.interactions().len(), before - 1);
+    let listed = assert_ok(gateway.get("/interaction").await);
+    assert!(!listed.as_array().unwrap().iter().any(|i| i["id"] == id));
+    gateway.mock.assert_clean();
+}
+
+#[tokio::test]
+async fn deleting_an_unknown_interaction_is_an_error_and_changes_nothing() {
+    let gateway = Gateway::start().await;
+    let before = gateway.mock.interactions().len();
+    let (status, _) = gateway.delete("/interaction/does-not-exist").await;
+    assert_eq!(status, 502);
+    assert_eq!(gateway.mock.interactions().len(), before);
+}

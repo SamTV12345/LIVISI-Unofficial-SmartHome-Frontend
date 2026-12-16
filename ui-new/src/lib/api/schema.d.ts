@@ -205,7 +205,7 @@ export interface paths {
         };
         get: operations["get_interactions_doc"];
         put?: never;
-        post?: never;
+        post: operations["post_interaction_doc"];
         delete?: never;
         options?: never;
         head?: never;
@@ -222,7 +222,7 @@ export interface paths {
         get: operations["get_interaction_doc"];
         put: operations["put_interaction_doc"];
         post?: never;
-        delete?: never;
+        delete: operations["delete_interaction_doc"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1061,6 +1061,30 @@ export interface operations {
             };
         };
     };
+    post_interaction_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": unknown;
+            };
+        };
+        responses: {
+            /** @description Created interaction */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
     get_interaction_doc: {
         parameters: {
             query?: never;
@@ -1108,6 +1132,27 @@ export interface operations {
                 content: {
                     "application/json": unknown;
                 };
+            };
+        };
+    };
+    delete_interaction_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Interaction id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Interaction deleted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
