@@ -91,7 +91,11 @@
       "delete_confirm": "The scenario will be deleted from the controller. This cannot be undone.",
       "delete_yes": "Delete permanently",
       "delete_cancel": "Cancel",
-      "delete_failed": "The scenario could not be deleted."
+      "delete_failed": "The scenario could not be deleted.",
+      "template_label": "Template",
+      "template_blank": "Empty",
+      "template_timedLight": "Timed light (on 07:00, off 22:00)",
+      "template_sunsetLight": "Light on at sunset, off at 23:00"
     },
     "common": {
       "active": "Active",
