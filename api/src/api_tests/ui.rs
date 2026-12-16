@@ -104,6 +104,33 @@ async fn images_and_resources_come_from_the_shc_and_are_cached() {
 }
 
 #[tokio::test]
+async fn binary_assets_keep_their_bytes_through_the_proxy_and_the_cache() {
+    let gateway = Gateway::start().await;
+    for _ in 0..2 {
+        let response = gateway
+            .http
+            .get(gateway.url("/images/devices/wds.png"))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(response.status(), 200);
+        assert_eq!(response.headers()["content-type"], "image/png");
+        assert_eq!(
+            response.bytes().await.unwrap().as_ref(),
+            livisi_shc_mock::MOCK_PNG
+        );
+    }
+    assert_eq!(
+        gateway
+            .mock
+            .requests_to("GET", "/images/devices/wds.png")
+            .len(),
+        1,
+        "the second answer comes from the cache"
+    );
+}
+
+#[tokio::test]
 async fn images_are_a_502_when_the_shc_cannot_be_reached() {
     let mut gateway = Gateway::start().await;
     gateway.mock.shutdown();
