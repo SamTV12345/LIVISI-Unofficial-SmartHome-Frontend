@@ -1,14 +1,11 @@
 import {describe, expect, it} from "vitest";
 import type {InteractionRule} from "@/models/Interaction";
 import type {AllThingsResponse} from "@/models/AllThings";
-import {
-    buildCapabilityCatalog,
-    buildInteractionRulesFromDrafts,
-    clampLevel,
-    createRuleDraftsFromInteraction,
-    switchActionKind,
-    validateAutomationRuleDrafts
-} from "@/features/automation/automationRuleEditor";
+import {buildCapabilityCatalog} from "@/features/automation/capabilityCatalog";
+import {buildInteractionRulesFromDrafts} from "@/features/automation/ruleDraftBuilding";
+import {clampLevel} from "@/features/automation/ruleDraftTypes";
+import {createRuleDraftsFromInteraction} from "@/features/automation/ruleDraftParsing";
+import {switchActionKind, validateAutomationRuleDrafts} from "@/features/automation/automationRuleEditor";
 
 const things = {
     devices: {

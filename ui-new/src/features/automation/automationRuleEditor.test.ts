@@ -1,19 +1,12 @@
 import {describe, expect, it} from "vitest";
 import type {Interaction, InteractionRule} from "@/models/Interaction";
 import type {AllThingsResponse} from "@/models/AllThings";
-import {
-    buildCapabilityCatalog,
-    buildInteractionRulesFromDrafts,
-    createDefaultRuleDraft,
-    createRuleDraftsFromInteraction,
-    DAY_MASK_OPTIONS,
-    getDayMaskLabel,
-    switchActionKind,
-    switchTriggerKind,
-    validateAutomationRuleDrafts,
-    type AutomationRuleDraft,
-    type CapabilityCatalog
-} from "@/features/automation/automationRuleEditor";
+import {buildCapabilityCatalog} from "@/features/automation/capabilityCatalog";
+import {buildInteractionRulesFromDrafts} from "@/features/automation/ruleDraftBuilding";
+import {createDefaultRuleDraft, switchActionKind, switchTriggerKind, validateAutomationRuleDrafts} from "@/features/automation/automationRuleEditor";
+import {createRuleDraftsFromInteraction} from "@/features/automation/ruleDraftParsing";
+import {DAY_MASK_OPTIONS, getDayMaskLabel} from "@/features/automation/ruleDraftSupport";
+import {type AutomationRuleDraft, type CapabilityCatalog} from "@/features/automation/ruleDraftTypes";
 
 const buttonRule = (index = 0): InteractionRule => ({
     id: "r-button",

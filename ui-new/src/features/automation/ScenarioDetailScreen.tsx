@@ -18,13 +18,11 @@ import {
     readAutomationWritableStateBinding,
     summarizeInteraction
 } from "@/features/automation/automationPresentation";
-import {
-    AutomationRuleDraft,
-    buildCapabilityCatalog,
-    buildInteractionRulesFromDrafts,
-    createRuleDraftsFromInteraction,
-    validateAutomationRuleDrafts
-} from "@/features/automation/automationRuleEditor";
+import {AutomationRuleDraft} from "@/features/automation/ruleDraftTypes";
+import {buildCapabilityCatalog} from "@/features/automation/capabilityCatalog";
+import {buildInteractionRulesFromDrafts} from "@/features/automation/ruleDraftBuilding";
+import {createRuleDraftsFromInteraction} from "@/features/automation/ruleDraftParsing";
+import {validateAutomationRuleDrafts} from "@/features/automation/automationRuleEditor";
 import {
     applyHeatingSchedulesToInteraction,
     HeatingDaySchedule,

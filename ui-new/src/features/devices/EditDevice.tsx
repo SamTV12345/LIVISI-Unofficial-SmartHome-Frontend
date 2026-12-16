@@ -26,12 +26,12 @@ export const EditDevice = ({deviceId}: {deviceId: string}) => {
     const locationId = locationDraft ?? locationIdOf(device);
 
     const submit = () => {
-        const body = buildDeviceUpdate(device as never, name, locationId);
+        const body = buildDeviceUpdate(device, name, locationId);
         save.mutate({params: {path: {id: deviceId}}, body}, {
             onSuccess: () => {
                 patchAllThings((current) => ({
                     ...current,
-                    devices: {...current.devices, [deviceId]: {...current.devices[deviceId], ...(body as object)} as never}
+                    devices: {...current.devices, [deviceId]: body}
                 }));
                 void invalidateAllThings();
                 setSaved(true);

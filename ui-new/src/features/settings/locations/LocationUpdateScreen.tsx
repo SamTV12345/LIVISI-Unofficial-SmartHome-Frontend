@@ -1,6 +1,6 @@
 import {PageComponent} from "@/components/ui/PageComponent";
-import {locationTypeSelectClassName} from "@/features/settings/locations/AddLocationForm";
-import {DEFAULT_LOCATION_TYPE, LOCATION_TYPES} from "@/features/settings/locations/locationTypes";
+import {LocationTypeSelect} from "@/features/settings/locations/LocationTypeSelect";
+import {DEFAULT_LOCATION_TYPE} from "@/features/settings/locations/locationTypes";
 import {PageBox} from "@/components/ui/PageBox";
 import {useParams} from "react-router-dom";
 import {Suspense, useState} from "react";
@@ -67,9 +67,7 @@ const LocationForm = ({location}: {location: LocationResponse}) => {
                     <Input value={name} onChange={(event) => setName(event.target.value)}/>
                     <label className="mt-3 block text-xs font-medium text-slate-700">
                         {t("ui_new.locations.type_label")}
-                        <select className={locationTypeSelectClassName} value={type} onChange={(event) => setType(event.target.value)}>
-                            {LOCATION_TYPES.map((entry) => <option key={entry} value={entry}>{t(`ui_new.location_types.${entry}`)}</option>)}
-                        </select>
+                        <LocationTypeSelect value={type} onChange={setType}/>
                     </label>
                 </PageBox>
             <PageBox title={t("ui_new.location_update.devices_in_area")}>
