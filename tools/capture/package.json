@@ -1,0 +1,13 @@
+{
+  "name": "livisi-har-capture",
+  "private": true,
+  "type": "module",
+  "description": "Führt durch die Originalapp der SHC und zeichnet die API-Aufrufe als bereinigtes HAR auf.",
+  "scripts": {
+    "capture": "node capture.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "playwright": "^1.66.0"
+  }
+}
