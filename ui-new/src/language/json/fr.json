@@ -91,7 +91,11 @@
       "delete_confirm": "Le scénario sera supprimé de la centrale. Cette action est irréversible.",
       "delete_yes": "Supprimer définitivement",
       "delete_cancel": "Annuler",
-      "delete_failed": "Le scénario n'a pas pu être supprimé."
+      "delete_failed": "Le scénario n'a pas pu être supprimé.",
+      "template_label": "Modèle",
+      "template_blank": "Vide",
+      "template_timedLight": "Lampe programmée (allumée 07:00, éteinte 22:00)",
+      "template_sunsetLight": "Lampe allumée au coucher du soleil, éteinte à 23:00"
     },
     "common": {
       "active": "Actif",

@@ -78,6 +78,29 @@ describe("scenario lifecycle", () => {
     expect(created[0].rules).toHaveLength(1);
   });
 
+  it("creates the rules of the chosen template", async () => {
+    worker.use(
+      http.get("/api/all", () =>
+        HttpResponse.json({
+          devices: {
+            plug: { id: "plug", config: { name: "Plug" }, product: "core.RWE", capabilities: ["/capability/sw"], capabilityData: [{ id: "sw", type: "SwitchActuator", device: "plug", config: { name: "Switch" } }] }
+          },
+          locations: [], messages: [], interactions: [], status: {},
+          capabilities: [{ id: "clock", type: "Calendar", config: { name: "Clock" } }, { id: "sun-1", type: "SunriseSunsetSensor", config: { name: "Sun" } }]
+        })
+      )
+    );
+    mount(<NewScenario />);
+    await userEvent.fill(page.getByLabelText("Name"), "Sunset light");
+    await expect.element(page.getByRole("option", { name: /at sunset/ })).toBeInTheDocument();
+    await userEvent.selectOptions(page.getByRole("combobox"), "sunsetLight");
+    await userEvent.click(page.getByRole("button", { name: "Create scenario" }));
+    await expect.element(page.getByText("Editor of new-1")).toBeInTheDocument();
+    expect(created[0].rules).toHaveLength(2);
+    expect(created[0].rules[0].triggers[0]).toMatchObject({ subtype: "Sunset", namespace: "SunriseSunsetSensor.RWE", source: "/capability/sun-1" });
+    expect(created[0].validFrom.startsWith("2000-")).toBe(true);
+  });
+
   it("deletes nothing before the second confirmation", async () => {
     mount(<DeleteScenario interactionId="s1" />);
     await userEvent.click(page.getByRole("button", { name: "Delete scenario" }));
