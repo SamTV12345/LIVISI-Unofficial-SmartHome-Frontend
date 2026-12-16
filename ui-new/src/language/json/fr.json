@@ -651,6 +651,9 @@
       "value": "Valeur"
     },
     "hue_light": {
+      "switch_off": "Éteindre",
+      "switch_on": "Allumer",
+      "save_failed": "La commande a échoué.",
       "brightness": "Luminosité",
       "color_temperature": "Température de couleur",
       "hue": "Teinte",

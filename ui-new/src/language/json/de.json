@@ -2341,6 +2341,9 @@
       "switch_on": "Einschalten"
     },
     "hue_light": {
+      "switch_off": "Ausschalten",
+      "switch_on": "Einschalten",
+      "save_failed": "Befehl fehlgeschlagen.",
       "brightness": "Helligkeit",
       "color_temperature": "Farbtemperatur",
       "hue": "Farbton",
