@@ -1,5 +1,7 @@
-import {useEffect} from "react";
-import {useNavigate} from "react-router-dom";
+import {useContext, useEffect} from "react";
+import {useLocation, useNavigate} from "react-router-dom";
+import {AuthContext} from "react-oidc-context";
+import {oidcGate, rememberReturnTo} from "@/features/auth/returnTo";
 import {useClientState} from "@/app/store";
 import {useServerConfig} from "@/lib/api/serverConfig";
 import {LoadingScreen} from "@/components/ui/LoadingScreen";
@@ -8,9 +10,13 @@ import {clearAuthorizationHeader, getAuthorizationHeader, setAuthorizationHeader
 
 export const Root = () => {
     const navigate = useNavigate()
+    const location = useLocation()
+    // Nur im OIDC-Modus gibt es den Provider; sonst ist der Kontext leer.
+    const oidc = useContext(AuthContext)
     const loginData = useClientState(state=>state.loginData)
     const setLoginData = useClientState(state=>state.setLoginData)
     const loginConfig = useServerConfig()
+    const currentPath = location.pathname + location.search
     const extractLoginData = (auth_local: string)=>{
         try {
             const test = atob(auth_local)
@@ -34,6 +40,7 @@ export const Root = () => {
             const auth_local = localStorage.getItem('auth')
             const auth_session = sessionStorage.getItem('auth')
             if (auth_local === null && auth_session === null && !loginData) {
+                rememberReturnTo(currentPath)
                 navigate("/logincom")
             }
             else if (auth_local && !loginData) {
@@ -48,16 +55,22 @@ export const Root = () => {
             return;
         }
 
-        if (loginConfig.authMode === "oidc" && !getAuthorizationHeader()) {
-            navigate("/logincom")
+        if (loginConfig.authMode === "oidc" && oidc) {
+            const gate = oidcGate({isLoading: oidc.isLoading, isAuthenticated: oidc.isAuthenticated, busy: Boolean(oidc.activeNavigator)})
+            if (gate === "login") {
+                rememberReturnTo(currentPath)
+                navigate("/logincom")
+            }
         }
-    },[loginConfig, loginData, navigate])
+    },[loginConfig, loginData, navigate, oidc?.isLoading, oidc?.isAuthenticated, oidc?.activeNavigator, currentPath])
 
     if (loginConfig.authMode === "none") {
         return <div className="h-full rounded-3xl"><App/></div>
     }
 
-    const hasAuthorization = Boolean(getAuthorizationHeader());
+    const hasAuthorization = loginConfig.authMode === "oidc"
+        ? Boolean(oidc?.user?.access_token)
+        : Boolean(getAuthorizationHeader());
     if(!hasAuthorization){
         console.log("loading root")
         return <LoadingScreen/>

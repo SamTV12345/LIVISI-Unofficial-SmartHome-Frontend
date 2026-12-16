@@ -3,6 +3,7 @@ import {useNavigate} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {setAuthorizationHeader} from "@/lib/api/authHeaderStore";
 import {useEffect} from "react";
+import {takeReturnTo} from "@/features/auth/returnTo";
 
 export const OIDCLogin = () => {
     const auth = useAuth()
@@ -12,7 +13,7 @@ export const OIDCLogin = () => {
     useEffect(() => {
         if (auth.isAuthenticated && auth.user) {
             setAuthorizationHeader('Bearer ' + auth.user.access_token);
-            navigate("/")
+            navigate(takeReturnTo(), {replace: true})
         }
     }, [auth.isAuthenticated, auth.user, navigate])
 
