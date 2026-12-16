@@ -484,7 +484,14 @@
       "stats_unread": "Unread",
       "system": "System",
       "type": "Type",
-      "unread_count": "{{count}} unread"
+      "unread_count": "{{count}} unread",
+      "mark_all_read": "Mark all as read",
+      "delete_all": "Delete all",
+      "delete_all_confirm": "Delete all messages permanently?",
+      "delete_all_yes": "Yes, delete",
+      "cancel": "Cancel",
+      "action_failed": "Not all messages could be changed.",
+      "delete": "Delete message"
     },
     "on_off": {
       "off_upper": "Off upper",
@@ -716,6 +723,14 @@
       "confirm_button": "Remove permanently",
       "cancel": "Cancel",
       "failed": "The device could not be removed."
+    },
+    "edit_device": {
+      "title": "Edit device",
+      "name": "Name",
+      "room": "Room",
+      "save": "Save",
+      "saved": "Saved.",
+      "failed": "The device could not be saved."
     },
     "general": {
       "page_title": "General",
