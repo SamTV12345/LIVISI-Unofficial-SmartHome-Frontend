@@ -2330,7 +2330,14 @@
       "stats_unread": "Ungelesen",
       "system": "System",
       "type": "Typ",
-      "unread_count": "{{count}} ungelesen"
+      "unread_count": "{{count}} ungelesen",
+      "mark_all_read": "Alle als gelesen markieren",
+      "delete_all": "Alle löschen",
+      "delete_all_confirm": "Alle Nachrichten endgültig löschen?",
+      "delete_all_yes": "Ja, löschen",
+      "cancel": "Abbrechen",
+      "action_failed": "Nicht alle Nachrichten konnten geändert werden.",
+      "delete": "Nachricht löschen"
     },
     "dimmer": {
       "auto_saved": "Automatisch gespeichert",
