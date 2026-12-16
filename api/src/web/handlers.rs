@@ -9,6 +9,7 @@ use utoipa::OpenApi;
 use livisi_home::application::{ControllerError, SunTimesError};
 use livisi_home::domain::action::ActionPost;
 use livisi_home::domain::email::EmailAPI;
+use livisi_home::domain::home_setup::HomeSetupResponse;
 use livisi_home::domain::livisi_response_type::{ErrorConstruct, LivisResponseType};
 use livisi_home::domain::location::LocationResponse;
 use livisi_home::domain::message::MessageRead;
@@ -189,6 +190,19 @@ pub(crate) async fn get_home_setup(State(state): State<AppState>) -> impl IntoRe
         Ok(home_setup) => (StatusCode::OK, Json(home_setup)).into_response(),
         Err(error) => bad_gateway(error),
     }
+}
+
+pub(crate) async fn update_home_setup(
+    State(state): State<AppState>,
+    Json(setup): Json<HomeSetupResponse>,
+) -> Response {
+    let status = match state.home.update_home_setup(setup).await {
+        Ok(status) => status,
+        Err(err) => return upstream_error(err),
+    };
+    StatusCode::from_u16(status)
+        .unwrap_or(StatusCode::INTERNAL_SERVER_ERROR)
+        .into_response()
 }
 
 pub(crate) async fn get_sun_times(State(state): State<AppState>) -> Response {

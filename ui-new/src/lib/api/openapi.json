@@ -388,6 +388,43 @@
         }
       }
     },
+    "/home/setup": {
+      "get": {
+        "tags": [],
+        "operationId": "get_home_setup_doc",
+        "responses": {
+          "200": {
+            "description": "Setup of the home",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomeSetupDoc"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [],
+        "operationId": "put_home_setup_doc",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HomeSetupDoc"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Setup of the home written"
+          }
+        }
+      }
+    },
     "/interaction": {
       "get": {
         "tags": [],
@@ -1226,6 +1263,65 @@
         "properties": {
           "hash": {
             "type": "string"
+          }
+        }
+      },
+      "HomeSetupConfigDoc": {
+        "type": "object",
+        "required": [
+          "country",
+          "geoLocation",
+          "householdType",
+          "livingArea",
+          "name",
+          "numberOfFloors",
+          "numberOfPersons",
+          "postCode"
+        ],
+        "properties": {
+          "country": {
+            "type": "string"
+          },
+          "geoLocation": {
+            "type": "string"
+          },
+          "householdType": {
+            "type": "string"
+          },
+          "livingArea": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          },
+          "numberOfFloors": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "numberOfPersons": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "postCode": {
+            "type": "string"
+          }
+        }
+      },
+      "HomeSetupDoc": {
+        "type": "object",
+        "required": [
+          "config"
+        ],
+        "properties": {
+          "config": {
+            "$ref": "#/components/schemas/HomeSetupConfigDoc"
+          },
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },

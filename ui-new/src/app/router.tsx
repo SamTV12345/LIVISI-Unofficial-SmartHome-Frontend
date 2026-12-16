@@ -87,6 +87,10 @@ const locationUpdateScreen = page(
     () => import('@/features/settings/locations/LocationUpdateScreen'),
     (module) => module.LocationUpdateScreen,
 )
+const generalPage = page(
+    () => import('@/features/settings/general/GeneralPage'),
+    (module) => module.GeneralPage,
+)
 const emailPage = page(
     () => import('@/features/settings/email/EmailPage'),
     (module) => module.EmailPage,
@@ -188,6 +192,7 @@ export const routes: RouteObject[] = [
                             { path: 'wlan', lazy: wlanPage },
                             { path: 'deviceLocations', lazy: deviceLocationsPage },
                             { path: 'deviceLocations/:id', lazy: locationUpdateScreen },
+                            { path: 'general', lazy: generalPage },
                             { path: 'email', lazy: emailPage },
                             { path: 'sentry', lazy: sentryPage },
                             { path: 'events', lazy: eventsPage },

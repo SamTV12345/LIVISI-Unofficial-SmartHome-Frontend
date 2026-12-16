@@ -308,3 +308,30 @@ async fn changing_a_device_the_shc_does_not_know_is_a_gateway_error() {
     let gateway = Gateway::start().await;
     assert_eq!(gateway.delete("/device/nope").await.0, 502);
 }
+
+#[tokio::test]
+async fn home_setup_is_written_through_with_unknown_fields_kept() {
+    let gateway = Gateway::start().await;
+    let mut setup = assert_ok(gateway.get("/home/setup").await);
+    setup["config"]["name"] = json!("Ferienhaus");
+    setup["config"]["livingArea"] = json!(80);
+    setup["config"]["futureField"] = json!("bleibt");
+    let (status, _) = gateway.put("/home/setup", setup).await;
+    assert_eq!(status, 200);
+    let stored = gateway.mock.home_setup();
+    assert_eq!(stored["config"]["name"], "Ferienhaus");
+    assert_eq!(stored["config"]["livingArea"], 80);
+    assert_eq!(stored["config"]["futureField"], "bleibt");
+    assert_eq!(stored["config"]["postCode"], "66359");
+    gateway.mock.assert_clean();
+}
+
+#[tokio::test]
+async fn a_broken_home_setup_is_not_sent_on() {
+    let gateway = Gateway::start().await;
+    let (status, _) = gateway
+        .put("/home/setup", json!({"config": {"livingArea": "viel"}}))
+        .await;
+    assert!(status == 400 || status == 422, "status {status}");
+    assert!(gateway.mock.requests_to("PUT", "/home/setup").is_empty());
+}

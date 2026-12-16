@@ -9,7 +9,7 @@ import {queryClient} from "@/app/queryClient";
 import {PageSkeleton} from "@/app/layout/PageSkeleton";
 import {clearAuthorizationHeader} from "@/lib/api/authHeaderStore";
 import {useTranslation} from "react-i18next";
-import {BellRing, ListChecks} from "lucide-react";
+import {BellRing, Home, ListChecks} from "lucide-react";
 import {useControllerDiagnostics} from "@/features/settings/useControllerDiagnostics";
 
 const clampPercent = (value: number) => Math.min(100, Math.max(0, value));
@@ -30,6 +30,7 @@ const SettingsPageContent = () => {
     }, [diagnostics, t]);
 
     const settingsCards = useMemo(() => [
+        {title: t("ui_new.settings.card_general"), to: "/settings/general", icon: <Home size={18}/>},
         {title: t("ui_new.settings.card_device_drivers"), to: "/settings/deviceDrivers", icon: <Settings2 size={18}/>},
         {title: t("ui_new.settings.card_device_locations"), to: "/settings/deviceLocations", icon: <MapPin size={18}/>},
         {title: t("ui_new.settings.card_network"), to: "/settings/network", icon: <Network size={18}/>},

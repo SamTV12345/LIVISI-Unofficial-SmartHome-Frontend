@@ -21,4 +21,7 @@ pub struct HomeSetupConfig {
     pub number_of_floors: i32,
     pub number_of_persons: i32,
     pub post_code: String,
+    /// Fields this gateway does not know; a write sends them back unchanged.
+    #[serde(flatten)]
+    pub other: serde_json::Map<String, Value>,
 }

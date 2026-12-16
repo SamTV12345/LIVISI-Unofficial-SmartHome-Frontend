@@ -554,7 +554,8 @@
       "system_actions_description": "Actions comme la déconnexion, l'éjection USB et la maintenance.",
       "system_actions_title": "Actions système",
       "usb_connected": "USB connecté",
-      "card_events": "Événements"
+      "card_events": "Événements",
+      "card_general": "Général"
     },
     "smoke_detector": {
       "alarm_off_title": "Pas d'alarme",
@@ -715,6 +716,21 @@
       "confirm_button": "Supprimer définitivement",
       "cancel": "Annuler",
       "failed": "L'appareil n'a pas pu être supprimé."
+    },
+    "general": {
+      "page_title": "Général",
+      "home_title": "Domicile",
+      "home_description": "Nom, pays et taille de votre domicile. La centrale l'utilise p. ex. pour les heures du soleil.",
+      "name": "Nom",
+      "country": "Pays",
+      "post_code": "Code postal",
+      "household_type": "Type de foyer",
+      "living_area": "Surface habitable (m²)",
+      "floors": "Étages",
+      "persons": "Personnes",
+      "save": "Enregistrer",
+      "saved": "Enregistré.",
+      "failed": "Les réglages n'ont pas pu être enregistrés."
     }
   }
 }
