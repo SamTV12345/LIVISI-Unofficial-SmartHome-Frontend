@@ -214,8 +214,8 @@ async fn the_message_texts_survive_a_restart_of_the_gateway_in_the_database() {
         .mock
         .set_plugins(vec![plugin("Lamps.RWE", "2.0.1", "Lamps.RWE", "Hallo")]);
     assert_ok(gateway.get("/message-templates").await);
-    let (mock, schema, _kv) = gateway.stop().await;
-    // The plugins are gone from the SHC and the local key-value file is a new one.
+    let (mock, schema) = gateway.stop().await;
+    // The plugins are gone from the SHC.
     mock.set_plugins(Vec::new());
 
     let restarted = Gateway::start_with(Options {
@@ -226,4 +226,44 @@ async fn the_message_texts_survive_a_restart_of_the_gateway_in_the_database() {
     .await;
     let texts = assert_ok(restarted.get("/message-templates").await);
     assert_eq!(texts["templates"]["Lamps.RWE-Ping"]["title"]["de"], "Hallo");
+}
+
+#[tokio::test]
+async fn images_stay_in_the_database_and_are_not_fetched_from_the_shc_again_after_a_restart() {
+    let gateway = Gateway::start().await;
+    let fetched = gateway
+        .http
+        .get(gateway.url("/images/devices/wds.png"))
+        .send()
+        .await
+        .unwrap()
+        .bytes()
+        .await
+        .unwrap();
+    let (mock, schema) = gateway.stop().await;
+    mock.clear_requests();
+
+    let restarted = Gateway::start_with(Options {
+        schema: Some(schema),
+        mock: Some(mock),
+        ..Options::default()
+    })
+    .await;
+    let again = restarted
+        .http
+        .get(restarted.url("/images/devices/wds.png"))
+        .send()
+        .await
+        .unwrap()
+        .bytes()
+        .await
+        .unwrap();
+    assert_eq!(again, fetched);
+    assert!(
+        restarted
+            .mock
+            .requests_to("GET", "/images/devices/wds.png")
+            .is_empty(),
+        "the file comes from the database"
+    );
 }
