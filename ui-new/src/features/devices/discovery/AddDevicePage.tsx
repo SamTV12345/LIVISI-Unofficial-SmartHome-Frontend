@@ -24,28 +24,31 @@ const selectClassName = "w-full rounded-lg border border-slate-300 bg-white p-2 
 const deviceLabel = (device: DetectedDevice) =>
     device.config?.name || [device.manufacturer, device.type].filter(Boolean).join(" ") || device.id;
 
-/** Waits for the controller to confirm the saved device (or to report that it could not be included). */
-const useInclusionOutcome = (deviceId: string | undefined) => {
-    const [result, setResult] = useState<{deviceId: string, outcome: InclusionOutcome | "timeout"} | undefined>(undefined);
+/**
+ * What the controller reports about the inclusion of a device. Listening starts as soon as the form
+ * is open, so an answer that comes before the save call has returned is not missed; the controller
+ * only gets `INCLUSION_TIMEOUT_MS` once the device was saved.
+ */
+const useInclusionOutcome = (deviceId: string, saved: boolean) => {
+    const [reported, setReported] = useState<InclusionOutcome | undefined>(undefined);
+    const [timedOut, setTimedOut] = useState(false);
+
+    useEffect(() => subscribeToSocketMessages((message) => {
+        const outcome = inclusionOutcome(message, deviceId);
+        if (outcome) {
+            setReported(outcome);
+        }
+    }), [deviceId]);
 
     useEffect(() => {
-        if (!deviceId) {
+        if (!saved) {
             return;
         }
-        const timeout = setTimeout(() => setResult({deviceId, outcome: "timeout"}), INCLUSION_TIMEOUT_MS);
-        const unsubscribe = subscribeToSocketMessages((message) => {
-            const outcome = inclusionOutcome(message, deviceId);
-            if (outcome) {
-                setResult({deviceId, outcome});
-            }
-        });
-        return () => {
-            clearTimeout(timeout);
-            unsubscribe();
-        };
-    }, [deviceId]);
+        const timeout = setTimeout(() => setTimedOut(true), INCLUSION_TIMEOUT_MS);
+        return () => clearTimeout(timeout);
+    }, [saved]);
 
-    return result?.deviceId === deviceId ? result?.outcome : undefined;
+    return reported ?? (timedOut ? "timeout" : undefined);
 };
 
 const DeviceForm = ({device, onCancel}: {device: DetectedDevice, onCancel: () => void}) => {
@@ -55,7 +58,7 @@ const DeviceForm = ({device, onCancel}: {device: DetectedDevice, onCancel: () =>
     const [locationDraft, setLocation] = useState<string | undefined>(undefined);
     const [savedId, setSavedId] = useState<string | undefined>(undefined);
     const save = apiQueryClient.useMutation("put", "/device/{id}");
-    const outcome = useInclusionOutcome(savedId);
+    const outcome = useInclusionOutcome(device.id, savedId !== undefined);
     const refreshed = useRef(false);
 
     const name = nameDraft ?? device.config?.name ?? "";
