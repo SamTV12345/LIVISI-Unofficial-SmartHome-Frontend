@@ -9,11 +9,9 @@ import type {LocationResponse} from "@/models/Location";
 import {
     buildNewLocation,
     DEFAULT_LOCATION_TYPE,
-    isLocationNameValid,
-    LOCATION_TYPES
+    isLocationNameValid
 } from "@/features/settings/locations/locationTypes";
-
-export const locationTypeSelectClassName = "mt-1 w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-slate-900";
+import {LocationTypeSelect} from "@/features/settings/locations/LocationTypeSelect";
 
 /** Creates a room with a name and a type. */
 export const AddLocationForm = ({onCreated}: {onCreated: () => void}) => {
@@ -38,13 +36,11 @@ export const AddLocationForm = ({onCreated}: {onCreated: () => void}) => {
         </label>
         <label className="block text-xs font-medium text-slate-700">
             {t("ui_new.locations.add_type")}
-            <select className={locationTypeSelectClassName} value={type} onChange={(event) => setType(event.target.value)}>
-                {LOCATION_TYPES.map((entry) => <option key={entry} value={entry}>{t(`ui_new.location_types.${entry}`)}</option>)}
-            </select>
+            <LocationTypeSelect value={type} onChange={setType}/>
         </label>
         {create.isError && <p className="text-sm text-red-700" role="alert">{t("ui_new.locations.add_failed")}</p>}
         <PrimaryButton status="success" filled disabled={create.isPending || !isLocationNameValid(name)}
-                       onClick={() => create.mutate({body: buildNewLocation(name, type) as never})}>
+                       onClick={() => create.mutate({body: buildNewLocation(name, type)})}>
             {t("ui_new.locations.add_save")}
         </PrimaryButton>
     </div>;

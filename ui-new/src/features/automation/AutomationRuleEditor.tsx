@@ -1,17 +1,9 @@
 import {Plus, Trash2, TriangleAlert} from "lucide-react";
 import {PrimaryButton} from "@/components/ui/PrimaryButton";
 import {SliderCDN} from "@/components/ui/Slider";
-import {
-    AutomationRuleDraft,
-    CapabilityCatalog,
-    clampLevel,
-    createDefaultRuleDraft,
-    DAY_MASK_OPTIONS,
-    getDayMaskLabel,
-    LEVEL_RANGES,
-    switchActionKind,
-    switchTriggerKind
-} from "@/features/automation/automationRuleEditor";
+import {AutomationRuleDraft, CapabilityCatalog, clampLevel, LEVEL_RANGES} from "@/features/automation/ruleDraftTypes";
+import {createDefaultRuleDraft, switchActionKind, switchTriggerKind} from "@/features/automation/automationRuleEditor";
+import {DAY_MASK_OPTIONS, getDayMaskLabel} from "@/features/automation/ruleDraftSupport";
 import {useTranslation} from "react-i18next";
 
 type AutomationRuleEditorProps = {

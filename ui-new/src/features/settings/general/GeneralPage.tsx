@@ -17,7 +17,7 @@ import {
 const GeneralPageContent = () => {
     const {t} = useTranslation();
     const {data} = apiQueryClient.useSuspenseQuery("get", "/home/setup");
-    const stored = data as unknown as {id?: string, config: HomeSetupConfig};
+    const stored: {id?: string | null, config: HomeSetupConfig} = data;
     const [draft, setDraft] = useState<HomeSetupConfig | undefined>(undefined);
     const [saved, setSaved] = useState(false);
     const config = draft ?? stored.config;
@@ -53,7 +53,7 @@ const GeneralPageContent = () => {
                     {saved && <p className="text-sm text-emerald-700" role="status">{t("ui_new.general.saved")}</p>}
                     <PrimaryButton status="success" filled
                                    disabled={save.isPending || !isHomeSetupValid(config) || !isHomeSetupChanged(stored.config, config)}
-                                   onClick={() => save.mutate({body: {...stored, config} as never})}>
+                                   onClick={() => save.mutate({body: {...stored, config}})}>
                         {t("ui_new.general.save")}
                     </PrimaryButton>
                 </div>
