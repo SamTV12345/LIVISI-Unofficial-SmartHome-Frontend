@@ -22,6 +22,12 @@ const hueLight = (type: string, capabilityState: unknown): Device =>
     capabilityState
   }) as unknown as Device;
 
+const luminaire = (capabilityState: unknown, types: Record<string, string>): Device =>
+  ({
+    ...hueLight("Luminaire", capabilityState),
+    capabilityData: Object.entries(types).map(([id, type]) => ({ id, type, device: "hue-1", config: { name: type, activityLogActive: false } }))
+  }) as unknown as Device;
+
 const render = async (device: Device) => {
   const container = document.createElement("div");
   document.body.appendChild(container);
@@ -47,7 +53,7 @@ describe("Hue light card", () => {
     document.body.innerHTML = "";
   });
 
-  it.each(["OnOffLight", "DimmableLight", "ColorTemperatureLight", "ExtendedColorLight"])("shows a %s", async (type) => {
+  it.each(["OnOffLight", "DimmableLight", "ColorTemperatureLight", "ColorLight", "ExtendedColorLight", "Luminaire"])("shows a %s", async (type) => {
     await render(hueLight(type, []));
     await expect.element(page.getByText("Noch keine Werte gemeldet")).toBeInTheDocument();
   });
@@ -102,5 +108,50 @@ describe("Hue light card", () => {
     await render(hueLight("ExtendedColorLight", [{ id: "a", state: { hue: { value: 12 } } }]));
     await expect.element(page.getByRole("button", { name: "Einschalten" })).not.toBeInTheDocument();
     await expect.element(page.getByText("Helligkeit")).not.toBeInTheDocument();
+  });
+
+  it("sets the hue of a colour light on the capability that reports it", async () => {
+    const sent: any[] = [];
+    worker.use(http.post("/action", async ({ request }) => {
+      sent.push(await request.json());
+      return HttpResponse.json({});
+    }));
+    await render(hueLight("ExtendedColorLight", [{ id: "h1", state: { hue: { value: 100 } } }, { id: "s1", state: { saturation: { value: 255 } } }]));
+    await expect.element(page.getByText("141°")).toBeInTheDocument();
+    await expect.element(page.getByText("100 %")).toBeInTheDocument();
+
+    const [hue] = page.getByRole("slider").elements();
+    (hue as HTMLElement).focus();
+    await userEvent.keyboard("{ArrowRight}");
+
+    await expect.poll(() => sent.length).toBe(1);
+    expect(sent[0]).toMatchObject({ type: "SetState", namespace: "core.RWE", target: "/capability/h1", params: { hue: { type: "Constant", value: 101 } } });
+    expect(sent.some((entry) => entry.target === "/capability/s1")).toBe(false);
+  });
+
+  it("shows the upper and the lower light of a Luminaire and switches each on its own capability", async () => {
+    const sent: any[] = [];
+    worker.use(http.post("/action", async ({ request }) => {
+      sent.push(await request.json());
+      return HttpResponse.json({});
+    }));
+    await render(
+      luminaire(
+        [
+          { id: "top", state: { brightness: { value: 70 } } },
+          { id: "bottom", state: { brightness: { value: 0 } } }
+        ],
+        { top: "BrightnessTop", bottom: "BrightnessBottom" }
+      )
+    );
+    await expect.element(page.getByText("Oben")).toBeInTheDocument();
+    await expect.element(page.getByText("Unten")).toBeInTheDocument();
+    await expect.element(page.getByText("70 %")).toBeInTheDocument();
+
+    await userEvent.click(page.getByTestId("hue-light-icon-Bottom"));
+
+    await expect.poll(() => sent.length).toBe(1);
+    expect(sent[0]).toMatchObject({ target: "/capability/bottom", params: { brightness: { type: "Constant", value: 100 } } });
+    expect(sent.some((entry) => entry.target === "/capability/top")).toBe(false);
   });
 });

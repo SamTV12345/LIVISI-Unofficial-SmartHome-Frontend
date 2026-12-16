@@ -701,7 +701,9 @@
       "no_values": "No values reported yet",
       "off": "Off",
       "on": "On",
-      "saturation": "Saturation"
+      "saturation": "Saturation",
+      "top": "Top",
+      "bottom": "Bottom"
     },
     "motion": {
       "brightness": "Brightness",
