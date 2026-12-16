@@ -246,6 +246,27 @@ pub(crate) async fn update_interaction_by_id(
     }
 }
 
+pub(crate) async fn update_device_by_id(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    Json(body): Json<Value>,
+) -> Response {
+    match state.home.update_device(id, body).await {
+        Ok(response) => (StatusCode::OK, Json(response)).into_response(),
+        Err(err) => bad_gateway(err),
+    }
+}
+
+pub(crate) async fn delete_device_by_id(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> Response {
+    match state.home.delete_device(id).await {
+        Ok(response) => (StatusCode::OK, Json(response)).into_response(),
+        Err(err) => bad_gateway(err),
+    }
+}
+
 pub(crate) async fn trigger_interaction(
     State(state): State<AppState>,
     Path(id): Path<String>,

@@ -1,6 +1,7 @@
 use crate::api_lib::ApiError;
 use crate::client::ShcClient;
 use livisi_home::domain::device::*;
+use serde_json::Value;
 
 #[derive(Clone)]
 pub struct Device {
@@ -32,5 +33,45 @@ impl Device {
             .send()
             .await?;
         crate::api_lib::parse_json::<DeviceStateResponse>(response).await
+    }
+
+    pub async fn update_device(&self, id: String, device: Value) -> Result<Value, String> {
+        let response = self
+            .client
+            .http()
+            .put(self.base_url.clone() + "/" + &id)
+            .json(&device)
+            .send()
+            .await
+            .map_err(|err| format!("Could not update device: {}", err))?;
+        Self::json_or_error("Device update", response).await
+    }
+
+    pub async fn delete_device(&self, id: String) -> Result<Value, String> {
+        let response = self
+            .client
+            .http()
+            .delete(self.base_url.clone() + "/" + &id)
+            .send()
+            .await
+            .map_err(|err| format!("Could not delete device: {}", err))?;
+        Self::json_or_error("Device deletion", response).await
+    }
+
+    /// The controller answers with the device (or nothing); an error status is an error.
+    async fn json_or_error(what: &str, response: reqwest::Response) -> Result<Value, String> {
+        let status = response.status();
+        let text = response
+            .text()
+            .await
+            .map_err(|err| format!("Could not read the answer of {what}: {err}"))?;
+        if !status.is_success() {
+            return Err(format!("{what} failed with status {status}: {text}"));
+        }
+        if text.trim().is_empty() {
+            return Ok(Value::Null);
+        }
+        serde_json::from_str::<Value>(&text)
+            .map_err(|err| format!("Could not parse the answer of {what}: {err}"))
     }
 }

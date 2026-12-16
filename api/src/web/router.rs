@@ -1,6 +1,6 @@
 use axum::Router;
 use axum::middleware;
-use axum::routing::{get, post};
+use axum::routing::{get, post, put};
 
 use crate::application::AppState;
 use crate::web::admin::{get_event_deliveries, get_event_stats, retry_event_delivery};
@@ -27,6 +27,10 @@ pub fn build(state: AppState) -> Router {
         .route("/status", get(get_status))
         .route("/users", get(get_users))
         .route("/device", get(get_devices))
+        .route(
+            "/device/{id}",
+            put(update_device_by_id).delete(delete_device_by_id),
+        )
         .route("/device/states", get(get_device_states))
         .route("/product", get(get_products))
         .route("/product/hash", get(get_hash))
