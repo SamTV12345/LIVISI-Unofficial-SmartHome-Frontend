@@ -28,8 +28,6 @@ services:
     image: samuel19982/gateway:latest
     depends_on:
       - postgres
-    volumes:
-      - "./db:/app/db"
     ports:
       - "80:8000"
     environment:
