@@ -19,6 +19,10 @@ const deviceScreen = page(
     () => import('@/features/devices/DeviceScreen'),
     (module) => module.DeviceScreen,
 )
+const addDevicePage = page(
+    () => import('@/features/devices/discovery/AddDevicePage'),
+    (module) => module.AddDevicePage,
+)
 const deviceDetailPage = page(
     () => import('@/features/devices/DeviceDetailPage'),
     (module) => module.DeviceDetailPage,
@@ -152,6 +156,7 @@ export const routes: RouteObject[] = [
                         path: 'devices',
                         children: [
                             { index: true, lazy: deviceScreen },
+                            { path: 'add', lazy: addDevicePage },
                             { path: ':id', lazy: deviceDetailPage },
                         ],
                     },

@@ -678,6 +678,40 @@
       "position": "Position",
       "position_save_failed": "Could not set the position.",
       "stop": "Stop"
+    },
+    "add_device": {
+      "page_title": "Add device",
+      "hero_title": "Add a new device",
+      "hero_subtitle": "The controller looks for devices in pairing mode. Put the device into pairing mode and start the search.",
+      "found_count": "{{count}} found",
+      "no_controller": "The controller was not found – searching is not possible.",
+      "search_title": "Device search",
+      "search_description": "Devices that are found appear here. Pick one to set its name and room.",
+      "start": "Start search",
+      "stop": "Stop search",
+      "searching": "The controller is searching for devices …",
+      "search_failed": "The search could not be started.",
+      "none_found": "No device found yet.",
+      "discovery_failure": "{{device}} could not be included ({{code}}).",
+      "name": "Name",
+      "room": "Room",
+      "save": "Save device",
+      "back": "Back",
+      "save_failed": "The device could not be saved.",
+      "including": "The device is being included …",
+      "included": "The device was added.",
+      "to_devices": "To the devices",
+      "inclusion_failed": "The device could not be included. Please start the search again.",
+      "inclusion_timeout": "The controller did not confirm the device in time. Please search again.",
+      "open": "Add device"
+    },
+    "remove_device": {
+      "title": "Remove device",
+      "remove": "Remove device",
+      "confirm": "The device is deleted from the controller and its automations lose it. This cannot be undone.",
+      "confirm_button": "Remove permanently",
+      "cancel": "Cancel",
+      "failed": "The device could not be removed."
     }
   }
 }
