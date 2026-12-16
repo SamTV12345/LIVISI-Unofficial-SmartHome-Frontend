@@ -88,7 +88,9 @@ async fn get_cached_remote_asset(state: AppState, prefix: &str, tail: String) ->
         return (StatusCode::BAD_REQUEST, "Invalid path").into_response();
     }
 
-    let bucket = match state.kv_store.bucket::<String, String>(Some("images")) {
+    // Assets are bytes (PNG, JPG, fonts), so they must not go through a String. The bucket is named "assets"
+    // because the old "images" bucket holds copies that were read as text and are damaged.
+    let bucket = match state.kv_store.bucket::<String, Vec<u8>>(Some("assets")) {
         Ok(bucket) => bucket,
         Err(err) => {
             log::error!("Could not open KV bucket: {}", err);
@@ -110,8 +112,8 @@ async fn get_cached_remote_asset(state: AppState, prefix: &str, tail: String) ->
         requested_str.replace('\\', "/")
     );
     let data = match reqwest::get(shc_path).await {
-        Ok(response) => match response.text().await {
-            Ok(body) => body,
+        Ok(response) => match response.bytes().await {
+            Ok(body) => body.to_vec(),
             Err(err) => {
                 log::error!("Could not read remote asset body: {}", err);
                 return (StatusCode::BAD_GATEWAY, "Could not read remote asset").into_response();

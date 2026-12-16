@@ -341,6 +341,11 @@ impl Drop for MockShc {
     }
 }
 
+/// PNG signature plus bytes that are not valid UTF-8, so a test notices an asset read as text.
+pub const MOCK_PNG: &[u8] = &[
+    0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a, 0xff, 0xfe, 0x00, 0x80,
+];
+
 fn json_response(status: u16, body: Value) -> Response {
     (
         StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
@@ -457,6 +462,14 @@ async fn handle(State(shared): State<Arc<Shared>>, request: Request<Body>) -> Re
     }
 
     if matches!(segments.first(), Some(&"images" | &"resources")) {
+        if path.ends_with(".png") {
+            return (
+                StatusCode::OK,
+                [("content-type", "image/png")],
+                MOCK_PNG.to_vec(),
+            )
+                .into_response();
+        }
         return (
             StatusCode::OK,
             [("content-type", "image/svg+xml")],
