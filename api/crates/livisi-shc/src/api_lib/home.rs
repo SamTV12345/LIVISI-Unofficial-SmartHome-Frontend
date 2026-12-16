@@ -33,4 +33,17 @@ impl Home {
             .await
             .map_err(|error| format!("Could not decode /home/setup response: {}", error))
     }
+
+    /// Writes the home setup; returns the status the controller answered with.
+    pub async fn update_home_setup(&self, setup: &HomeSetupResponse) -> Result<u16, String> {
+        let response = self
+            .client
+            .http()
+            .put(self.base_url.clone() + "/setup")
+            .json(setup)
+            .send()
+            .await
+            .map_err(|error| format!("Could not write /home/setup: {}", error))?;
+        Ok(response.status().as_u16())
+    }
 }

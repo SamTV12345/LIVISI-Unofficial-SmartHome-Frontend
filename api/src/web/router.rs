@@ -52,7 +52,7 @@ pub fn build(state: AppState) -> Router {
         .route("/capability", get(get_capabilities))
         .route("/capability/states", get(get_capability_states))
         .route("/userstorage", get(get_user_storage))
-        .route("/home/setup", get(get_home_setup))
+        .route("/home/setup", get(get_home_setup).put(update_home_setup))
         .route("/service/sun-times", get(get_sun_times))
         .route("/action", post(post_action))
         .route("/relationship", get(get_relationship))

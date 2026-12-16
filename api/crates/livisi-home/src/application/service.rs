@@ -168,6 +168,11 @@ impl HomeService {
         self.controller.home_setup().await
     }
 
+    /// Writes the home setup (name, country, size of the home …) to the controller.
+    pub async fn update_home_setup(&self, setup: HomeSetupResponse) -> ControllerResult<u16> {
+        self.controller.update_home_setup(&setup).await
+    }
+
     pub async fn capability_states(&self) -> ControllerResult<CapabilityStateResponse> {
         self.controller.capability_states().await
     }

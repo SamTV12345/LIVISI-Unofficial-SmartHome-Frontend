@@ -2334,7 +2334,14 @@
       "stats_unread": "Ungelesen",
       "system": "System",
       "type": "Typ",
-      "unread_count": "{{count}} ungelesen"
+      "unread_count": "{{count}} ungelesen",
+      "mark_all_read": "Alle als gelesen markieren",
+      "delete_all": "Alle löschen",
+      "delete_all_confirm": "Alle Nachrichten endgültig löschen?",
+      "delete_all_yes": "Ja, löschen",
+      "cancel": "Abbrechen",
+      "action_failed": "Nicht alle Nachrichten konnten geändert werden.",
+      "delete": "Nachricht löschen"
     },
     "dimmer": {
       "auto_saved": "Automatisch gespeichert",
@@ -2430,7 +2437,11 @@
       "trigger_button_summary": "Auslöser: Tastendruck",
       "trigger_label": "Auslöser",
       "trigger_time": "Tastendruck",
-      "trigger_weekly_summary": "Wöchentlich: {{days}} um {{time}}"
+      "trigger_weekly_summary": "Wöchentlich: {{days}} um {{time}}",
+      "action_level": "Helligkeit oder Farbtemperatur setzen",
+      "level_dimLevel": "Dimmstufe",
+      "level_brightness": "Helligkeit",
+      "level_colorTemperature": "Farbtemperatur"
     },
     "services": {
       "automations": "Automationen",
@@ -2472,7 +2483,8 @@
       "system_actions_description": "Aktionen wie Logout, USB-Auswurf und Wartung.",
       "system_actions_title": "Systemaktionen",
       "usb_connected": "USB verbunden",
-      "card_events": "Ereignisse"
+      "card_events": "Ereignisse",
+      "card_general": "Allgemein"
     },
     "smoke_detector": {
       "alarm_off_title": "Kein Alarm",
@@ -2572,6 +2584,29 @@
       "confirm_button": "Endgültig entfernen",
       "cancel": "Abbrechen",
       "failed": "Das Gerät konnte nicht entfernt werden."
+    },
+    "edit_device": {
+      "title": "Gerät bearbeiten",
+      "name": "Name",
+      "room": "Raum",
+      "save": "Speichern",
+      "saved": "Gespeichert.",
+      "failed": "Das Gerät konnte nicht gespeichert werden."
+    },
+    "general": {
+      "page_title": "Allgemein",
+      "home_title": "Zuhause",
+      "home_description": "Name, Land und Größe deines Zuhauses. Die Zentrale nutzt das z. B. für Sonnenzeiten.",
+      "name": "Name",
+      "country": "Land",
+      "post_code": "Postleitzahl",
+      "household_type": "Haushaltstyp",
+      "living_area": "Wohnfläche (m²)",
+      "floors": "Stockwerke",
+      "persons": "Personen",
+      "save": "Speichern",
+      "saved": "Gespeichert.",
+      "failed": "Die Einstellungen konnten nicht gespeichert werden."
     },
     "location_types": {
       "Livingroom": "Wohnzimmer",

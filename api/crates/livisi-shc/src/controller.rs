@@ -89,6 +89,10 @@ impl Controller for ShcController {
         self.api.home.get_home_setup().await.map_err(failed)
     }
 
+    async fn update_home_setup(&self, setup: &HomeSetupResponse) -> ControllerResult<u16> {
+        self.api.home.update_home_setup(setup).await.map_err(failed)
+    }
+
     async fn user_storage(&self) -> ControllerResult<UserStorageResponse> {
         self.api
             .user_storage

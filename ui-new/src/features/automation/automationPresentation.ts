@@ -183,6 +183,21 @@ const readSetpointLabel = (action: InteractionAction): string | undefined => {
     return `Solltemperatur ${value.toFixed(1)} °C`;
 };
 
+const LEVEL_LABELS: Array<[string, string, string]> = [
+    ["dimLevel", "Dimmen", "%"],
+    ["brightness", "Helligkeit", "%"],
+    ["colorTemperature", "Farbtemperatur", "K"]
+];
+
+const readLevelLabel = (action: InteractionAction): [string, string] | undefined => {
+    const params = toRecord(action.params);
+    for (const [key, title, unit] of LEVEL_LABELS) {
+        const value = toNumber(toRecord(params?.[key])?.value);
+        if (value !== undefined) return [title, `${Math.round(value)} ${unit}`];
+    }
+    return undefined;
+};
+
 const readOnStateLabel = (action: InteractionAction): string | undefined => {
     const params = toRecord(action.params);
     const onState = toRecord(params?.onState);
@@ -410,6 +425,14 @@ const summarizeActionChips = (action: InteractionAction, lookup?: AutomationPres
         }
         if (setpointLabel) {
             return ["Temperatur", setpointLabel];
+        }
+
+        const levelLabel = readLevelLabel(action);
+        if (levelLabel && actionTargetLabel) {
+            return [levelLabel[0], actionTargetLabel, levelLabel[1]];
+        }
+        if (levelLabel) {
+            return levelLabel;
         }
 
         const onStateLabel = readOnStateLabel(action);

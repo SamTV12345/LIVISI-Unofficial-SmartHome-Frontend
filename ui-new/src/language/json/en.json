@@ -488,7 +488,14 @@
       "stats_unread": "Unread",
       "system": "System",
       "type": "Type",
-      "unread_count": "{{count}} unread"
+      "unread_count": "{{count}} unread",
+      "mark_all_read": "Mark all as read",
+      "delete_all": "Delete all",
+      "delete_all_confirm": "Delete all messages permanently?",
+      "delete_all_yes": "Yes, delete",
+      "cancel": "Cancel",
+      "action_failed": "Not all messages could be changed.",
+      "delete": "Delete message"
     },
     "on_off": {
       "off_upper": "Off upper",
@@ -523,7 +530,11 @@
       "trigger_button_summary": "Trigger button summary",
       "trigger_label": "Trigger",
       "trigger_time": "Trigger time",
-      "trigger_weekly_summary": "Weekly: {{days}} at {{time}}"
+      "trigger_weekly_summary": "Weekly: {{days}} at {{time}}",
+      "action_level": "Set brightness or colour temperature",
+      "level_dimLevel": "Dimming level",
+      "level_brightness": "Brightness",
+      "level_colorTemperature": "Colour temperature"
     },
     "services": {
       "automations": "Automations",
@@ -565,7 +576,8 @@
       "system_actions_description": "Actions like logout, USB eject, and maintenance.",
       "system_actions_title": "System Actions",
       "usb_connected": "USB connected",
-      "card_events": "Events"
+      "card_events": "Events",
+      "card_general": "General"
     },
     "smoke_detector": {
       "alarm_off_title": "No Alarm",
@@ -719,6 +731,29 @@
       "confirm_button": "Remove permanently",
       "cancel": "Cancel",
       "failed": "The device could not be removed."
+    },
+    "edit_device": {
+      "title": "Edit device",
+      "name": "Name",
+      "room": "Room",
+      "save": "Save",
+      "saved": "Saved.",
+      "failed": "The device could not be saved."
+    },
+    "general": {
+      "page_title": "General",
+      "home_title": "Home",
+      "home_description": "Name, country and size of your home. The controller uses it e.g. for sun times.",
+      "name": "Name",
+      "country": "Country",
+      "post_code": "Post code",
+      "household_type": "Household type",
+      "living_area": "Living area (m²)",
+      "floors": "Floors",
+      "persons": "Persons",
+      "save": "Save",
+      "saved": "Saved.",
+      "failed": "The settings could not be saved."
     },
     "location_types": {
       "Livingroom": "Living room",

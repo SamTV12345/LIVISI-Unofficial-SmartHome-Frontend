@@ -481,7 +481,14 @@
       "stats_unread": "Non lu",
       "system": "Système",
       "type": "Type",
-      "unread_count": "{{count}} non lu"
+      "unread_count": "{{count}} non lu",
+      "mark_all_read": "Tout marquer comme lu",
+      "delete_all": "Tout supprimer",
+      "delete_all_confirm": "Supprimer définitivement tous les messages ?",
+      "delete_all_yes": "Oui, supprimer",
+      "cancel": "Annuler",
+      "action_failed": "Tous les messages n'ont pas pu être modifiés.",
+      "delete": "Supprimer le message"
     },
     "on_off": {
       "off_upper": "Arrêt supérieur",
@@ -516,7 +523,11 @@
       "trigger_button_summary": "Déclencheur bouton résumé",
       "trigger_label": "Déclencheur",
       "trigger_time": "Déclencheur heure",
-      "trigger_weekly_summary": "Hebdomadaire: {{days}} à {{time}}"
+      "trigger_weekly_summary": "Hebdomadaire: {{days}} à {{time}}",
+      "action_level": "Régler la luminosité ou la température de couleur",
+      "level_dimLevel": "Niveau de variation",
+      "level_brightness": "Luminosité",
+      "level_colorTemperature": "Température de couleur"
     },
     "services": {
       "automations": "Automatisations",
@@ -558,7 +569,8 @@
       "system_actions_description": "Actions comme la déconnexion, l'éjection USB et la maintenance.",
       "system_actions_title": "Actions système",
       "usb_connected": "USB connecté",
-      "card_events": "Événements"
+      "card_events": "Événements",
+      "card_general": "Général"
     },
     "smoke_detector": {
       "alarm_off_title": "Pas d'alarme",
@@ -719,6 +731,29 @@
       "confirm_button": "Supprimer définitivement",
       "cancel": "Annuler",
       "failed": "L'appareil n'a pas pu être supprimé."
+    },
+    "edit_device": {
+      "title": "Modifier l'appareil",
+      "name": "Nom",
+      "room": "Pièce",
+      "save": "Enregistrer",
+      "saved": "Enregistré.",
+      "failed": "L'appareil n'a pas pu être enregistré."
+    },
+    "general": {
+      "page_title": "Général",
+      "home_title": "Domicile",
+      "home_description": "Nom, pays et taille de votre domicile. La centrale l'utilise p. ex. pour les heures du soleil.",
+      "name": "Nom",
+      "country": "Pays",
+      "post_code": "Code postal",
+      "household_type": "Type de foyer",
+      "living_area": "Surface habitable (m²)",
+      "floors": "Étages",
+      "persons": "Personnes",
+      "save": "Enregistrer",
+      "saved": "Enregistré.",
+      "failed": "Les réglages n'ont pas pu être enregistrés."
     },
     "location_types": {
       "Livingroom": "Salon",

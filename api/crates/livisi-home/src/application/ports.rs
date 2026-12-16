@@ -54,6 +54,8 @@ pub trait Controller: Send + Sync {
     async fn products(&self) -> ControllerResult<Value>;
     async fn relationships(&self) -> ControllerResult<Vec<RelationshipResponse>>;
     async fn home_setup(&self) -> ControllerResult<HomeSetupResponse>;
+
+    async fn update_home_setup(&self, setup: &HomeSetupResponse) -> ControllerResult<u16>;
     async fn user_storage(&self) -> ControllerResult<UserStorageResponse>;
 
     async fn messages(&self) -> ControllerResult<Vec<MessageResponse>>;

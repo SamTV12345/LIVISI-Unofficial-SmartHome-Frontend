@@ -336,6 +336,10 @@ impl MockShc {
         self.shared.lock().store.interactions.clone()
     }
 
+    pub fn home_setup(&self) -> Value {
+        self.shared.lock().store.home_setup.clone()
+    }
+
     pub fn email(&self) -> Value {
         self.shared.lock().store.email.clone()
     }
@@ -458,7 +462,7 @@ fn known_route(method: &Method, segments: &[&str]) -> bool {
             | ["usb_storage"]
             | ["data", "capability", ..],
         ) => true,
-        (&M::PUT, ["email", "settings"]) => true,
+        (&M::PUT, ["email", "settings"] | ["home", "setup"]) => true,
         (&M::PUT | &M::DELETE, ["device", _]) => true,
         (&M::POST, ["action"] | ["location"]) => true,
         (&M::GET | &M::PUT | &M::DELETE, ["location", _]) => true,
@@ -690,6 +694,14 @@ fn route(
         (&M::GET, ["product"]) => json_response(200, inner.store.product.clone()),
         (&M::GET, ["product", "hash"]) => json_response(200, inner.store.hash.clone()),
         (&M::GET, ["home", "setup"]) => json_response(200, inner.store.home_setup.clone()),
+        (&M::PUT, ["home", "setup"]) => {
+            let Some(body) = body else {
+                violate(inner, format!("{what}: no body"));
+                return livisi_error(400, 1004, "no body");
+            };
+            inner.store.home_setup = body;
+            (StatusCode::OK, "").into_response()
+        }
         (&M::GET, ["relationship"]) => json_response(200, inner.store.relationship.clone()),
         (&M::GET, ["user"]) => json_response(200, inner.store.user.clone()),
         (&M::GET, ["usb_storage"]) => json_response(200, inner.store.usb_storage.clone()),
