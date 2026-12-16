@@ -2568,6 +2568,14 @@
       "confirm_button": "Endgültig entfernen",
       "cancel": "Abbrechen",
       "failed": "Das Gerät konnte nicht entfernt werden."
+    },
+    "edit_device": {
+      "title": "Gerät bearbeiten",
+      "name": "Name",
+      "room": "Raum",
+      "save": "Speichern",
+      "saved": "Gespeichert.",
+      "failed": "Das Gerät konnte nicht gespeichert werden."
     }
   }
 }

@@ -715,6 +715,14 @@
       "confirm_button": "Remove permanently",
       "cancel": "Cancel",
       "failed": "The device could not be removed."
+    },
+    "edit_device": {
+      "title": "Edit device",
+      "name": "Name",
+      "room": "Room",
+      "save": "Save",
+      "saved": "Saved.",
+      "failed": "The device could not be saved."
     }
   }
 }

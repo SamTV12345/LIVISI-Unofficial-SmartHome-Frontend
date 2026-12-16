@@ -1,0 +1,71 @@
+import { page, userEvent } from "vitest/browser";
+import { http, HttpResponse } from "msw";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { MemoryRouter } from "react-router-dom";
+import { createRoot, Root } from "react-dom/client";
+import { EditDevice } from "@/features/devices/EditDevice";
+import { worker } from "@/test/msw/browser";
+import { TestProviders } from "@/test/renderWithProviders";
+import { i18next } from "@/language/i18n";
+import { queryClient } from "@/app/queryClient";
+
+let root: Root | null = null;
+
+describe("EditDevice", () => {
+  const saved: Array<{ id: string; body: any }> = [];
+
+  beforeEach(async () => {
+    await i18next.changeLanguage("en");
+    queryClient.clear();
+    saved.length = 0;
+    worker.use(
+      http.get("/api/all", () =>
+        HttpResponse.json({
+          devices: { d1: { id: "d1", serialNumber: "S1", location: "/location/a", config: { name: "Lamp" } } },
+          locations: [
+            { id: "a", config: { name: "Kitchen" }, devices: ["d1"] },
+            { id: "b", config: { name: "Hall" }, devices: [] }
+          ],
+          capabilities: {}, messages: [], interactions: [], status: {}
+        })
+      ),
+      http.put("/device/:id", async ({ params, request }) => {
+        saved.push({ id: String(params.id), body: await request.json() });
+        return HttpResponse.json({});
+      })
+    );
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+    root.render(
+      <TestProviders>
+        <MemoryRouter>
+          <EditDevice deviceId="d1" />
+        </MemoryRouter>
+      </TestProviders>
+    );
+  });
+
+  afterEach(() => {
+    root?.unmount();
+    root = null;
+    document.body.innerHTML = "";
+  });
+
+  it("saves the new name and room and keeps the other fields", async () => {
+    const name = page.getByLabelText("Name");
+    await expect.element(name).toHaveValue("Lamp");
+    await userEvent.fill(name, "Reading lamp");
+    await userEvent.selectOptions(page.getByRole("combobox"), "b");
+    await userEvent.click(page.getByRole("button", { name: "Save" }));
+    await expect.element(page.getByText("Saved.")).toBeInTheDocument();
+    expect(saved).toHaveLength(1);
+    expect(saved[0].body).toMatchObject({ serialNumber: "S1", location: "/location/b", config: { name: "Reading lamp" } });
+  });
+
+  it("sends nothing for an empty name", async () => {
+    await userEvent.fill(page.getByLabelText("Name"), "  ");
+    await expect.element(page.getByRole("button", { name: "Save" })).toBeDisabled();
+    expect(saved).toEqual([]);
+  });
+});
