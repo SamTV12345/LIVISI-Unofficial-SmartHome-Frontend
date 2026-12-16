@@ -3,12 +3,14 @@ import {PageComponent} from "@/components/ui/PageComponent";
 import {useMessageDescription} from "@/features/messages/useMessageDescription";
 import {ModernHero, ModernSection} from "@/components/ui/ModernSurface";
 import {Bell, Circle, Mail} from "lucide-react";
-import {Suspense, useMemo} from "react";
+import {Suspense, useMemo, useState} from "react";
 import {useNavigate} from "react-router-dom";
 import {apiQueryClient} from "@/lib/api/openapiClient";
 import {Message} from "@/models/Messages";
 import {PageSkeleton} from "@/app/layout/PageSkeleton";
 import {useTranslation} from "react-i18next";
+import {PrimaryButton} from "@/components/ui/PrimaryButton";
+import {forgetMessages, rememberRead, unreadIds} from "@/features/messages/messageActions";
 
 const NewsScreenContent = () => {
     const {t} = useTranslation();
@@ -21,6 +23,25 @@ const NewsScreenContent = () => {
         return [...messages].sort((a, b) => b.timestamp.localeCompare(a.timestamp));
     }, [messages]);
     const unreadCount = sortedMessages.filter((message) => !message.read).length;
+    const markRead = apiQueryClient.useMutation("put", "/message/{message_id}");
+    const remove = apiQueryClient.useMutation("delete", "/message/{message_id}");
+    const [confirmingDelete, setConfirmingDelete] = useState(false);
+    const [failed, setFailed] = useState(false);
+
+    // One request per message; only what the controller confirmed is changed here.
+    const forEach = async (ids: string[], run: (id: string) => Promise<unknown>, done: (ok: string[]) => void) => {
+        const results = await Promise.allSettled(ids.map((id) => run(id).then(() => id)));
+        const ok = results.flatMap((result) => result.status === "fulfilled" ? [result.value as string] : []);
+        done(ok);
+        setFailed(ok.length !== ids.length);
+    };
+    const markAllRead = () => forEach(unreadIds(sortedMessages),
+        (id) => markRead.mutateAsync({params: {path: {message_id: id}}, body: {read: true}}), rememberRead);
+    const deleteAll = () => {
+        setConfirmingDelete(false);
+        return forEach(sortedMessages.map((message) => message.id),
+            (id) => remove.mutateAsync({params: {path: {message_id: id}}}), forgetMessages);
+    };
 
     return <PageComponent title={t("ui_new.news.page_title")}>
         <div className="space-y-5 p-4 md:p-6">
@@ -45,6 +66,18 @@ const NewsScreenContent = () => {
                         {t("ui_new.news.none")}
                     </div>
                 )}
+                {sortedMessages.length > 0 && (
+                    <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center">
+                        <PrimaryButton status="success" disabled={unreadCount === 0} onClick={() => void markAllRead()}>{t("ui_new.news.mark_all_read")}</PrimaryButton>
+                        {!confirmingDelete && <PrimaryButton status="error" onClick={() => setConfirmingDelete(true)}>{t("ui_new.news.delete_all")}</PrimaryButton>}
+                        {confirmingDelete && <>
+                            <span className="text-sm text-red-700">{t("ui_new.news.delete_all_confirm")}</span>
+                            <PrimaryButton status="error" filled onClick={() => void deleteAll()}>{t("ui_new.news.delete_all_yes")}</PrimaryButton>
+                            <PrimaryButton status="warning" onClick={() => setConfirmingDelete(false)}>{t("ui_new.news.cancel")}</PrimaryButton>
+                        </>}
+                    </div>
+                )}
+                {failed && <div className="mb-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700" role="alert">{t("ui_new.news.action_failed")}</div>}
                 {sortedMessages.length > 0 && (
                     <div className="space-y-3">
                         {sortedMessages.map((message) => {

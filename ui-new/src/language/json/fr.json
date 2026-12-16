@@ -477,7 +477,14 @@
       "stats_unread": "Non lu",
       "system": "Système",
       "type": "Type",
-      "unread_count": "{{count}} non lu"
+      "unread_count": "{{count}} non lu",
+      "mark_all_read": "Tout marquer comme lu",
+      "delete_all": "Tout supprimer",
+      "delete_all_confirm": "Supprimer définitivement tous les messages ?",
+      "delete_all_yes": "Oui, supprimer",
+      "cancel": "Annuler",
+      "action_failed": "Tous les messages n'ont pas pu être modifiés.",
+      "delete": "Supprimer le message"
     },
     "on_off": {
       "off_upper": "Arrêt supérieur",

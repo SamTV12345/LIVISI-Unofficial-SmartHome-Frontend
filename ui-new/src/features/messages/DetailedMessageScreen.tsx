@@ -1,4 +1,6 @@
-import {useParams} from "react-router-dom";
+import {useNavigate, useParams} from "react-router-dom";
+import {PrimaryButton} from "@/components/ui/PrimaryButton";
+import {forgetMessages} from "@/features/messages/messageActions";
 import {patchAllThings} from "@/app/allThings";
 import {Suspense, useEffect} from "react";
 import {PageComponent} from "@/components/ui/PageComponent";
@@ -38,6 +40,14 @@ const DetailedMessageScreenContent = ({messageId}: {messageId: string}) => {
         }
     });
 
+    const navigate = useNavigate();
+    const remove = apiQueryClient.useMutation("delete", "/message/{message_id}", {
+        onSuccess: () => {
+            forgetMessages([messageId]);
+            navigate("/news");
+        }
+    });
+
     // Opening a message marks it as read.
     const {mutate: markAsRead} = markRead;
     const alreadyRead = selectedMessage.read;
@@ -69,6 +79,8 @@ const DetailedMessageScreenContent = ({messageId}: {messageId: string}) => {
                     {message?.description}
                 </div>
             </ModernSection>
+            {remove.isError && <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700" role="alert">{t("ui_new.news.action_failed")}</div>}
+            <PrimaryButton status="error" disabled={remove.isPending} onClick={() => remove.mutate({params: {path: {message_id: messageId}}})}>{t("ui_new.news.delete")}</PrimaryButton>
         </div>
     </PageComponent>
 };
