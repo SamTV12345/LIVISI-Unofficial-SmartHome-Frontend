@@ -568,7 +568,8 @@
       "system_actions_description": "Actions like logout, USB eject, and maintenance.",
       "system_actions_title": "System Actions",
       "usb_connected": "USB connected",
-      "card_events": "Events"
+      "card_events": "Events",
+      "card_general": "General"
     },
     "smoke_detector": {
       "alarm_off_title": "No Alarm",
@@ -730,6 +731,21 @@
       "save": "Save",
       "saved": "Saved.",
       "failed": "The device could not be saved."
+    },
+    "general": {
+      "page_title": "General",
+      "home_title": "Home",
+      "home_description": "Name, country and size of your home. The controller uses it e.g. for sun times.",
+      "name": "Name",
+      "country": "Country",
+      "post_code": "Post code",
+      "household_type": "Household type",
+      "living_area": "Living area (m²)",
+      "floors": "Floors",
+      "persons": "Persons",
+      "save": "Save",
+      "saved": "Saved.",
+      "failed": "The settings could not be saved."
     }
   }
 }

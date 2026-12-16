@@ -180,6 +180,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/home/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_home_setup_doc"];
+        put: operations["put_home_setup_doc"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/interaction": {
         parameters: {
             query?: never;
@@ -526,6 +542,23 @@ export interface components {
         };
         HashDoc: {
             hash: string;
+        };
+        HomeSetupConfigDoc: {
+            country: string;
+            geoLocation: string;
+            householdType: string;
+            /** Format: int32 */
+            livingArea: number;
+            name: string;
+            /** Format: int32 */
+            numberOfFloors: number;
+            /** Format: int32 */
+            numberOfPersons: number;
+            postCode: string;
+        };
+        HomeSetupDoc: {
+            config: components["schemas"]["HomeSetupConfigDoc"];
+            id?: string | null;
         };
         LocationDoc: {
             config: unknown;
@@ -963,6 +996,48 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["EventStatsDoc"];
                 };
+            };
+        };
+    };
+    get_home_setup_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Setup of the home */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeSetupDoc"];
+                };
+            };
+        };
+    };
+    put_home_setup_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HomeSetupDoc"];
+            };
+        };
+        responses: {
+            /** @description Setup of the home written */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

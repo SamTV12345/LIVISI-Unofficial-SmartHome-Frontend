@@ -158,6 +158,25 @@ pub struct EmailSettingsDoc {
 }
 
 #[derive(Default, Serialize, Deserialize, Clone, Debug, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct HomeSetupConfigDoc {
+    pub country: String,
+    pub geo_location: String,
+    pub household_type: String,
+    pub living_area: i32,
+    pub name: String,
+    pub number_of_floors: i32,
+    pub number_of_persons: i32,
+    pub post_code: String,
+}
+
+#[derive(Default, Serialize, Deserialize, Clone, Debug, ToSchema)]
+pub struct HomeSetupDoc {
+    pub config: HomeSetupConfigDoc,
+    pub id: Option<String>,
+}
+
+#[derive(Default, Serialize, Deserialize, Clone, Debug, ToSchema)]
 pub struct EmailTestDoc {
     pub result: String,
 }
@@ -454,6 +473,21 @@ fn unmount_doc() {}
 
 #[utoipa::path(
     get,
+    path = "/home/setup",
+    responses((status = 200, description = "Setup of the home", body = HomeSetupDoc))
+)]
+fn get_home_setup_doc() {}
+
+#[utoipa::path(
+    put,
+    path = "/home/setup",
+    request_body = HomeSetupDoc,
+    responses((status = 200, description = "Setup of the home written"))
+)]
+fn put_home_setup_doc() {}
+
+#[utoipa::path(
+    get,
     path = "/email/settings",
     responses((status = 200, description = "Email settings", body = EmailSettingsDoc))
 )]
@@ -576,6 +610,8 @@ fn get_capability_history_doc() {}
         delete_message_doc,
         get_usb_storage_doc,
         unmount_doc,
+        get_home_setup_doc,
+        put_home_setup_doc,
         get_email_settings_doc,
         put_email_settings_doc,
         get_email_test_doc,
@@ -604,6 +640,8 @@ fn get_capability_history_doc() {}
             CapabilityHistoryDoc,
             LocationDoc,
             EmailSettingsDoc,
+            HomeSetupDoc,
+            HomeSetupConfigDoc,
             EmailTestDoc,
             TelegramProviderConfigDoc,
             WebhookProviderConfigDoc,
