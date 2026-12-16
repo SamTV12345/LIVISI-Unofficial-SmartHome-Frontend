@@ -4,9 +4,11 @@ import {SliderCDN} from "@/components/ui/Slider";
 import {
     AutomationRuleDraft,
     CapabilityCatalog,
+    clampLevel,
     createDefaultRuleDraft,
     DAY_MASK_OPTIONS,
     getDayMaskLabel,
+    LEVEL_RANGES,
     switchActionKind,
     switchTriggerKind
 } from "@/features/automation/automationRuleEditor";
@@ -24,6 +26,7 @@ const inputClassName = "w-full rounded-lg border border-slate-300 bg-white p-2 t
 const targetOptionsForAction = (kind: AutomationRuleDraft["action"]["kind"], catalog: CapabilityCatalog) => {
     if (kind === "onState" || kind === "switchTimer") return catalog.switchTargets;
     if (kind === "setpoint") return catalog.setpointTargets;
+    if (kind === "level") return catalog.levelTargets;
     if (kind === "notify") return catalog.notifyTargets;
     return catalog.options;
 };
@@ -237,12 +240,13 @@ export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRule
                                                 className={selectClassName}
                                                 value={draft.action.kind}
                                                 onChange={(event) => {
-                                                    const nextKind = event.target.value as "switchTimer" | "onState";
+                                                    const nextKind = event.target.value as "switchTimer" | "onState" | "level";
                                                     onChange(updateRule(drafts, ruleIndex, switchActionKind(draft, nextKind, catalog)));
                                                 }}
                                             >
                                                 <option value="onState">{t("ui_new.rule_editor.action_on_off")}</option>
                                                 <option value="switchTimer">{t("ui_new.rule_editor.action_switch_timer")}</option>
+                                                <option value="level">{t("ui_new.rule_editor.action_level")}</option>
                                             </select>
                                         </label>
 
@@ -276,6 +280,20 @@ export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRule
                                                                 target: event.target.value,
                                                                 namespace: nextNamespace,
                                                                 delaySeconds: draft.action.delaySeconds
+                                                            }
+                                                        }));
+                                                        return;
+                                                    }
+                                                    if (draft.action.kind === "level") {
+                                                        const property = selected?.levelProperty ?? draft.action.property;
+                                                        onChange(updateRule(drafts, ruleIndex, {
+                                                            ...draft,
+                                                            action: {
+                                                                kind: "level",
+                                                                target: event.target.value,
+                                                                namespace: nextNamespace,
+                                                                property,
+                                                                value: clampLevel(property, draft.action.value)
                                                             }
                                                         }));
                                                         return;
@@ -386,6 +404,31 @@ export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRule
                                                                 namespace: draft.action.namespace,
                                                                 temperature: values[0]
                                                             }
+                                                        }));
+                                                    }}
+                                                />
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {draft.action.kind === "level" && (
+                                        <div className="mt-3 rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
+                                            <div className="flex items-center justify-between gap-3">
+                                                <div className="text-xs font-medium text-slate-700 dark:text-slate-300">{t(`ui_new.rule_editor.level_${draft.action.property}`)}</div>
+                                                <div className="text-sm font-semibold text-slate-800 dark:text-slate-100">{draft.action.value} {draft.action.property === "colorTemperature" ? "K" : "%"}</div>
+                                            </div>
+                                            <div className="mt-3">
+                                                <SliderCDN
+                                                    min={LEVEL_RANGES[draft.action.property].min}
+                                                    max={LEVEL_RANGES[draft.action.property].max}
+                                                    step={LEVEL_RANGES[draft.action.property].step}
+                                                    variant="default"
+                                                    value={[draft.action.value]}
+                                                    onValueChange={(values) => {
+                                                        if (draft.action.kind !== "level") return;
+                                                        onChange(updateRule(drafts, ruleIndex, {
+                                                            ...draft,
+                                                            action: {...draft.action, value: values[0]}
                                                         }));
                                                     }}
                                                 />

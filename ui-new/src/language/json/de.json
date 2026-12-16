@@ -2433,7 +2433,11 @@
       "trigger_button_summary": "Auslöser: Tastendruck",
       "trigger_label": "Auslöser",
       "trigger_time": "Tastendruck",
-      "trigger_weekly_summary": "Wöchentlich: {{days}} um {{time}}"
+      "trigger_weekly_summary": "Wöchentlich: {{days}} um {{time}}",
+      "action_level": "Helligkeit oder Farbtemperatur setzen",
+      "level_dimLevel": "Dimmstufe",
+      "level_brightness": "Helligkeit",
+      "level_colorTemperature": "Farbtemperatur"
     },
     "services": {
       "automations": "Automationen",
