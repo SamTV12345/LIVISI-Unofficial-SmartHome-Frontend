@@ -5,6 +5,7 @@
 use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
+use async_trait::async_trait;
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
@@ -13,13 +14,14 @@ use regex::Regex;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use livisi_postgres::PostgresPluginTextsRepository;
+
 use crate::application::AppState;
 
 /// The version of the original web app the plugin index is asked for.
 const CORE_VERSION: &str = "3.44.13";
 /// Plugins fetched per request; a bundle of one request is a few MB.
 const PLUGINS_PER_REQUEST: usize = 8;
-const KV_BUCKET: &str = "plugin_texts";
 const MESSAGE_PLUGIN_TYPES: [&str; 3] = ["device", "shc", "service"];
 
 /// The wording of one message type, per language, with the placeholders still in it
@@ -271,37 +273,50 @@ async fn load_templates(base: &str, shc_type: Option<&str>) -> Result<MessageTem
     Ok(templates)
 }
 
-fn cached(state: &AppState) -> Option<(String, MessageTemplates)> {
-    let bucket = state
-        .kv_store
-        .bucket::<String, String>(Some(KV_BUCKET))
-        .ok()?;
-    let hash = bucket.get(&"hash".to_string()).ok()??;
-    let templates = bucket.get(&"templates".to_string()).ok()??;
-    Some((hash, serde_json::from_str(&templates).ok()?))
+/// Where the texts are kept between two starts of the gateway.
+#[async_trait]
+pub trait PluginTextStore: Send + Sync {
+    /// The hash of the plugins the stored texts come from, and the texts.
+    async fn load(&self) -> Option<(String, MessageTemplates)>;
+    async fn save(&self, hash: &str, templates: &MessageTemplates);
 }
 
-fn remember(state: &AppState, hash: &str, templates: &MessageTemplates) {
-    let stored = state
-        .kv_store
-        .bucket::<String, String>(Some(KV_BUCKET))
-        .and_then(|bucket| {
-            bucket.set(&"hash".to_string(), &hash.to_string())?;
-            bucket.set(
-                &"templates".to_string(),
-                &serde_json::to_string(templates).unwrap_or_default(),
-            )?;
-            Ok(())
-        });
-    if let Err(err) = stored {
-        log::warn!("Could not keep the message texts: {err}");
+#[async_trait]
+impl PluginTextStore for PostgresPluginTextsRepository {
+    async fn load(&self) -> Option<(String, MessageTemplates)> {
+        match PostgresPluginTextsRepository::load(self).await {
+            Ok(stored) => {
+                let (hash, document) = stored?;
+                match serde_json::from_value(document) {
+                    Ok(templates) => Some((hash, templates)),
+                    Err(err) => {
+                        log::warn!("The stored message texts are unreadable: {err}");
+                        None
+                    }
+                }
+            }
+            Err(err) => {
+                log::warn!("{err}");
+                None
+            }
+        }
+    }
+
+    async fn save(&self, hash: &str, templates: &MessageTemplates) {
+        let result = match serde_json::to_value(templates) {
+            Ok(document) => PostgresPluginTextsRepository::save(self, hash, &document).await,
+            Err(err) => Err(err.to_string()),
+        };
+        if let Err(err) = result {
+            log::warn!("Could not keep the message texts: {err}");
+        }
     }
 }
 
 /// The message wording of the controller; read again from the plugins when their hash changed.
 pub(crate) async fn get_message_templates(State(state): State<AppState>) -> Response {
     let base = state.resource_base_url.clone();
-    let stored = cached(&state);
+    let stored = state.plugin_texts.load().await;
     let hash = match resource_hash(&base).await {
         Ok(hash) => hash,
         Err(err) => {
@@ -326,7 +341,7 @@ pub(crate) async fn get_message_templates(State(state): State<AppState>) -> Resp
     let shc_type = (!state.home.is_classic_controller()).then_some("Avatar");
     match load_templates(&base, shc_type).await {
         Ok(templates) => {
-            remember(&state, &hash, &templates);
+            state.plugin_texts.save(&hash, &templates).await;
             Json(MessageTemplatesResponse { templates }).into_response()
         }
         Err(err) => {

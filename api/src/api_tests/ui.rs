@@ -206,3 +206,24 @@ async fn without_plugins_and_without_a_stored_copy_the_message_texts_are_a_502()
     tokio::time::sleep(Duration::from_millis(100)).await;
     assert_eq!(gateway.status_of("/message-templates").await, 502);
 }
+
+#[tokio::test]
+async fn the_message_texts_survive_a_restart_of_the_gateway_in_the_database() {
+    let gateway = Gateway::start().await;
+    gateway
+        .mock
+        .set_plugins(vec![plugin("Lamps.RWE", "2.0.1", "Lamps.RWE", "Hallo")]);
+    assert_ok(gateway.get("/message-templates").await);
+    let (mock, schema, _kv) = gateway.stop().await;
+    // The plugins are gone from the SHC and the local key-value file is a new one.
+    mock.set_plugins(Vec::new());
+
+    let restarted = Gateway::start_with(Options {
+        schema: Some(schema),
+        mock: Some(mock),
+        ..Options::default()
+    })
+    .await;
+    let texts = assert_ok(restarted.get("/message-templates").await);
+    assert_eq!(texts["templates"]["Lamps.RWE-Ping"]["title"]["de"], "Hallo");
+}

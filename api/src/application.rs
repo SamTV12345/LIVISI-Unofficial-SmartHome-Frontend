@@ -16,7 +16,9 @@ use livisi_home::application::{HomeEvents, HomeService, HomeState};
 use livisi_home::domain::Home;
 use livisi_infrastructure::Database;
 use livisi_notifiers::HttpNotifier;
-use livisi_postgres::{PostgresSettingsRepository, PostgresSnapshotRepository};
+use livisi_postgres::{
+    PostgresPluginTextsRepository, PostgresSettingsRepository, PostgresSnapshotRepository,
+};
 use livisi_sentry::application::SentryService;
 use livisi_shc::{ShcClient, ShcController};
 use livisi_snapshots::{ConfigStore, Snapshots};
@@ -27,6 +29,7 @@ use crate::cli::Args;
 use crate::event_bus::{BusHomeEvents, subscribe_sentry, subscribe_snapshots};
 use crate::web::auth::{AuthRuntime, Lookup, build_auth_runtime_from, process_env};
 use crate::web::health::shutdown_signal;
+use crate::web::plugin_texts::PluginTextStore;
 use crate::web::ws::LiveFeed;
 use crate::{ingest, web};
 
@@ -39,6 +42,7 @@ pub(crate) struct AppState {
     pub live: LiveFeed,
     pub kv_store: kv::Store,
     pub resource_base_url: String,
+    pub plugin_texts: Arc<dyn PluginTextStore>,
     pub auth_runtime: AuthRuntime,
 }
 
@@ -146,6 +150,7 @@ impl Application {
             )
             .await?,
         );
+        let plugin_texts = Arc::new(PostgresPluginTextsRepository::new(database.clone()).await?);
         let snapshots = Snapshots::new(
             Arc::new(PostgresSnapshotRepository::new(database).await?),
             Arc::new(HomeConfig(state)),
@@ -192,6 +197,7 @@ impl Application {
             live,
             kv_store,
             resource_base_url: base_url.replace(":8080", ""),
+            plugin_texts,
             auth_runtime: match settings.auth {
                 AuthSettings::Environment => {
                     let lookup: Lookup = &process_env;
