@@ -292,6 +292,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/message-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_message_templates_doc"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/message/{message_id}": {
         parameters: {
             query?: never;
@@ -548,6 +564,22 @@ export interface components {
             read: boolean;
             timestamp: string;
             type: string;
+        };
+        /** @description The wording of one message type per language, placeholders (`{DeviceName}` …) still in it. */
+        MessageTemplateDoc: {
+            body: {
+                [key: string]: string;
+            };
+            icon?: string | null;
+            title: {
+                [key: string]: string;
+            };
+        };
+        /** @description Keyed `<product type>-<message type>` or `<product type>-<device type>-<message type>`. */
+        MessageTemplatesDoc: {
+            templates: {
+                [key: string]: components["schemas"]["MessageTemplateDoc"];
+            };
         };
         NotificationProviderConfigDoc: (components["schemas"]["TelegramProviderConfigDoc"] & {
             /** @enum {string} */
@@ -1203,6 +1235,33 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["MessageResponseDoc"][];
                 };
+            };
+        };
+    };
+    get_message_templates_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The wording of the controller's messages, from its plugins */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageTemplatesDoc"];
+                };
+            };
+            /** @description The plugins of the controller are not reachable */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

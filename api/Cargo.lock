@@ -114,6 +114,7 @@ dependencies = [
  "livisi-snapshots",
  "log",
  "path-clean",
+ "regex",
  "reqwest 0.13.5",
  "serde",
  "serde_json",

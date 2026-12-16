@@ -7,6 +7,7 @@ use crate::web::admin::{get_event_deliveries, get_event_stats, retry_event_deliv
 use crate::web::auth::{auth_middleware, get_api_config, login};
 use crate::web::handlers::*;
 use crate::web::health::{liveness_probe, readiness_probe};
+use crate::web::plugin_texts::get_message_templates;
 use crate::web::ui::{get_images, get_resources, get_ui_file, index, root_redirect, ui_redirect};
 use crate::web::ws::start_connection;
 
@@ -62,6 +63,7 @@ pub fn build(state: AppState) -> Router {
         )
         .route("/interaction/{id}/trigger", post(trigger_interaction))
         .route("/api/all", get(get_all_api))
+        .route("/message-templates", get(get_message_templates))
         .route("/unmount", get(unmount_usb_storage))
         .route("/usb_storage", get(get_usb_status))
         .route("/events/stats", get(get_event_stats))

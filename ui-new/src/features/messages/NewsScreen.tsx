@@ -1,6 +1,6 @@
 import {formatTime} from "@/lib/timeUtils";
 import {PageComponent} from "@/components/ui/PageComponent";
-import {determineTitleAndDescription} from "@/features/messages/messageDetermining";
+import {useMessageDescription} from "@/features/messages/useMessageDescription";
 import {ModernHero, ModernSection} from "@/components/ui/ModernSurface";
 import {Bell, Circle, Mail} from "lucide-react";
 import {Suspense, useMemo} from "react";
@@ -15,6 +15,7 @@ const NewsScreenContent = () => {
     const {data: messagesResponse} = apiQueryClient.useSuspenseQuery("get", "/message");
     const messages = (messagesResponse as Message[] | undefined) ?? [];
     const navigate = useNavigate();
+    const describe = useMessageDescription();
 
     const sortedMessages = useMemo(() => {
         return [...messages].sort((a, b) => b.timestamp.localeCompare(a.timestamp));
@@ -47,7 +48,7 @@ const NewsScreenContent = () => {
                 {sortedMessages.length > 0 && (
                     <div className="space-y-3">
                         {sortedMessages.map((message) => {
-                            const {title, description} = determineTitleAndDescription(message);
+                            const {title, description} = describe(message);
                             return (
                                 <button
                                     key={message.id}

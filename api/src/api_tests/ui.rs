@@ -137,3 +137,72 @@ async fn images_are_a_502_when_the_shc_cannot_be_reached() {
     tokio::time::sleep(Duration::from_millis(100)).await;
     assert_eq!(gateway.status_of("/images/never/seen.svg").await, 502);
 }
+
+fn plugin(id: &str, version: &str, product: &str, title: &str) -> Value {
+    json!({
+        "id": id,
+        "type": "device",
+        "version": version,
+        "localization": {"de": {"TitleTag": title, "BodyTag": "{DeviceName} meldet sich"}},
+        "content": format!(
+            "a.default={{productType:\"{product}\"}};b={{Messages:{{Ping:{{Title:\"TitleTag\",Body:\"BodyTag\",Actions:[]}}}}}};"
+        ),
+    })
+}
+
+#[tokio::test]
+async fn the_message_texts_come_from_the_plugins_of_the_shc_and_are_kept_until_their_hash_changes()
+{
+    let gateway = Gateway::start().await;
+    gateway
+        .mock
+        .set_plugins(vec![plugin("Lamps.RWE", "2.0.1", "Lamps.RWE", "Hallo")]);
+
+    let first = assert_ok(gateway.get("/message-templates").await);
+    assert_eq!(first["templates"]["Lamps.RWE-Ping"]["title"]["de"], "Hallo");
+    assert_eq!(
+        first["templates"]["Lamps.RWE-Ping"]["body"]["de"],
+        "{DeviceName} meldet sich"
+    );
+
+    gateway.mock.clear_requests();
+    assert_ok(gateway.get("/message-templates").await);
+    assert!(
+        gateway
+            .mock
+            .requests()
+            .iter()
+            .all(|request| !request.path.contains("@bundle")),
+        "an unchanged hash does not load the plugins again"
+    );
+
+    gateway
+        .mock
+        .set_plugins(vec![plugin("Lamps.RWE", "2.0.2", "Lamps.RWE", "Neu")]);
+    let changed = assert_ok(gateway.get("/message-templates").await);
+    assert_eq!(changed["templates"]["Lamps.RWE-Ping"]["title"]["de"], "Neu");
+    gateway.mock.assert_clean();
+}
+
+#[tokio::test]
+async fn the_message_texts_stay_available_when_the_plugins_cannot_be_reached_any_more() {
+    let mut gateway = Gateway::start().await;
+    gateway
+        .mock
+        .set_plugins(vec![plugin("Lamps.RWE", "2.0.1", "Lamps.RWE", "Hallo")]);
+    assert_ok(gateway.get("/message-templates").await);
+
+    gateway.mock.shutdown();
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    let (status, texts) = gateway.get("/message-templates").await;
+    assert_eq!(status, 200, "{texts}");
+    assert_eq!(texts["templates"]["Lamps.RWE-Ping"]["title"]["de"], "Hallo");
+}
+
+#[tokio::test]
+async fn without_plugins_and_without_a_stored_copy_the_message_texts_are_a_502() {
+    let mut gateway = Gateway::start().await;
+    gateway.mock.shutdown();
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    assert_eq!(gateway.status_of("/message-templates").await, 502);
+}

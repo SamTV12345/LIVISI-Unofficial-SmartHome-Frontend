@@ -2,7 +2,8 @@ import {useParams} from "react-router-dom";
 import {patchAllThings} from "@/app/allThings";
 import {Suspense, useEffect} from "react";
 import {PageComponent} from "@/components/ui/PageComponent";
-import {determineTitleAndDescription, MessageReturnType} from "@/features/messages/messageDetermining";
+import type {MessageReturnType} from "@/features/messages/messageDetermining";
+import {useMessageDescription} from "@/features/messages/useMessageDescription";
 import {ModernHero, ModernSection} from "@/components/ui/ModernSurface";
 import {Bell, Clock3, Info} from "lucide-react";
 import {formatTime} from "@/lib/timeUtils";
@@ -20,7 +21,8 @@ const DetailedMessageScreenContent = ({messageId}: {messageId: string}) => {
         }
     });
     const selectedMessage = messageResponse as Message;
-    const message: MessageReturnType = determineTitleAndDescription(selectedMessage);
+    const describe = useMessageDescription();
+    const message: MessageReturnType = describe(selectedMessage);
     const messageTimestamp = selectedMessage.timestamp;
 
     const markRead = apiQueryClient.useMutation("put", "/message/{message_id}", {
