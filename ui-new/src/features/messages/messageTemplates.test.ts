@@ -12,6 +12,11 @@ const templates: MessageTemplates = {
         title: {de: "Sirene: Batterie schwach"},
         body: {de: "{DeviceName}"}
     },
+    "BLEDevices.Medion-AppName": {title: {de: "MEDION Geräte", en: "MEDION devices"}, body: {}},
+    "core.RWE-ProductLoadingFailed": {
+        title: {de: "Installation fehlgeschlagen"},
+        body: {de: "{AppName} konnte nicht installiert werden."}
+    },
     "core.RWE-SHCA-ProductLoadingFailed": {
         title: {de: "Installation fehlgeschlagen"},
         body: {de: "{ProductType} konnte nicht geladen werden ({MessageHour} Uhr)"}
@@ -78,5 +83,21 @@ describe("message templates", () => {
     it("leaves no placeholder in the text when nothing fills it", () => {
         const result = describeWithTemplates(templates, message("DeviceLowBattery", "Lamps.RWE"), {language: "de"});
         expect(result?.description).not.toContain("{");
+    });
+
+    it("names the plugin a message is about, in the language of the person", () => {
+        const failed = message("/desc/device/SHCA.RWE/1.0/message/ProductLoadingFailed", "core.RWE", {properties: {productType: "BLEDevices.Medion"}});
+        expect(describeWithTemplates(templates, failed, {language: "de"})?.description).toBe("MEDION Geräte konnte nicht installiert werden.");
+        expect(describeWithTemplates(templates, failed, {language: "en"})?.description).toBe("MEDION devices konnte nicht installiert werden.");
+    });
+
+    it("shows the product type when the plugin has no name of its own", () => {
+        const failed = message("ProductLoadingFailed", "core.RWE", {properties: {productType: "VRCC.RWE"}});
+        expect(describeWithTemplates(templates, failed, {language: "de"})?.description).toBe("VRCC.RWE konnte nicht installiert werden.");
+    });
+
+    it("leaves the name out when the message does not say which plugin it is about", () => {
+        const failed = message("ProductLoadingFailed", "core.RWE");
+        expect(describeWithTemplates(templates, failed, {language: "de"})?.description).toBe("konnte nicht installiert werden.");
     });
 });
