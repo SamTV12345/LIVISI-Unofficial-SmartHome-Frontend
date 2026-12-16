@@ -1,7 +1,9 @@
+use async_trait::async_trait;
 use axum::extract::{Path, State};
 use axum::http::{StatusCode, header};
 use axum::response::{IntoResponse, Redirect, Response};
 use include_dir::{Dir, include_dir};
+use livisi_postgres::PostgresAssetsRepository;
 use path_clean::clean;
 
 use crate::application::AppState;
@@ -66,6 +68,31 @@ fn serve_embedded_ui_file(path: &str) -> Option<Response> {
     })
 }
 
+/// Where the files of the SHC's resource server are kept once they were fetched.
+#[async_trait]
+pub trait AssetStore: Send + Sync {
+    async fn get(&self, path: &str) -> Option<Vec<u8>>;
+    async fn put(&self, path: &str, content: &[u8]);
+}
+
+#[async_trait]
+impl AssetStore for PostgresAssetsRepository {
+    async fn get(&self, path: &str) -> Option<Vec<u8>> {
+        PostgresAssetsRepository::get(self, path)
+            .await
+            .unwrap_or_else(|err| {
+                log::warn!("{err}");
+                None
+            })
+    }
+
+    async fn put(&self, path: &str, content: &[u8]) {
+        if let Err(err) = PostgresAssetsRepository::put(self, path, content).await {
+            log::warn!("{err}");
+        }
+    }
+}
+
 pub(crate) async fn get_images(
     State(state): State<AppState>,
     Path(tail): Path<String>,
@@ -88,17 +115,9 @@ async fn get_cached_remote_asset(state: AppState, prefix: &str, tail: String) ->
         return (StatusCode::BAD_REQUEST, "Invalid path").into_response();
     }
 
-    // Assets are bytes (PNG, JPG, fonts), so they must not go through a String. The bucket is named "assets"
-    // because the old "images" bucket holds copies that were read as text and are damaged.
-    let bucket = match state.kv_store.bucket::<String, Vec<u8>>(Some("assets")) {
-        Ok(bucket) => bucket,
-        Err(err) => {
-            log::error!("Could not open KV bucket: {}", err);
-            return (StatusCode::INTERNAL_SERVER_ERROR, "KV store error").into_response();
-        }
-    };
-
-    if let Ok(Some(cached_data)) = bucket.get(&requested_str) {
+    // Assets are bytes (PNG, JPG, fonts), so they must not go through a String. The SHC is no longer
+    // developed: a file that was fetched once is kept for good.
+    if let Some(cached_data) = state.assets.get(&requested_str).await {
         return (
             [(header::CONTENT_TYPE, content_type_from_path(&requested_str))],
             cached_data,
@@ -125,9 +144,7 @@ async fn get_cached_remote_asset(state: AppState, prefix: &str, tail: String) ->
         }
     };
 
-    if let Err(err) = bucket.set(&requested_str, &data) {
-        log::warn!("Could not cache remote asset {}: {}", requested_str, err);
-    }
+    state.assets.put(&requested_str, &data).await;
 
     (
         [(header::CONTENT_TYPE, content_type_from_path(&requested_str))],

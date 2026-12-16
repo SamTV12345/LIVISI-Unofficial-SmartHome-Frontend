@@ -175,10 +175,6 @@ async fn bad_auth_settings_stop_the_start_with_a_clear_message() {
         let schema = fresh_schema().await;
         let settings = Settings {
             base_url: mock.base_url(),
-            kv_path: std::env::temp_dir()
-                .join(format!("livisi-kv-{}", Uuid::now_v7()))
-                .to_string_lossy()
-                .into_owned(),
             listen: "127.0.0.1:0".to_string(),
             database_url: Some(url_in(&schema)),
             events_port: None,
@@ -371,10 +367,6 @@ mod oidc {
         let schema = fresh_schema().await;
         let settings = Settings {
             base_url: mock.base_url(),
-            kv_path: std::env::temp_dir()
-                .join(format!("livisi-kv-{}", Uuid::now_v7()))
-                .to_string_lossy()
-                .into_owned(),
             listen: "127.0.0.1:0".to_string(),
             database_url: Some(url_in(&schema)),
             events_port: None,

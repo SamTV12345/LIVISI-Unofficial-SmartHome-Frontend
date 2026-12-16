@@ -700,6 +700,27 @@
         }
       }
     },
+    "/message-templates": {
+      "get": {
+        "tags": [],
+        "operationId": "get_message_templates_doc",
+        "responses": {
+          "200": {
+            "description": "The wording of the controller's messages, from its plugins",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageTemplatesDoc"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The plugins of the controller are not reachable"
+          }
+        }
+      }
+    },
     "/message/{message_id}": {
       "get": {
         "tags": [],
@@ -1392,6 +1413,58 @@
           },
           "type": {
             "type": "string"
+          }
+        }
+      },
+      "MessageTemplateDoc": {
+        "type": "object",
+        "description": "The wording of one message type per language, placeholders (`{DeviceName}` …) still in it.",
+        "required": [
+          "title",
+          "body"
+        ],
+        "properties": {
+          "body": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "icon": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "MessageTemplatesDoc": {
+        "type": "object",
+        "description": "Keyed `<product type>-<message type>` or `<product type>-<device type>-<message type>`.",
+        "required": [
+          "templates"
+        ],
+        "properties": {
+          "templates": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/MessageTemplateDoc"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
           }
         }
       },

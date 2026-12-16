@@ -81,6 +81,8 @@ struct Store {
     user: Value,
     usb_storage: Value,
     history: Value,
+    /// The plugins the resource server of the SHC hands out (`/resources/@bundle/custom/`).
+    plugins: Vec<Value>,
 }
 
 fn fixture(source: &str) -> Value {
@@ -113,6 +115,7 @@ impl Store {
             user: fixture(include_str!("../fixtures/user.json")),
             usb_storage: fixture(include_str!("../fixtures/usb_storage.json")),
             history: fixture(include_str!("../fixtures/capability_history.json")),
+            plugins: Vec::new(),
         }
     }
 }
@@ -311,6 +314,12 @@ impl MockShc {
         self.shared.lock().store.devices.clone()
     }
 
+    /// Replaces the plugins the resource server hands out; each has `id`, `type`, `version`,
+    /// `localization` and `content`, as in the real bundle.
+    pub fn set_plugins(&self, plugins: Vec<Value>) {
+        self.shared.lock().store.plugins = plugins;
+    }
+
     pub fn set_devices(&self, devices: Value) {
         self.shared.lock().store.devices = devices;
     }
@@ -349,6 +358,49 @@ impl Drop for MockShc {
 pub const MOCK_PNG: &[u8] = &[
     0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a, 0xff, 0xfe, 0x00, 0x80,
 ];
+
+/// The plugin part of the resource server: a hash that changes with the plugins, the index of
+/// the available plugins and the bundles asked for by `id=<plugin>@<version>`.
+fn plugin_resource(plugins: &[Value], segments: &[&str], query: Option<&str>) -> Option<Response> {
+    let field = |plugin: &Value, name: &str| plugin[name].as_str().unwrap_or_default().to_string();
+    match segments {
+        ["resources", "hash"] => {
+            let sum: u64 = plugins
+                .iter()
+                .map(|plugin| plugin.to_string().bytes().map(u64::from).sum::<u64>())
+                .sum();
+            Some(json_response(200, json!({"hash": format!("{sum:08x}")})))
+        }
+        ["resources"] if !plugins.is_empty() => {
+            let mut index = serde_json::Map::new();
+            for plugin in plugins {
+                index.insert(
+                    field(plugin, "id"),
+                    json!({"type": field(plugin, "type"), "versions": {field(plugin, "version"): {}}}),
+                );
+            }
+            Some(json_response(200, Value::Object(index)))
+        }
+        ["resources", "@bundle", "custom"] => {
+            let wanted: Vec<&str> = query
+                .unwrap_or_default()
+                .split('&')
+                .filter_map(|pair| pair.strip_prefix("id="))
+                .collect();
+            let found: Vec<Value> = plugins
+                .iter()
+                .filter(|plugin| {
+                    wanted.contains(
+                        &format!("{}@{}", field(plugin, "id"), field(plugin, "version")).as_str(),
+                    )
+                })
+                .cloned()
+                .collect();
+            Some(json_response(200, Value::Array(found)))
+        }
+        _ => None,
+    }
+}
 
 fn json_response(status: u16, body: Value) -> Response {
     (
@@ -464,6 +516,12 @@ async fn handle(State(shared): State<Arc<Shared>>, request: Request<Body>) -> Re
             inner,
             format!("{what}: a JSON body without content-type application/json"),
         );
+    }
+
+    if segments.first() == Some(&"resources")
+        && let Some(response) = plugin_resource(&inner.store.plugins, &segments, parts.uri.query())
+    {
+        return response;
     }
 
     if matches!(segments.first(), Some(&"images" | &"resources")) {

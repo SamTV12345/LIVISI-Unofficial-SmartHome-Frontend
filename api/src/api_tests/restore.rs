@@ -16,7 +16,7 @@ async fn the_refresh_is_saved_as_a_snapshot_and_restored_without_the_shc() {
         })
         .await;
     let before = assert_ok(gateway.get("/api/all").await);
-    let (mock, schema, kv) = gateway.stop().await;
+    let (mock, schema) = gateway.stop().await;
     mock.clear_requests();
 
     let restored = Gateway::start_with(Options {
@@ -26,7 +26,6 @@ async fn the_refresh_is_saved_as_a_snapshot_and_restored_without_the_shc() {
         },
         schema: Some(schema),
         mock: Some(mock),
-        kv: Some(kv),
         ..Options::default()
     })
     .await;

@@ -150,10 +150,6 @@ async fn it_refuses_to_start_without_a_database() {
     let mock = MockShc::start().await;
     let settings = Settings {
         base_url: mock.base_url(),
-        kv_path: std::env::temp_dir()
-            .join(format!("livisi-kv-{}", Uuid::now_v7()))
-            .to_string_lossy()
-            .into_owned(),
         listen: "127.0.0.1:0".to_string(),
         database_url: Some("postgres://postgres:postgres@127.0.0.1:1/none".to_string()),
         events_port: None,
@@ -180,23 +176,19 @@ async fn settings_come_from_the_environment() {
     assert!(Settings::from_env().err().unwrap().contains("BASE_URL"));
     unsafe {
         std::env::set_var("BASE_URL", "http://10.0.0.43:8080");
-        std::env::remove_var("KV_PATH");
         std::env::remove_var("LISTEN_ADDR");
         std::env::remove_var("SHC_EVENTS_PORT");
     }
     let defaults = Settings::from_env().unwrap();
-    assert_eq!(defaults.kv_path, "./db");
     assert_eq!(defaults.listen, "0.0.0.0:8000");
     assert_eq!(defaults.events_port, None);
     unsafe {
         std::env::set_var("SHC_EVENTS_PORT", "1234");
         std::env::set_var("LISTEN_ADDR", "127.0.0.1:9999");
-        std::env::set_var("KV_PATH", "/tmp/somewhere");
     }
     let custom = Settings::from_env().unwrap();
     assert_eq!(custom.events_port, Some(1234));
     assert_eq!(custom.listen, "127.0.0.1:9999");
-    assert_eq!(custom.kv_path, "/tmp/somewhere");
     unsafe {
         std::env::set_var("SHC_EVENTS_PORT", "not-a-port");
     }

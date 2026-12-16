@@ -4,7 +4,6 @@
 //! each test also ends by asserting that the contract was kept.
 
 use std::collections::HashMap;
-use std::path::PathBuf;
 use std::sync::Once;
 use std::time::Duration;
 
@@ -57,7 +56,6 @@ pub(crate) struct Options {
     pub auth: HashMap<String, String>,
     pub schema: Option<String>,
     pub mock: Option<MockShc>,
-    pub kv: Option<PathBuf>,
 }
 
 impl Default for Options {
@@ -70,7 +68,6 @@ impl Default for Options {
             auth: HashMap::new(),
             schema: None,
             mock: None,
-            kv: None,
         }
     }
 }
@@ -79,7 +76,6 @@ pub(crate) struct Gateway {
     pub base: String,
     pub mock: MockShc,
     pub schema: String,
-    pub kv: PathBuf,
     pub http: reqwest::Client,
     server: ServerGuard,
 }
@@ -101,12 +97,8 @@ impl Gateway {
             Some(schema) => schema,
             None => fresh_schema().await,
         };
-        let kv = options
-            .kv
-            .unwrap_or_else(|| std::env::temp_dir().join(format!("livisi-kv-{}", Uuid::now_v7())));
         let settings = Settings {
             base_url: mock.base_url(),
-            kv_path: kv.to_string_lossy().into_owned(),
             listen: "127.0.0.1:0".to_string(),
             database_url: Some(url_in(&schema)),
             events_port: Some(mock.addr().port()),
@@ -122,7 +114,6 @@ impl Gateway {
             base,
             mock,
             schema,
-            kv,
             http: reqwest::Client::builder()
                 .redirect(reqwest::redirect::Policy::none())
                 .timeout(Duration::from_secs(20))
@@ -178,10 +169,10 @@ impl Gateway {
     }
 
     /// Stops the server and gives back the mock and the schema for a restart.
-    pub async fn stop(self) -> (MockShc, String, PathBuf) {
+    pub async fn stop(self) -> (MockShc, String) {
         self.server.0.abort();
         tokio::time::sleep(Duration::from_millis(100)).await;
-        (self.mock, self.schema, self.kv)
+        (self.mock, self.schema)
     }
 }
 

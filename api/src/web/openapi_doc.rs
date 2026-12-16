@@ -265,6 +265,30 @@ fn get_api_server_doc() {}
 )]
 fn get_api_all_doc() {}
 
+/// The wording of one message type per language, placeholders (`{DeviceName}` …) still in it.
+#[derive(Serialize, Deserialize, ToSchema)]
+pub struct MessageTemplateDoc {
+    pub title: std::collections::BTreeMap<String, String>,
+    pub body: std::collections::BTreeMap<String, String>,
+    pub icon: Option<String>,
+}
+
+/// Keyed `<product type>-<message type>` or `<product type>-<device type>-<message type>`.
+#[derive(Serialize, Deserialize, ToSchema)]
+pub struct MessageTemplatesDoc {
+    pub templates: std::collections::BTreeMap<String, MessageTemplateDoc>,
+}
+
+#[utoipa::path(
+    get,
+    path = "/message-templates",
+    responses(
+        (status = 200, description = "The wording of the controller's messages, from its plugins", body = MessageTemplatesDoc),
+        (status = 502, description = "The plugins of the controller are not reachable")
+    )
+)]
+fn get_message_templates_doc() {}
+
 #[utoipa::path(
     get,
     path = "/status",
@@ -530,6 +554,7 @@ fn get_capability_history_doc() {}
         get_device_states_doc,
         get_api_server_doc,
         get_api_all_doc,
+        get_message_templates_doc,
         get_status_doc,
         get_product_doc,
         get_product_hash_doc,
@@ -565,6 +590,8 @@ fn get_capability_history_doc() {}
     components(
         schemas(
             LoginRequestDoc,
+            MessageTemplateDoc,
+            MessageTemplatesDoc,
             DeviceStateEntryDoc,
             DeviceStateDoc,
             OidcConfigDoc,

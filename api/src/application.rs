@@ -10,13 +10,15 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use axum::Router;
-use kv::Config;
 use livisi_events::{EventBus, EventBusConfig, ProcessorHandle};
 use livisi_home::application::{HomeEvents, HomeService, HomeState};
 use livisi_home::domain::Home;
 use livisi_infrastructure::Database;
 use livisi_notifiers::HttpNotifier;
-use livisi_postgres::{PostgresSettingsRepository, PostgresSnapshotRepository};
+use livisi_postgres::{
+    PostgresAssetsRepository, PostgresPluginTextsRepository, PostgresSettingsRepository,
+    PostgresSnapshotRepository,
+};
 use livisi_sentry::application::SentryService;
 use livisi_shc::{ShcClient, ShcController};
 use livisi_snapshots::{ConfigStore, Snapshots};
@@ -27,6 +29,8 @@ use crate::cli::Args;
 use crate::event_bus::{BusHomeEvents, subscribe_sentry, subscribe_snapshots};
 use crate::web::auth::{AuthRuntime, Lookup, build_auth_runtime_from, process_env};
 use crate::web::health::shutdown_signal;
+use crate::web::plugin_texts::PluginTextStore;
+use crate::web::ui::AssetStore;
 use crate::web::ws::LiveFeed;
 use crate::{ingest, web};
 
@@ -37,8 +41,9 @@ pub(crate) struct AppState {
     pub bus: Arc<EventBus>,
     pub sentry: Arc<SentryService>,
     pub live: LiveFeed,
-    pub kv_store: kv::Store,
+    pub assets: Arc<dyn AssetStore>,
     pub resource_base_url: String,
+    pub plugin_texts: Arc<dyn PluginTextStore>,
     pub auth_runtime: AuthRuntime,
 }
 
@@ -61,7 +66,6 @@ pub(crate) struct Settings {
     /// The SHC, e.g. `http://10.0.0.43:8080`.
     pub base_url: String,
     /// Where the local key-value store lives.
-    pub kv_path: String,
     /// The address the web server listens on.
     pub listen: String,
     /// Postgres; `None` means `DATABASE_URL` or the compose default.
@@ -83,7 +87,6 @@ impl Settings {
     pub fn from_env() -> Result<Self, String> {
         Ok(Self {
             base_url: var("BASE_URL").map_err(|_| "BASE_URL must be set".to_string())?,
-            kv_path: var("KV_PATH").unwrap_or_else(|_| "./db".to_string()),
             listen: var("LISTEN_ADDR").unwrap_or_else(|_| "0.0.0.0:8000".to_string()),
             database_url: None,
             events_port: match var("SHC_EVENTS_PORT") {
@@ -112,8 +115,6 @@ impl Application {
 
     pub async fn build_with(args: Args, settings: Settings) -> Result<Self, String> {
         let base_url = settings.base_url.clone();
-        let kv_store = kv::Store::new(Config::new(settings.kv_path.as_str()))
-            .map_err(|err| format!("Could not open the local store: {}", err))?;
 
         // Infrastructure
         let database = match &settings.database_url {
@@ -146,6 +147,8 @@ impl Application {
             )
             .await?,
         );
+        let assets = Arc::new(PostgresAssetsRepository::new(database.clone()).await?);
+        let plugin_texts = Arc::new(PostgresPluginTextsRepository::new(database.clone()).await?);
         let snapshots = Snapshots::new(
             Arc::new(PostgresSnapshotRepository::new(database).await?),
             Arc::new(HomeConfig(state)),
@@ -190,8 +193,9 @@ impl Application {
             bus,
             sentry,
             live,
-            kv_store,
+            assets,
             resource_base_url: base_url.replace(":8080", ""),
+            plugin_texts,
             auth_runtime: match settings.auth {
                 AuthSettings::Environment => {
                     let lookup: Lookup = &process_env;
