@@ -651,6 +651,9 @@
       "value": "Value"
     },
     "hue_light": {
+      "switch_off": "Switch off",
+      "switch_on": "Switch on",
+      "save_failed": "Command failed.",
       "brightness": "Brightness",
       "color_temperature": "Color temperature",
       "hue": "Hue",
