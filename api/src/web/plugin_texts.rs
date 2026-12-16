@@ -23,6 +23,11 @@ const CORE_VERSION: &str = "3.44.13";
 /// Plugins fetched per request; a bundle of one request is a few MB.
 const PLUGINS_PER_REQUEST: usize = 8;
 const MESSAGE_PLUGIN_TYPES: [&str; 3] = ["device", "shc", "service"];
+/// Raised when what is read out of the plugins changes, so texts stored by an older gateway are read again.
+const TEXT_FORMAT: &str = "2";
+/// The key under which the name of a plugin is kept: `<product type>-AppName`. Messages such as
+/// `ProductLoadingFailed` fill their `{AppName}` placeholder with it.
+pub const APP_NAME_MESSAGE: &str = "AppName";
 
 /// The wording of one message type, per language, with the placeholders still in it
 /// (`{DeviceName}`, `{LocationName}`, `{MessageDate}` …).
@@ -52,6 +57,8 @@ static PRODUCT_TYPE_CONSTANT: LazyLock<Regex> = LazyLock::new(|| {
 static MESSAGE_ENTRY: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r#"([A-Za-z0-9_]+):\{Title:"([^"]+)",Body:"([^"]+)""#).expect("a constant pattern")
 });
+static APP_NAME_TAG: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r#"\bAppName:"([^"]+)""#).expect("a constant pattern"));
 static ICON: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r#"Icon:"([^"]+)""#).expect("a constant pattern"));
 static STRING_LITERAL: LazyLock<Regex> =
@@ -175,6 +182,19 @@ pub fn templates_of_plugin(content: &str, localization: &Value) -> MessageTempla
     let Some(product) = product_type(content) else {
         return templates;
     };
+    if let Some(tag) = APP_NAME_TAG.captures(content) {
+        let names = words(localization, &tag[1]);
+        if !names.is_empty() {
+            templates.insert(
+                format!("{product}-{APP_NAME_MESSAGE}"),
+                MessageTemplate {
+                    title: names,
+                    body: BTreeMap::new(),
+                    icon: None,
+                },
+            );
+        }
+    }
     for (_, block) in blocks_after(content, "Messages:{") {
         for (message, title, body, icon) in entries(block) {
             if let Some(found) = template(localization, &title, &body, icon) {
@@ -318,7 +338,7 @@ pub(crate) async fn get_message_templates(State(state): State<AppState>) -> Resp
     let base = state.resource_base_url.clone();
     let stored = state.plugin_texts.load().await;
     let hash = match resource_hash(&base).await {
-        Ok(hash) => hash,
+        Ok(hash) => format!("{hash}+{TEXT_FORMAT}"),
         Err(err) => {
             log::warn!("Could not read the plugin hash: {err}");
             return match stored {
@@ -398,6 +418,24 @@ mod tests {
     #[test]
     fn a_message_without_any_translated_text_is_left_out() {
         assert!(!templates_of_plugin(PLUGIN, &localization()).contains_key("Lamps.RWE-Silent"));
+    }
+
+    #[test]
+    fn a_plugin_is_named_by_the_tag_it_gives_as_app_name() {
+        let content = r#"var a={productType:o.getProductType("Lamps.RWE")};var d={AppName:"DriverTag",Image:"x.png"};"#;
+        let localization = json!({"de": {"DriverTag": "Lampen"}, "en": {"DriverTag": "Lamps"}});
+        let templates = templates_of_plugin(content, &localization);
+        let name = &templates["Lamps.RWE-AppName"];
+        assert_eq!(name.title["de"], "Lampen");
+        assert_eq!(name.title["en"], "Lamps");
+        assert!(name.body.is_empty());
+    }
+
+    #[test]
+    fn a_plugin_whose_name_tag_is_not_translated_is_not_named() {
+        let content =
+            r#"var a={productType:o.getProductType("Lamps.RWE")};var d={AppName:"DriverTag"};"#;
+        assert!(templates_of_plugin(content, &json!({"de": {}})).is_empty());
     }
 
     #[test]

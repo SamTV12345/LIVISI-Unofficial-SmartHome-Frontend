@@ -37,8 +37,24 @@ const upperFirst = (value: string) => value.charAt(0).toUpperCase() + value.slic
 
 const pad = (value: number) => String(value).padStart(2, "0");
 
-const placeholders = (message: Message, context: MessageContext): Record<string, string> => {
+/**
+ * The name of the plugin a message is about, e.g. of `properties.productType`, in the plugin's own words.
+ * Plugins that give no name are shown by their product type, as the original app does.
+ */
+const appNameOf = (templates: MessageTemplates, message: Message, language: string): string | undefined => {
+    const productType = message.properties?.productType;
+    if (typeof productType !== "string" || productType === "") {
+        return undefined;
+    }
+    const names = templates[`${productType}-AppName`]?.title;
+    return (names && inLanguage(names, language)) ?? productType;
+};
+
+const placeholders = (message: Message, context: MessageContext, appName?: string): Record<string, string> => {
     const values: Record<string, string> = {};
+    if (appName) {
+        values.AppName = appName;
+    }
     const date = new Date(message.timestamp);
     if (!Number.isNaN(date.getTime())) {
         values.MessageDate = date.toLocaleDateString(context.language, {day: "2-digit", month: "2-digit", year: "numeric"});
@@ -77,6 +93,6 @@ export const describeWithTemplates = (templates: MessageTemplates, message: Mess
     if (title === undefined && body === undefined) {
         return undefined;
     }
-    const values = placeholders(message, context);
+    const values = placeholders(message, context, appNameOf(templates, message, context.language));
     return {title: fill(title ?? "", values), description: fill(body ?? "", values)};
 };
