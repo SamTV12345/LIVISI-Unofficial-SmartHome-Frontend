@@ -1,0 +1,44 @@
+//! What exposure needs from the outside. The composition root implements these.
+
+use async_trait::async_trait;
+
+use crate::domain::{Command, DeviceId, ExposedDevice, Protocol, StateChange};
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AccessError(pub String);
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StoreError(pub String);
+
+/// The home, as exposure sees it.
+#[async_trait]
+pub trait HomeAccess: Send + Sync {
+    /// Every device that has at least one ability, with its current state.
+    async fn devices(&self) -> Result<Vec<ExposedDevice>, AccessError>;
+    /// Hands a command to the home. Nothing is kept for later if the home cannot take it now.
+    async fn send(&self, device: &DeviceId, command: Command) -> Result<(), AccessError>;
+}
+
+/// Where changes of the home arrive. Not durable: after a restart the listener reads the
+/// state again instead of replaying what it missed.
+pub trait StateChanges: Send + Sync {
+    fn subscribe(&self) -> Box<dyn StateStream>;
+}
+
+#[async_trait]
+pub trait StateStream: Send {
+    /// The next change; `None` when the source is gone for good.
+    async fn next(&mut self) -> Option<StateChange>;
+}
+
+/// Which devices each protocol may see.
+#[async_trait]
+pub trait ExposureStore: Send + Sync {
+    async fn selected(&self, protocol: &Protocol) -> Result<Vec<DeviceId>, StoreError>;
+    async fn set_selected(
+        &self,
+        protocol: &Protocol,
+        device: &DeviceId,
+        selected: bool,
+    ) -> Result<(), StoreError>;
+}
