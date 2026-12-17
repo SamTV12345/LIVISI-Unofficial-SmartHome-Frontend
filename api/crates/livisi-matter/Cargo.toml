@@ -1,0 +1,21 @@
+[package]
+name = "livisi-matter"
+version = "0.1.0"
+edition = "2024"
+description = "Adapter: offers the devices selected for `matter` to Matter controllers (Alexa, Google Home, Apple Home)"
+
+[dependencies]
+livisi-exposure = { path = "../livisi-exposure" }
+rs-matter = { version = "0.5.1", features = ["async-io", "groups", "persistent-subscriptions", "max-groups-per-fabric-12", "max-group-keys-per-fabric-3", "max-group-endpoints-per-fabric-3", "max-sessions-32"] }
+rand = { version = "0.10", features = ["std", "std_rng", "sys_rng", "thread_rng"] }
+futures-lite = "2"
+embassy-futures = "0.1"
+# The timer of rs-matter needs a driver and a queue; the `bridge` example of rs-matter enables the same features.
+embassy-time = { version = "0.5", features = ["std"] }
+embassy-time-queue-utils = { version = "0.3", features = ["generic-queue-64"] }
+log = "0.4"
+tokio = { version = "1.52.3", features = ["rt", "sync", "time", "macros"] }
+async-trait = "0.1"
+
+[dev-dependencies]
+tokio = { version = "1.52.3", features = ["rt-multi-thread"] }

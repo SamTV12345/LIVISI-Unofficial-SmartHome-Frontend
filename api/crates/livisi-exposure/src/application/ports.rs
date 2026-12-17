@@ -42,3 +42,12 @@ pub trait ExposureStore: Send + Sync {
         selected: bool,
     ) -> Result<(), StoreError>;
 }
+
+/// Small named blobs a protocol keeps between runs (its pairings, its pairing code).
+/// The protocol decides what they mean; exposure only holds them.
+#[async_trait]
+pub trait ProtocolStore: Send + Sync {
+    async fn load(&self, protocol: &Protocol, key: &str) -> Result<Option<Vec<u8>>, StoreError>;
+    async fn store(&self, protocol: &Protocol, key: &str, value: &[u8]) -> Result<(), StoreError>;
+    async fn remove(&self, protocol: &Protocol, key: &str) -> Result<(), StoreError>;
+}
