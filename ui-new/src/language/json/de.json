@@ -2185,9 +2185,156 @@
       "remove_period": "Zeitraum entfernen",
       "time_spans_count": "{{count}} Zeiträume"
     },
+    "device_help": {
+      "title": "Geräte-Hilfe",
+      "search_placeholder": "Gerät suchen, z. B. Zwischenstecker oder PSS",
+      "search_label": "Gerät suchen",
+      "no_results": "Kein Gerät gefunden. Versuche den Namen oder das Typkürzel (z. B. WDS).",
+      "intro": "Suche ein Gerät und sieh nach, wie du es auf Werkseinstellungen zurücksetzt.",
+      "reset_heading": "Zurücksetzen",
+      "type_label": "Typ",
+      "general_hint": "Für genau dieses Modell fanden wir keine eigene Anleitung. Gezeigt wird das allgemeine Verfahren; die Schritte können abweichen.",
+      "after_reset": "Danach lässt sich das Gerät wieder anlernen:",
+      "add_device": "Gerät hinzufügen",
+      "disclaimer": "Die Schritte stammen aus Herstelleranleitungen und der Community und wurden von uns nicht an echten Geräten ausprobiert.",
+      "sources_title": "Quellen",
+      "sources": {
+        "lsh_reset": "LSH Community: Zurücksetzen auf Werkseinstellungen",
+        "pss_manual": "RWE SmartHome Zwischenstecker: Montage- und Bedienungsanleitung",
+        "window_contact_thread": "Community-Beitrag: Tür-/Fensterkontakt zurücksetzen",
+        "radiator_article": "Zurücksetzen des Heizkörperthermostats (Herstelleranleitung zitiert)"
+      },
+      "devices": {
+        "plug": "Zwischenstecker",
+        "plug_outdoor": "Zwischenstecker Outdoor",
+        "radiator_thermostat": "Heizkörperthermostat",
+        "room_thermostat": "Raumthermostat",
+        "window_contact": "Tür-/Fensterkontakt",
+        "wall_transmitter": "Wandsender",
+        "light_switch": "Lichtschalter (Unterputz)",
+        "dimmer": "Dimmer (Unterputz)",
+        "shutter": "Rollladenaktor (Unterputz)",
+        "smoke_detector": "Rauchmelder",
+        "motion_detector": "Bewegungsmelder",
+        "siren": "Sirene",
+        "floor_heating": "Fußbodenheizungssteuerung",
+        "power_control": "Power Control",
+        "energy_control": "Energy Control",
+        "central_classic": "Zentrale (Classic, mit Display)",
+        "central_2": "Zentrale 2.0",
+        "hue": "Philips-Hue-Leuchten",
+        "wall_switch": "Wandschalter (Aufputz)"
+      },
+      "notes": {
+        "central": "Danach wird die Zentrale neu eingerichtet. Das Zurücksetzen ist alternativ auch in der Original-App möglich.",
+        "hue": "Hue-Leuchten gehören zur Philips-Hue-Bridge und werden dort angelernt und zurückgesetzt, nicht über LIVISI. Wie das geht, steht in der Anleitung von Philips Hue.",
+        "wall_switch": "Diese Anleitung stammt aus einem Beitrag der LIVISI-Community. Eine Herstelleranleitung dazu fanden wir nicht."
+      },
+      "methods": {
+        "plug": {
+          "title": "Zwischenstecker",
+          "step_1": "Den Zwischenstecker aus der Steckdose ziehen.",
+          "step_2": "Die Bedientaste gedrückt halten und den Stecker dabei wieder einstecken. Die LED leuchtet.",
+          "step_3": "Die Taste weiter halten. Nach etwa zehn Sekunden blinkt die LED fünfmal kurz. Dann ist der Stecker im Auslieferungszustand."
+        },
+        "battery_button": {
+          "title": "Allgemeines Verfahren (Batterie- oder Netzgerät)",
+          "step_1": "Die Stromversorgung trennen oder die Batterie entnehmen.",
+          "step_2": "Die Setup-/Reset-Taste oder den Drehknopf des Geräts gedrückt halten. Die meisten Geräte haben eine.",
+          "step_3": "Während du die Taste hältst, die Stromversorgung wiederherstellen oder die Batterie einlegen.",
+          "step_4": "Etwa zehn Sekunden weiter gedrückt halten.",
+          "step_5": "Hat die LED fünfmal geblinkt, die Taste loslassen."
+        },
+        "flush_mounted": {
+          "title": "Unterputzgeräte",
+          "step_1": "Die Abdeckung abnehmen.",
+          "step_2": "Die Setup-/Reset-Taste mit einem Stift oder ähnlichem gedrückt halten.",
+          "step_3": "Etwa fünf Sekunden weiter halten.",
+          "step_4": "Hat die LED fünfmal geblinkt, die Taste loslassen.",
+          "step_5": "Die Abdeckung wieder aufsetzen."
+        },
+        "radiator_thermostat": {
+          "title": "Heizkörperthermostat",
+          "step_1": "Eine Batterie entnehmen.",
+          "step_2": "Die Taste Automatik/Manuell gedrückt halten und dabei die Batterie wieder einlegen.",
+          "step_3": "Die Taste etwa zehn Sekunden weiter halten. Die LED leuchtet.",
+          "step_4": "Hat die LED fünfmal kurz geblinkt, ist das Gerät zurückgesetzt. Die Taste loslassen."
+        },
+        "window_contact": {
+          "title": "Tür-/Fensterkontakt",
+          "step_1": "Die Elektronikeinheit abziehen. Auf der Rück- oder Unterseite sitzt die kleine Reset-Taste.",
+          "step_2": "Die Reset-Taste etwa zehn Sekunden gedrückt halten. Die LED leuchtet zuerst dauerhaft.",
+          "step_3": "Hat die LED fünfmal kurz geblinkt, die Taste loslassen."
+        },
+        "wall_transmitter": {
+          "title": "Wandsender",
+          "step_1": "Die Abdeckung abnehmen.",
+          "step_2": "Im Batteriefach die Taste TA1 unter dem Schriftzug „TOP“ gedrückt halten.",
+          "step_3": "Etwa zehn Sekunden weiter halten.",
+          "step_4": "Hat die LED fünfmal geblinkt, die Taste loslassen."
+        },
+        "smoke_detector_long_life": {
+          "title": "Rauchmelder mit Langzeitbatterie",
+          "step_1": "Die Bedientaste gedrückt halten. Nach zwei Sekunden blinkt die LED orange. Weiter halten.",
+          "step_2": "Blinkt die LED rot, die Taste loslassen."
+        },
+        "smoke_detector_standard": {
+          "title": "Rauchmelder ohne Langzeitbatterie",
+          "step_1": "Die Taste mit einem schmalen Gegenstand gedrückt halten, bis ein kurzer Ton erklingt und die LED rot blinkt.",
+          "step_2": "Während die LED blinkt, die Taste erneut drücken und etwa fünf Sekunden halten.",
+          "step_3": "Blinkt die LED nacheinander rot, gelb und grün, die Taste loslassen."
+        },
+        "siren": {
+          "title": "Sirene",
+          "step_1": "Die Taste neben der Beschriftung „Config“ mindestens vier Sekunden gedrückt halten.",
+          "step_2": "Die Signalleuchte blinkt langsam rot.",
+          "step_3": "Die Taste erneut mindestens vier Sekunden drücken.",
+          "step_4": "Die Signalleuchte blinkt nun schneller rot.",
+          "step_5": "Die Taste loslassen."
+        },
+        "power_control": {
+          "title": "Power Control (auch Solar)",
+          "step_1": "Mit einem schmalen Gegenstand die Taste an der Leseeinheit unter dem SmartHome-Symbol gedrückt halten, bei der Solar-Variante mindestens zehn Sekunden. Nach fünf Sekunden leuchtet die Modus-LED, nach zehn Sekunden die Status-LED dauerhaft.",
+          "step_2": "Die Taste loslassen. Modus- und Status-LED blinken danach drei Minuten lang."
+        },
+        "energy_control": {
+          "title": "Energy Control",
+          "step_1": "An der Leseeinheit die Taste mit dem SmartHome-Logo drücken, bis im Display eine „2“ erscheint.",
+          "step_2": "Das Gerät ist nun zurückgesetzt."
+        },
+        "floor_heating": {
+          "title": "Fußbodenheizungssteuerung",
+          "step_1": "Die Abdeckung öffnen. Das Gerät bleibt am Netz.",
+          "step_2": "Die Setup-/Reset-Taste mindestens zehn Sekunden gedrückt halten. Die LED leuchtet dauerhaft.",
+          "step_3": "Hat die LED fünfmal geblinkt, die Taste loslassen."
+        },
+        "central_classic": {
+          "title": "Zentrale Classic",
+          "step_1": "Das Netzteil abziehen.",
+          "step_2": "Die linke Taste unter dem Display gedrückt halten und dabei das Netzteil wieder einstecken.",
+          "step_3": "Weiter halten, bis im Display „RESET“ erscheint. Die LED leuchtet währenddessen dauerhaft.",
+          "step_4": "Bei „RESET“ die Taste loslassen und auf die achtstellige PIN warten.",
+          "step_5": "Die Zentrale ist zurückgesetzt und kann neu eingerichtet werden."
+        },
+        "central_2": {
+          "title": "Zentrale 2.0",
+          "step_1": "Die PAIR-Taste mindestens 30 Sekunden gedrückt halten. Die LED leuchtet währenddessen grün.",
+          "step_2": "Nach dem Loslassen erlischt die LED und leuchtet dann orange, während die Zentrale startet. Das kann einige Minuten dauern, das Gerät nicht vom Strom trennen.",
+          "step_3": "Blinkt die LED schnell grün, ist die Zentrale bereit und kann neu eingerichtet werden."
+        },
+        "wall_switch_surface": {
+          "title": "Wandschalter (Aufputz)",
+          "step_1": "Die weiße Abdeckung abnehmen. Auf der Platine sitzen drei Tasten, eine davon ist mit „Reset“ beschriftet.",
+          "step_2": "Die Reset-Taste etwa zehn Sekunden gedrückt halten.",
+          "step_3": "Die Abdeckung wieder aufsetzen."
+        }
+      }
+    },
     "help": {
       "about_project_description": "Informationen zum Projekt und Hintergrund.",
       "about_project_title": "Über das Projekt",
+      "devices_description": "Gerätesuche mit Anleitungen, zum Beispiel zum Zurücksetzen.",
+      "devices_title": "Geräte-Hilfe",
       "title": "Hilfe",
       "troubleshooting_description": "Häufige Probleme und Lösungen.",
       "troubleshooting_title": "Fehlersuche"
