@@ -1,6 +1,8 @@
 import {Device} from "@/models/Device";
+import {hueParts, readHueLightState} from "@/features/devices/cards/hueLightState";
+import {DIMMER, HUE_LIGHT_TYPES} from "@/lib/FieldConstants";
 
-const LIGHTING_TYPES = ["PSS", "PSSO", "ISS", "ISS2"];
+const LIGHTING_TYPES = ["PSS", "PSSO", "ISS", "ISS2", DIMMER, ...HUE_LIGHT_TYPES];
 const CLIMATE_TYPES = ["VRCC", "WRT"];
 const SECURITY_TYPES = ["WSD2"];
 const DOOR_WINDOW_TYPES = ["WDS"];
@@ -56,11 +58,22 @@ const countByState = (devices: Device[], stateKey: string): number => {
     return devices.filter((device) => readBooleanState(device, stateKey)).length;
 };
 
+/** Switches report `onState`, a dimmer its `dimLevel`, a Hue light `onOff` or its brightness (a Luminaire has two parts). */
+const isLightOn = (device: Device): boolean => {
+    if (HUE_LIGHT_TYPES.includes(device.type)) {
+        return hueParts(device).some((part) => readHueLightState(device, part).on === true);
+    }
+    if (device.type === DIMMER) {
+        return (readNumberState(device, "dimLevel") ?? 0) > 0;
+    }
+    return readBooleanState(device, "onState");
+};
+
 const getLightingSubtitle = (devices: Device[]): string => {
     if (devices.length === 0) {
         return "Noch keine Geräte installiert";
     }
-    const activeCount = countByState(devices, "onState");
+    const activeCount = devices.filter(isLightOn).length;
     return activeCount > 0 ? `${activeCount} Gerät(e) eingeschaltet` : "Alle Geräte aus";
 };
 

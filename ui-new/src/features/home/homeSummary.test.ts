@@ -93,3 +93,34 @@ describe("getDevicesForHomeSection", () => {
         expect(Object.keys(HOME_SECTION_TYPE_GROUPS)).toHaveLength(5);
     });
 });
+
+describe("lighting with Hue lights and dimmers", () => {
+    it("counts every kind of Hue light as lighting", () => {
+        const types = ["OnOffLight", "DimmableLight", "ColorTemperatureLight", "ColorLight", "ExtendedColorLight", "Luminaire"];
+        const devices = types.map((type, index) => device(`h${index}`, type));
+        expect(section(devices, "lighting").deviceCount).toBe(6);
+        expect(getDevicesForHomeSection("lighting", byId(devices))).toHaveLength(6);
+    });
+
+    it("tells which Hue lights are on by onOff or by brightness", () => {
+        const devices = [
+            device("a", "OnOffLight", {onOff: true}),
+            device("b", "DimmableLight", {brightness: 40}),
+            device("c", "ExtendedColorLight", {brightness: 0}),
+            device("d", "OnOffLight", {onOff: false, brightness: 80})
+        ];
+        expect(section(devices, "lighting").subtitle).toBe("2 Gerät(e) eingeschaltet");
+        expect(section([devices[2]], "lighting").subtitle).toBe("Alle Geräte aus");
+    });
+
+    it("counts a dimmer as lighting, on when its level is above zero", () => {
+        expect(section([device("a", "ISD2", {dimLevel: 30})], "lighting")).toMatchObject({deviceCount: 1, subtitle: "1 Gerät(e) eingeschaltet"});
+        expect(section([device("a", "ISD2", {dimLevel: 0})], "lighting").subtitle).toBe("Alle Geräte aus");
+    });
+
+    it("does not count a Hue light as outside or climate", () => {
+        const devices = [device("a", "OnOffLight", {onOff: true})];
+        expect(section(devices, "outside").deviceCount).toBe(0);
+        expect(section(devices, "climate").deviceCount).toBe(0);
+    });
+});
