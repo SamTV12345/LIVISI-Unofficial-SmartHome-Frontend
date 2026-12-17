@@ -5,6 +5,7 @@ mod application;
 mod architecture_tests;
 mod cli;
 mod event_bus;
+mod exposure;
 mod ingest;
 mod logging;
 mod web;

@@ -9,6 +9,9 @@ use livisi_home::domain::socket_event::{Properties, SocketData, SocketEvent};
 use tokio::sync::mpsc;
 use tokio::task::JoinHandle;
 
+use livisi_exposure::domain::StateChange;
+
+use crate::exposure::{ChangeBus, expose};
 use crate::web::ws::LiveFeed;
 
 pub fn spawn(
@@ -16,6 +19,7 @@ pub fn spawn(
     home: HomeService,
     published: Arc<dyn HomeEvents>,
     live: LiveFeed,
+    exposure: ChangeBus,
 ) -> JoinHandle<()> {
     tokio::spawn(async move {
         while let Some(mut event) = events.recv().await {
@@ -30,6 +34,14 @@ pub fn spawn(
 
             // The UI must not wait for the database.
             live.send(&event);
+
+            // Whoever exposes devices learns what the event meant for one.
+            if let Some(id) = &event.device
+                && let Some(device) =
+                    home.read(|home| home.devices.get(id).and_then(|d| expose(id, d)))
+            {
+                exposure.publish(StateChange::Changed(device));
+            }
 
             for change in changes {
                 if let Err(err) = published.publish(&change).await {

@@ -24,6 +24,8 @@ pub fn build(state: AppState) -> Router {
             get(get_sentry_settings).put(update_sentry_settings),
         )
         .route("/sentry/test", post(test_sentry_notification))
+        .route("/exposure/{protocol}", get(get_exposure))
+        .route("/exposure/{protocol}/{device}", put(put_exposure))
         .route("/data/capability", get(get_capabilities_temperature))
         .route("/status", get(get_status))
         .route("/users", get(get_users))
