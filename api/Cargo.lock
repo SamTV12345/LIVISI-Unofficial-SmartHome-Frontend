@@ -1647,10 +1647,12 @@ name = "livisi-postgres"
 version = "0.1.0"
 dependencies = [
  "async-trait",
+ "livisi-exposure",
  "livisi-infrastructure",
  "livisi-sentry",
  "livisi-snapshots",
  "serde_json",
+ "tokio",
  "tokio-postgres",
 ]
 

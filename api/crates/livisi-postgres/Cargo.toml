@@ -2,12 +2,16 @@
 name = "livisi-postgres"
 version = "0.1.0"
 edition = "2024"
-description = "Adapter: keeps the sentry settings and the configuration snapshots in Postgres"
+description = "Adapter: keeps the sentry settings, the configuration snapshots and the exposure selection in Postgres"
 
 [dependencies]
 livisi-infrastructure = { path = "../livisi-infrastructure" }
+livisi-exposure = { path = "../livisi-exposure" }
 livisi-sentry = { path = "../livisi-sentry" }
 livisi-snapshots = { path = "../livisi-snapshots" }
 async-trait = "0.1"
 serde_json = "1.0.150"
 tokio-postgres = { version = "0.7.15", features = ["with-serde_json-1"] }
+
+[dev-dependencies]
+tokio = { version = "1.52.3", features = ["rt", "macros"] }

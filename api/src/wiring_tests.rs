@@ -142,7 +142,13 @@ async fn a_low_battery_reaches_the_webhook_even_after_a_failed_attempt() {
     let live = LiveFeed::new();
     let (events_tx, events_rx) = mpsc::channel(8);
     let published: Arc<dyn HomeEvents> = Arc::new(BusHomeEvents::new(bus.clone()));
-    crate::ingest::spawn(events_rx, home.clone(), published, live);
+    crate::ingest::spawn(
+        events_rx,
+        home.clone(),
+        published,
+        live,
+        crate::exposure::ChangeBus::new(),
+    );
 
     let event: SocketEvent = serde_json::from_value(json!({
         "type": "StateChanged",
@@ -213,4 +219,48 @@ async fn a_refresh_is_snapshotted_and_can_be_restored() {
     assert_eq!(home.read(|data| data.devices.len()), 1);
 
     processor.stop(Duration::from_secs(2)).await;
+}
+
+#[tokio::test]
+async fn an_event_of_the_shc_reaches_whoever_listens_for_exposed_devices() {
+    use livisi_exposure::application::StateChanges;
+    use livisi_exposure::domain::{Ability, StateChange};
+
+    let home = home_with_front_door();
+    let (events_tx, events_rx) = mpsc::channel(8);
+    let published: Arc<dyn HomeEvents> = Arc::new(NoEvents);
+    let changes = crate::exposure::ChangeBus::new();
+    let mut stream = changes.subscribe();
+    crate::ingest::spawn(events_rx, home, published, LiveFeed::new(), changes);
+
+    let event: SocketEvent = serde_json::from_value(json!({
+        "type": "StateChanged",
+        "namespace": "core.RWE",
+        "desc": "/desc",
+        "source": "/capability/cap-1",
+        "timestamp": "2024-01-02T00:00:00Z",
+        "properties": { "isOpen": true }
+    }))
+    .unwrap();
+    events_tx.send(event).await.unwrap();
+
+    let change = tokio::time::timeout(Duration::from_secs(5), stream.next())
+        .await
+        .expect("no change arrived")
+        .unwrap();
+    let StateChange::Changed(device) = change else {
+        panic!("unexpected {change:?}");
+    };
+    assert_eq!(device.name, "Front Door");
+    assert_eq!(device.abilities, vec![Ability::Contact { open: true }]);
+}
+
+/// Publishes nowhere; these tests do not look at the durable bus.
+struct NoEvents;
+
+#[async_trait::async_trait]
+impl HomeEvents for NoEvents {
+    async fn publish(&self, _event: &livisi_home::domain::HomeEvent) -> Result<(), String> {
+        Ok(())
+    }
 }

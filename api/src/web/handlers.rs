@@ -6,6 +6,8 @@ use serde::Serialize;
 use serde_json::{Value, json};
 use utoipa::OpenApi;
 
+use livisi_exposure::application::ExposureError;
+use livisi_exposure::domain::{Ability, DeviceId, Protocol};
 use livisi_home::application::{ControllerError, SunTimesError};
 use livisi_home::domain::action::ActionPost;
 use livisi_home::domain::email::EmailAPI;
@@ -416,4 +418,101 @@ fn map_livisi_error(err: ErrorConstruct) -> Response {
     let status =
         StatusCode::from_u16(err.http_status()).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
     (status, Json(err)).into_response()
+}
+
+/// The protocols a device can be offered to. A new adapter adds its name here.
+const EXPOSURE_PROTOCOLS: [&str; 1] = ["matter"];
+
+fn exposure_protocol(name: &str) -> Option<Protocol> {
+    if EXPOSURE_PROTOCOLS.contains(&name) {
+        Protocol::new(name).ok()
+    } else {
+        None
+    }
+}
+
+fn unknown_protocol(name: &str) -> Response {
+    (
+        StatusCode::NOT_FOUND,
+        Json(json!({ "error": format!("unknown protocol {name}") })),
+    )
+        .into_response()
+}
+
+fn exposure_error(error: ExposureError) -> Response {
+    let (status, message) = match error {
+        ExposureError::UnknownDevice => (StatusCode::NOT_FOUND, "no such device".to_string()),
+        ExposureError::NotExposed => (StatusCode::FORBIDDEN, "device is not selected".to_string()),
+        ExposureError::Unsupported => (
+            StatusCode::BAD_REQUEST,
+            "the device cannot do that".to_string(),
+        ),
+        ExposureError::Home(error) => (StatusCode::BAD_GATEWAY, error.0),
+        ExposureError::Store(error) => (StatusCode::INTERNAL_SERVER_ERROR, error.0),
+    };
+    (status, Json(json!({ "error": message }))).into_response()
+}
+
+fn ability_name(ability: &Ability) -> &'static str {
+    match ability {
+        Ability::Switch { .. } => "switch",
+        Ability::Thermostat { .. } => "thermostat",
+        Ability::Contact { .. } => "contact",
+    }
+}
+
+/// Every device that can be offered to the protocol, and whether it is.
+pub(crate) async fn get_exposure(
+    State(state): State<AppState>,
+    Path(name): Path<String>,
+) -> Response {
+    let Some(protocol) = exposure_protocol(&name) else {
+        return unknown_protocol(&name);
+    };
+    let (candidates, selected) = match tokio::try_join!(
+        state.exposure.candidates(),
+        state.exposure.exposed(&protocol)
+    ) {
+        Ok(both) => both,
+        Err(error) => return exposure_error(error),
+    };
+    let devices: Vec<Value> = candidates
+        .iter()
+        .map(|device| {
+            json!({
+                "id": device.id.0,
+                "name": device.name,
+                "room": device.room,
+                "abilities": device.abilities.iter().map(ability_name).collect::<Vec<_>>(),
+                "reachable": device.reachable,
+                "selected": selected.iter().any(|chosen| chosen.id == device.id),
+            })
+        })
+        .collect();
+    Json(json!({ "devices": devices })).into_response()
+}
+
+#[derive(serde::Deserialize)]
+pub(crate) struct ExposureSelection {
+    selected: bool,
+}
+
+/// Offers a device to the protocol, or takes it back.
+pub(crate) async fn put_exposure(
+    State(state): State<AppState>,
+    Path((name, device)): Path<(String, String)>,
+    Json(body): Json<ExposureSelection>,
+) -> Response {
+    let Some(protocol) = exposure_protocol(&name) else {
+        return unknown_protocol(&name);
+    };
+    let device = DeviceId(device);
+    match state
+        .exposure
+        .select(&protocol, &device, body.selected)
+        .await
+    {
+        Ok(()) => Json(json!({ "id": device.0, "selected": body.selected })).into_response(),
+        Err(error) => exposure_error(error),
+    }
 }

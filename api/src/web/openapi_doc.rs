@@ -539,6 +539,52 @@ fn get_sentry_settings_doc() {}
 )]
 fn put_sentry_settings_doc() {}
 
+#[derive(Serialize, Deserialize, ToSchema)]
+pub struct ExposureDeviceDoc {
+    pub id: String,
+    pub name: String,
+    pub room: Option<String>,
+    pub abilities: Vec<String>,
+    pub reachable: bool,
+    pub selected: bool,
+}
+
+#[derive(Serialize, Deserialize, ToSchema)]
+pub struct ExposureListDoc {
+    pub devices: Vec<ExposureDeviceDoc>,
+}
+
+#[derive(Serialize, Deserialize, ToSchema)]
+pub struct ExposureSelectionDoc {
+    pub selected: bool,
+}
+
+#[utoipa::path(
+    get,
+    path = "/exposure/{protocol}",
+    params(("protocol" = String, Path, description = "The protocol, e.g. matter")),
+    responses(
+        (status = 200, description = "Devices that can be offered to the protocol", body = ExposureListDoc),
+        (status = 404, description = "Unknown protocol")
+    )
+)]
+fn get_exposure_doc() {}
+
+#[utoipa::path(
+    put,
+    path = "/exposure/{protocol}/{device}",
+    params(
+        ("protocol" = String, Path, description = "The protocol, e.g. matter"),
+        ("device" = String, Path, description = "The device id")
+    ),
+    request_body = ExposureSelectionDoc,
+    responses(
+        (status = 200, description = "Selection changed", body = ExposureSelectionDoc),
+        (status = 404, description = "Unknown protocol or device")
+    )
+)]
+fn put_exposure_doc() {}
+
 #[utoipa::path(
     post,
     path = "/sentry/test",
@@ -634,6 +680,8 @@ fn get_capability_history_doc() {}
         put_email_settings_doc,
         get_email_test_doc,
         get_sentry_settings_doc,
+        get_exposure_doc,
+        put_exposure_doc,
         put_sentry_settings_doc,
         post_sentry_test_doc,
         get_event_stats_doc,
@@ -644,6 +692,9 @@ fn get_capability_history_doc() {}
     components(
         schemas(
             LoginRequestDoc,
+            ExposureListDoc,
+            ExposureDeviceDoc,
+            ExposureSelectionDoc,
             MessageTemplateDoc,
             MessageTemplatesDoc,
             DeviceStateEntryDoc,

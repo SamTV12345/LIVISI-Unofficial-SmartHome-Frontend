@@ -11,13 +11,14 @@ use std::time::Duration;
 
 use axum::Router;
 use livisi_events::{EventBus, EventBusConfig, ProcessorHandle};
+use livisi_exposure::application::ExposureService;
 use livisi_home::application::{HomeEvents, HomeService, HomeState};
 use livisi_home::domain::Home;
 use livisi_infrastructure::Database;
 use livisi_notifiers::HttpNotifier;
 use livisi_postgres::{
-    PostgresAssetsRepository, PostgresPluginTextsRepository, PostgresSettingsRepository,
-    PostgresSnapshotRepository,
+    PostgresAssetsRepository, PostgresExposureStore, PostgresPluginTextsRepository,
+    PostgresSettingsRepository, PostgresSnapshotRepository,
 };
 use livisi_sentry::application::SentryService;
 use livisi_shc::{ShcClient, ShcController};
@@ -27,6 +28,7 @@ use tokio::sync::mpsc;
 
 use crate::cli::Args;
 use crate::event_bus::{BusHomeEvents, subscribe_sentry, subscribe_snapshots};
+use crate::exposure::{ChangeBus, ShcHomeAccess};
 use crate::web::auth::{AuthRuntime, Lookup, build_auth_runtime_from, process_env};
 use crate::web::health::shutdown_signal;
 use crate::web::plugin_texts::PluginTextStore;
@@ -41,6 +43,7 @@ pub(crate) struct AppState {
     pub bus: Arc<EventBus>,
     pub sentry: Arc<SentryService>,
     pub live: LiveFeed,
+    pub exposure: Arc<ExposureService>,
     pub assets: Arc<dyn AssetStore>,
     pub resource_base_url: String,
     pub plugin_texts: Arc<dyn PluginTextStore>,
@@ -149,6 +152,12 @@ impl Application {
         );
         let assets = Arc::new(PostgresAssetsRepository::new(database.clone()).await?);
         let plugin_texts = Arc::new(PostgresPluginTextsRepository::new(database.clone()).await?);
+        let changes = ChangeBus::new();
+        let exposure = Arc::new(ExposureService::new(
+            Arc::new(ShcHomeAccess::new(home.clone())),
+            Arc::new(changes.clone()),
+            Arc::new(PostgresExposureStore::new(database.clone()).await?),
+        ));
         let snapshots = Snapshots::new(
             Arc::new(PostgresSnapshotRepository::new(database).await?),
             Arc::new(HomeConfig(state)),
@@ -177,7 +186,13 @@ impl Application {
         // Realtime events of the SHC
         if args.file.is_none() {
             let (events_tx, events_rx) = mpsc::channel(1024);
-            ingest::spawn(events_rx, home.clone(), published.clone(), live.clone());
+            ingest::spawn(
+                events_rx,
+                home.clone(),
+                published.clone(),
+                live.clone(),
+                changes.clone(),
+            );
             let classic = home.clone();
             livisi_shc::listener::spawn(
                 client.clone(),
@@ -193,6 +208,7 @@ impl Application {
             bus,
             sentry,
             live,
+            exposure,
             assets,
             resource_base_url: base_url.replace(":8080", ""),
             plugin_texts,
