@@ -1,0 +1,11 @@
+[package]
+name = "livisi-exposure"
+version = "0.1.0"
+edition = "2024"
+description = "Exposure (supporting subdomain): which devices are offered to the outside, to which protocol, and what they may be told. No I/O and no protocol: Matter, MQTT and the like are adapters."
+
+[dependencies]
+async-trait = "0.1"
+
+[dev-dependencies]
+tokio = { version = "1.52.3", features = ["rt", "macros"] }
