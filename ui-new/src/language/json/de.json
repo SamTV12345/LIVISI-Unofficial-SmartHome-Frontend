@@ -2222,11 +2222,13 @@
         "energy_control": "Energy Control",
         "central_classic": "Zentrale (Classic, mit Display)",
         "central_2": "Zentrale 2.0",
-        "hue": "Philips-Hue-Leuchten"
+        "hue": "Philips-Hue-Leuchten",
+        "wall_switch": "Wandschalter (Aufputz)"
       },
       "notes": {
         "central": "Danach wird die Zentrale neu eingerichtet. Das Zurücksetzen ist alternativ auch in der Original-App möglich.",
-        "hue": "Hue-Leuchten gehören zur Philips-Hue-Bridge und werden dort angelernt und zurückgesetzt, nicht über LIVISI. Wie das geht, steht in der Anleitung von Philips Hue."
+        "hue": "Hue-Leuchten gehören zur Philips-Hue-Bridge und werden dort angelernt und zurückgesetzt, nicht über LIVISI. Wie das geht, steht in der Anleitung von Philips Hue.",
+        "wall_switch": "Diese Anleitung stammt aus einem Beitrag der LIVISI-Community. Eine Herstelleranleitung dazu fanden wir nicht."
       },
       "methods": {
         "plug": {
@@ -2319,6 +2321,12 @@
           "step_1": "Die PAIR-Taste mindestens 30 Sekunden gedrückt halten. Die LED leuchtet währenddessen grün.",
           "step_2": "Nach dem Loslassen erlischt die LED und leuchtet dann orange, während die Zentrale startet. Das kann einige Minuten dauern, das Gerät nicht vom Strom trennen.",
           "step_3": "Blinkt die LED schnell grün, ist die Zentrale bereit und kann neu eingerichtet werden."
+        },
+        "wall_switch_surface": {
+          "title": "Wandschalter (Aufputz)",
+          "step_1": "Die weiße Abdeckung abnehmen. Auf der Platine sitzen drei Tasten, eine davon ist mit „Reset“ beschriftet.",
+          "step_2": "Die Reset-Taste etwa zehn Sekunden gedrückt halten.",
+          "step_3": "Die Abdeckung wieder aufsetzen."
         }
       }
     },

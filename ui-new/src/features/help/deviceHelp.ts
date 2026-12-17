@@ -10,6 +10,7 @@ export type ResetMethodId =
     | "radiator_thermostat"
     | "window_contact"
     | "wall_transmitter"
+    | "wall_switch_surface"
     | "smoke_detector_long_life"
     | "smoke_detector_standard"
     | "siren"
@@ -26,6 +27,7 @@ export const RESET_METHOD_STEPS: Record<ResetMethodId, number> = {
     radiator_thermostat: 4,
     window_contact: 3,
     wall_transmitter: 4,
+    wall_switch_surface: 3,
     smoke_detector_long_life: 2,
     smoke_detector_standard: 3,
     siren: 5,
@@ -60,6 +62,7 @@ export const DEVICE_HELP: DeviceHelpEntry[] = [
     {id: "room_thermostat", types: [], keywords: ["raumthermostat", "wrt", "thermostat"], methods: ["battery_button"], general: true, readdable: true},
     {id: "window_contact", types: ["WDS"], keywords: ["tuer", "tür", "fenster", "kontakt", "sensor", "wds", "door", "window"], methods: ["window_contact"], readdable: true},
     {id: "wall_transmitter", types: ["WSC2"], keywords: ["wandsender", "taster", "schalter", "wsc", "wsc2"], methods: ["wall_transmitter"], readdable: true},
+    {id: "wall_switch", types: [], keywords: ["wandschalter", "aufputz", "schalter", "taster"], methods: ["wall_switch_surface"], note: "wall_switch", readdable: true},
     {id: "light_switch", types: ["ISS", "ISS2"], keywords: ["lichtschalter", "unterputz", "schaltaktor", "iss", "iss2"], methods: ["flush_mounted"], general: true, readdable: true},
     {id: "dimmer", types: ["ISD2"], keywords: ["dimmer", "unterputz", "dimmaktor", "isd"], methods: ["flush_mounted"], general: true, readdable: true},
     {id: "shutter", types: ["ISR2"], keywords: ["rollladen", "jalousie", "unterputz", "rolladenaktor", "isr"], methods: ["flush_mounted"], general: true, readdable: true},

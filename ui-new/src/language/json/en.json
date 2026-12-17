@@ -376,11 +376,13 @@
         "energy_control": "Energy Control",
         "central_classic": "Central unit (Classic, with display)",
         "central_2": "Central unit 2.0",
-        "hue": "Philips Hue lights"
+        "hue": "Philips Hue lights",
+        "wall_switch": "Wall switch (surface-mounted)"
       },
       "notes": {
         "central": "Afterwards the central unit is set up again. It can alternatively be reset in the original app.",
-        "hue": "Hue lights belong to the Philips Hue Bridge and are paired and reset there, not through LIVISI. See the Philips Hue instructions."
+        "hue": "Hue lights belong to the Philips Hue Bridge and are paired and reset there, not through LIVISI. See the Philips Hue instructions.",
+        "wall_switch": "These steps come from a LIVISI community post. We did not find a manufacturer manual for it."
       },
       "methods": {
         "plug": {
@@ -473,6 +475,12 @@
           "step_1": "Hold the PAIR button for at least 30 seconds. The LED stays green meanwhile.",
           "step_2": "After you release it the LED goes off and then glows orange while the central unit boots. This can take several minutes, do not unplug it.",
           "step_3": "When the LED flashes green quickly the central unit is ready and can be set up again."
+        },
+        "wall_switch_surface": {
+          "title": "Wall switch (surface-mounted)",
+          "step_1": "Remove the white cover. The board has three buttons, one of them labelled \"Reset\".",
+          "step_2": "Hold the Reset button for about ten seconds.",
+          "step_3": "Refit the cover."
         }
       }
     },

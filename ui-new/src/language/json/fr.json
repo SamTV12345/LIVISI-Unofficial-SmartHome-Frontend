@@ -369,11 +369,13 @@
         "energy_control": "Energy Control",
         "central_classic": "Centrale (Classic, avec écran)",
         "central_2": "Centrale 2.0",
-        "hue": "Ampoules Philips Hue"
+        "hue": "Ampoules Philips Hue",
+        "wall_switch": "Interrupteur mural (apparent)"
       },
       "notes": {
         "central": "La centrale est ensuite reconfigurée. Elle peut aussi être réinitialisée dans l'application d'origine.",
-        "hue": "Les ampoules Hue dépendent du pont Philips Hue : elles y sont appairées et réinitialisées, pas via LIVISI. Voir la notice de Philips Hue."
+        "hue": "Les ampoules Hue dépendent du pont Philips Hue : elles y sont appairées et réinitialisées, pas via LIVISI. Voir la notice de Philips Hue.",
+        "wall_switch": "Ces étapes viennent d'un message de la communauté LIVISI. Nous n'avons pas trouvé de notice du fabricant."
       },
       "methods": {
         "plug": {
@@ -466,6 +468,12 @@
           "step_1": "Maintenir le bouton PAIR pendant au moins 30 secondes. La LED reste verte pendant ce temps.",
           "step_2": "Après le relâchement, la LED s'éteint puis devient orange pendant le démarrage de la centrale. Cela peut prendre plusieurs minutes ; ne pas débrancher.",
           "step_3": "Quand la LED clignote rapidement en vert, la centrale est prête et peut être reconfigurée."
+        },
+        "wall_switch_surface": {
+          "title": "Interrupteur mural (apparent)",
+          "step_1": "Retirer le cache blanc. La carte comporte trois boutons, dont un marqué « Reset ».",
+          "step_2": "Maintenir le bouton Reset pendant environ dix secondes.",
+          "step_3": "Remettre le cache."
         }
       }
     },
