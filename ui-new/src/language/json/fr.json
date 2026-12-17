@@ -332,9 +332,148 @@
       "remove_period": "Supprimer période",
       "time_spans_count": "{{count}} heure plages"
     },
+    "device_help": {
+      "title": "Aide appareils",
+      "search_placeholder": "Rechercher un appareil, p. ex. prise ou PSS",
+      "search_label": "Rechercher un appareil",
+      "no_results": "Aucun appareil trouvé. Essayez le nom ou le code de type (p. ex. WDS).",
+      "intro": "Recherchez un appareil et consultez comment le remettre aux réglages d'usine.",
+      "reset_heading": "Réinitialisation",
+      "type_label": "Type",
+      "general_hint": "Nous n'avons pas trouvé de notice pour ce modèle précis. La méthode générale est affichée ; les étapes peuvent différer.",
+      "after_reset": "L'appareil peut ensuite être appairé à nouveau :",
+      "add_device": "Ajouter un appareil",
+      "disclaimer": "Les étapes proviennent de notices de fabricants et de la communauté et n'ont pas été testées par nous sur de vrais appareils.",
+      "sources_title": "Sources",
+      "sources": {
+        "lsh_reset": "Communauté LSH : réinitialisation d'usine",
+        "pss_manual": "Prise intermédiaire RWE SmartHome : notice de montage et d'utilisation",
+        "window_contact_thread": "Message de la communauté : réinitialiser le contact de porte/fenêtre",
+        "radiator_article": "Réinitialiser le thermostat de radiateur (cite la notice du fabricant)"
+      },
+      "devices": {
+        "plug": "Prise intermédiaire",
+        "plug_outdoor": "Prise intermédiaire extérieure",
+        "radiator_thermostat": "Thermostat de radiateur",
+        "room_thermostat": "Thermostat d'ambiance",
+        "window_contact": "Contact de porte/fenêtre",
+        "wall_transmitter": "Émetteur mural",
+        "light_switch": "Interrupteur d'éclairage (encastré)",
+        "dimmer": "Variateur (encastré)",
+        "shutter": "Actionneur de volet (encastré)",
+        "smoke_detector": "Détecteur de fumée",
+        "motion_detector": "Détecteur de mouvement",
+        "siren": "Sirène",
+        "floor_heating": "Commande de chauffage au sol",
+        "power_control": "Power Control",
+        "energy_control": "Energy Control",
+        "central_classic": "Centrale (Classic, avec écran)",
+        "central_2": "Centrale 2.0",
+        "hue": "Ampoules Philips Hue"
+      },
+      "notes": {
+        "central": "La centrale est ensuite reconfigurée. Elle peut aussi être réinitialisée dans l'application d'origine.",
+        "hue": "Les ampoules Hue dépendent du pont Philips Hue : elles y sont appairées et réinitialisées, pas via LIVISI. Voir la notice de Philips Hue."
+      },
+      "methods": {
+        "plug": {
+          "title": "Prise intermédiaire",
+          "step_1": "Retirer la prise intermédiaire de la prise murale.",
+          "step_2": "Maintenir le bouton de commande enfoncé et rebrancher la prise en le maintenant. La LED s'allume.",
+          "step_3": "Continuer à maintenir. Après environ dix secondes, la LED clignote brièvement cinq fois. La prise est alors dans son état d'origine."
+        },
+        "battery_button": {
+          "title": "Méthode générale (appareils à pile ou secteur)",
+          "step_1": "Couper l'alimentation ou retirer la pile.",
+          "step_2": "Maintenir enfoncé le bouton Setup/Reset ou la molette de l'appareil. La plupart des appareils en ont un.",
+          "step_3": "En le maintenant, rétablir l'alimentation ou remettre la pile.",
+          "step_4": "Continuer à maintenir pendant environ dix secondes.",
+          "step_5": "Quand la LED a clignoté cinq fois, relâcher le bouton."
+        },
+        "flush_mounted": {
+          "title": "Appareils encastrés",
+          "step_1": "Retirer le cache.",
+          "step_2": "Maintenir le bouton Setup/Reset avec un stylo ou un objet similaire.",
+          "step_3": "Continuer à maintenir pendant environ cinq secondes.",
+          "step_4": "Quand la LED a clignoté cinq fois, relâcher le bouton.",
+          "step_5": "Remettre le cache."
+        },
+        "radiator_thermostat": {
+          "title": "Thermostat de radiateur",
+          "step_1": "Retirer une pile.",
+          "step_2": "Maintenir enfoncé le bouton Auto/Manuel et remettre la pile en le maintenant.",
+          "step_3": "Continuer à maintenir environ dix secondes de plus. La LED s'allume.",
+          "step_4": "Quand la LED a clignoté brièvement cinq fois, l'appareil est réinitialisé. Relâcher le bouton."
+        },
+        "window_contact": {
+          "title": "Contact de porte/fenêtre",
+          "step_1": "Retirer l'unité électronique. Le petit bouton de réinitialisation se trouve au dos ou en dessous.",
+          "step_2": "Maintenir le bouton de réinitialisation environ dix secondes. La LED reste d'abord allumée.",
+          "step_3": "Quand la LED a clignoté brièvement cinq fois, relâcher le bouton."
+        },
+        "wall_transmitter": {
+          "title": "Émetteur mural",
+          "step_1": "Retirer le cache.",
+          "step_2": "Dans le compartiment à piles, maintenir le bouton TA1 situé sous l'inscription « TOP ».",
+          "step_3": "Continuer à maintenir pendant environ dix secondes.",
+          "step_4": "Quand la LED a clignoté cinq fois, relâcher le bouton."
+        },
+        "smoke_detector_long_life": {
+          "title": "Détecteur de fumée avec pile longue durée",
+          "step_1": "Maintenir le bouton de commande. Après deux secondes, la LED clignote en orange. Continuer à maintenir.",
+          "step_2": "Quand la LED clignote en rouge, relâcher le bouton."
+        },
+        "smoke_detector_standard": {
+          "title": "Détecteur de fumée sans pile longue durée",
+          "step_1": "Avec un objet fin, maintenir le bouton jusqu'à un bref signal sonore et au clignotement rouge de la LED.",
+          "step_2": "Pendant que la LED clignote, appuyer de nouveau sur le bouton et le maintenir environ cinq secondes.",
+          "step_3": "Quand la LED clignote successivement en rouge, jaune et vert, relâcher le bouton."
+        },
+        "siren": {
+          "title": "Sirène",
+          "step_1": "Maintenir le bouton à côté de l'inscription « Config » pendant au moins quatre secondes.",
+          "step_2": "Le voyant clignote lentement en rouge.",
+          "step_3": "Appuyer de nouveau sur le bouton pendant au moins quatre secondes.",
+          "step_4": "Le voyant clignote maintenant plus vite en rouge.",
+          "step_5": "Relâcher le bouton."
+        },
+        "power_control": {
+          "title": "Power Control (aussi Solar)",
+          "step_1": "Avec un objet fin, maintenir le bouton de l'unité de lecture sous le symbole SmartHome, au moins dix secondes pour la variante Solar. Après cinq secondes, la LED de mode s'allume ; après dix secondes, la LED d'état reste allumée.",
+          "step_2": "Relâcher le bouton. Les LED de mode et d'état clignotent ensuite pendant trois minutes."
+        },
+        "energy_control": {
+          "title": "Energy Control",
+          "step_1": "Sur l'unité de lecture, appuyer sur le bouton avec le logo SmartHome jusqu'à ce qu'un « 2 » s'affiche à l'écran.",
+          "step_2": "L'appareil est maintenant réinitialisé."
+        },
+        "floor_heating": {
+          "title": "Commande de chauffage au sol",
+          "step_1": "Ouvrir le cache. L'appareil reste branché au secteur.",
+          "step_2": "Maintenir le bouton Setup/Reset pendant au moins dix secondes. La LED reste allumée.",
+          "step_3": "Quand la LED a clignoté cinq fois, relâcher le bouton."
+        },
+        "central_classic": {
+          "title": "Centrale Classic",
+          "step_1": "Débrancher le bloc d'alimentation.",
+          "step_2": "Maintenir le bouton gauche sous l'écran et rebrancher le bloc d'alimentation en le maintenant.",
+          "step_3": "Continuer à maintenir jusqu'à ce que « RESET » s'affiche à l'écran. La LED reste allumée pendant ce temps.",
+          "step_4": "À « RESET », relâcher le bouton et attendre le code PIN à huit chiffres.",
+          "step_5": "La centrale est réinitialisée et peut être reconfigurée."
+        },
+        "central_2": {
+          "title": "Centrale 2.0",
+          "step_1": "Maintenir le bouton PAIR pendant au moins 30 secondes. La LED reste verte pendant ce temps.",
+          "step_2": "Après le relâchement, la LED s'éteint puis devient orange pendant le démarrage de la centrale. Cela peut prendre plusieurs minutes ; ne pas débrancher.",
+          "step_3": "Quand la LED clignote rapidement en vert, la centrale est prête et peut être reconfigurée."
+        }
+      }
+    },
     "help": {
       "about_project_description": "Informations sur le projet et le contexte.",
       "about_project_title": "À propos du projet",
+      "devices_description": "Recherche d'appareils avec notices, p. ex. pour la réinitialisation.",
+      "devices_title": "Aide appareils",
       "title": "Aide",
       "troubleshooting_description": "Problèmes fréquents et solutions.",
       "troubleshooting_title": "Dépannage"

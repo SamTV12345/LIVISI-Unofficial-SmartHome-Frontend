@@ -339,9 +339,148 @@
       "remove_period": "Remove period",
       "time_spans_count": "{{count}} time spans"
     },
+    "device_help": {
+      "title": "Device help",
+      "search_placeholder": "Search a device, e.g. plug or PSS",
+      "search_label": "Search device",
+      "no_results": "No device found. Try the name or the type code (e.g. WDS).",
+      "intro": "Search for a device and look up how to reset it to factory settings.",
+      "reset_heading": "Reset",
+      "type_label": "Type",
+      "general_hint": "We found no instructions for exactly this model. The general method is shown; the steps may differ.",
+      "after_reset": "After that the device can be paired again:",
+      "add_device": "Add device",
+      "disclaimer": "The steps come from manufacturer manuals and the community and have not been tried by us on real devices.",
+      "sources_title": "Sources",
+      "sources": {
+        "lsh_reset": "LSH Community: factory reset",
+        "pss_manual": "RWE SmartHome plug-in adapter: installation and operating manual",
+        "window_contact_thread": "Community post: resetting the door/window contact",
+        "radiator_article": "Resetting the radiator thermostat (quotes the manufacturer manual)"
+      },
+      "devices": {
+        "plug": "Plug-in adapter",
+        "plug_outdoor": "Plug-in adapter outdoor",
+        "radiator_thermostat": "Radiator thermostat",
+        "room_thermostat": "Room thermostat",
+        "window_contact": "Door/window contact",
+        "wall_transmitter": "Wall transmitter",
+        "light_switch": "Light switch (flush-mounted)",
+        "dimmer": "Dimmer (flush-mounted)",
+        "shutter": "Shutter actuator (flush-mounted)",
+        "smoke_detector": "Smoke detector",
+        "motion_detector": "Motion detector",
+        "siren": "Siren",
+        "floor_heating": "Underfloor heating controller",
+        "power_control": "Power Control",
+        "energy_control": "Energy Control",
+        "central_classic": "Central unit (Classic, with display)",
+        "central_2": "Central unit 2.0",
+        "hue": "Philips Hue lights"
+      },
+      "notes": {
+        "central": "Afterwards the central unit is set up again. It can alternatively be reset in the original app.",
+        "hue": "Hue lights belong to the Philips Hue Bridge and are paired and reset there, not through LIVISI. See the Philips Hue instructions."
+      },
+      "methods": {
+        "plug": {
+          "title": "Plug-in adapter",
+          "step_1": "Pull the plug-in adapter out of the socket.",
+          "step_2": "Hold the operating button and plug the adapter back in while holding it. The LED lights up.",
+          "step_3": "Keep holding. After about ten seconds the LED blinks briefly five times. The plug is now in its delivery state."
+        },
+        "battery_button": {
+          "title": "General method (battery or mains devices)",
+          "step_1": "Cut the power or remove the battery.",
+          "step_2": "Press and hold the device's setup/reset button or rotary knob. Most devices have one.",
+          "step_3": "While still holding it, restore the power or reinsert the battery.",
+          "step_4": "Keep holding for about ten seconds.",
+          "step_5": "When the LED has flashed five times, release the button."
+        },
+        "flush_mounted": {
+          "title": "Flush-mounted devices",
+          "step_1": "Remove the cover.",
+          "step_2": "Hold the setup/reset button with a pen or similar object.",
+          "step_3": "Keep holding for about five seconds.",
+          "step_4": "When the LED has flashed five times, release the button.",
+          "step_5": "Refit the cover."
+        },
+        "radiator_thermostat": {
+          "title": "Radiator thermostat",
+          "step_1": "Remove one battery.",
+          "step_2": "Hold the Auto/Manual button and reinsert the battery while holding it.",
+          "step_3": "Keep holding for about ten more seconds. The LED lights up.",
+          "step_4": "When the LED has blinked briefly five times the device is reset. Release the button."
+        },
+        "window_contact": {
+          "title": "Door/window contact",
+          "step_1": "Pull off the electronics unit. The small reset button is on its back or underside.",
+          "step_2": "Hold the reset button for about ten seconds. The LED lights up steadily at first.",
+          "step_3": "When the LED has blinked briefly five times, release the button."
+        },
+        "wall_transmitter": {
+          "title": "Wall transmitter",
+          "step_1": "Remove the cover.",
+          "step_2": "In the battery compartment, hold the button labelled TA1 below the \"TOP\" text.",
+          "step_3": "Keep holding for about ten seconds.",
+          "step_4": "When the LED has flashed five times, release the button."
+        },
+        "smoke_detector_long_life": {
+          "title": "Smoke detector with long-life battery",
+          "step_1": "Hold the operating button. After two seconds the LED blinks orange. Keep holding.",
+          "step_2": "When the LED blinks red, release the button."
+        },
+        "smoke_detector_standard": {
+          "title": "Smoke detector without long-life battery",
+          "step_1": "Using a narrow object, hold the button until a short tone sounds and the LED blinks red.",
+          "step_2": "While the LED is blinking, press the button again and hold it for about five seconds.",
+          "step_3": "When the LED blinks red, yellow and green in turn, release the button."
+        },
+        "siren": {
+          "title": "Siren",
+          "step_1": "Hold the button next to the \"Config\" label for at least four seconds.",
+          "step_2": "The signal light starts to blink red slowly.",
+          "step_3": "Press the button again for at least four seconds.",
+          "step_4": "The signal light now blinks red faster.",
+          "step_5": "Release the button."
+        },
+        "power_control": {
+          "title": "Power Control (also Solar)",
+          "step_1": "Using a narrow object, hold the button on the reader unit below the SmartHome symbol, for the Solar variant at least ten seconds. After five seconds the mode LED lights up, after ten seconds the status LED lights up steadily.",
+          "step_2": "Release the button. The mode and status LEDs then blink for three minutes."
+        },
+        "energy_control": {
+          "title": "Energy Control",
+          "step_1": "On the reader unit, press the button with the SmartHome logo until a \"2\" appears on the display.",
+          "step_2": "The device is now reset."
+        },
+        "floor_heating": {
+          "title": "Underfloor heating controller",
+          "step_1": "Open the cover. Leave the device connected to mains power.",
+          "step_2": "Hold the setup/reset button for at least ten seconds. The LED stays on steadily.",
+          "step_3": "When the LED has flashed five times, release the button."
+        },
+        "central_classic": {
+          "title": "Classic central unit",
+          "step_1": "Unplug the power adapter.",
+          "step_2": "Hold the left button under the display and plug the adapter back in while holding it.",
+          "step_3": "Keep holding until \"RESET\" appears on the display. The LED stays on steadily meanwhile.",
+          "step_4": "At \"RESET\" release the button and wait for the eight-digit PIN.",
+          "step_5": "The central unit is reset and can be set up again."
+        },
+        "central_2": {
+          "title": "Central unit 2.0",
+          "step_1": "Hold the PAIR button for at least 30 seconds. The LED stays green meanwhile.",
+          "step_2": "After you release it the LED goes off and then glows orange while the central unit boots. This can take several minutes, do not unplug it.",
+          "step_3": "When the LED flashes green quickly the central unit is ready and can be set up again."
+        }
+      }
+    },
     "help": {
       "about_project_description": "Project and background information.",
       "about_project_title": "About the Project",
+      "devices_description": "Device search with instructions, for example how to reset.",
+      "devices_title": "Device help",
       "title": "Help",
       "troubleshooting_description": "Common issues and solutions.",
       "troubleshooting_title": "Troubleshooting"

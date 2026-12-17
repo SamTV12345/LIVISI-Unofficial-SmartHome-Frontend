@@ -115,6 +115,10 @@ const aboutPage = page(
     () => import('@/features/help/AboutPage'),
     (module) => module.AboutPage,
 )
+const deviceHelpPage = page(
+    () => import('@/features/help/DeviceHelpPage'),
+    (module) => module.DeviceHelpPage,
+)
 const errorPage = page(
     () => import('@/features/help/ErrorPage'),
     (module) => module.ErrorPage,
@@ -204,6 +208,7 @@ export const routes: RouteObject[] = [
                         children: [
                             { index: true, lazy: helpPage },
                             { path: 'about', lazy: aboutPage },
+                            { path: 'devices', lazy: deviceHelpPage },
                             {
                                 path: 'errors',
                                 children: [

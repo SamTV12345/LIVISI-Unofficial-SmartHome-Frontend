@@ -10,6 +10,9 @@ export const HelpPage = () => {
             <PageBox title={t("ui_new.help.about_project_title")} to="/settings/imprint" description={t("ui_new.help.about_project_description")}>
 
             </PageBox>
+            <PageBox title={t("ui_new.help.devices_title")} to="/help/devices" description={t("ui_new.help.devices_description")}>
+
+            </PageBox>
             <PageBox title={t("ui_new.help.troubleshooting_title")} to="/help/errors" description={t("ui_new.help.troubleshooting_description")}>
 
             </PageBox>
