@@ -61,7 +61,8 @@ jobs:
         working-directory: api
         run: |
           cargo build --verbose
-          cargo test --verbose
+          cargo build --verbose --features matter
+          cargo test --workspace --verbose
 
   web:
     name: web

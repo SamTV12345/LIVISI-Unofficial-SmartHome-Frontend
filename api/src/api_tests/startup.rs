@@ -153,6 +153,7 @@ async fn it_refuses_to_start_without_a_database() {
         listen: "127.0.0.1:0".to_string(),
         database_url: Some("postgres://postgres:postgres@127.0.0.1:1/none".to_string()),
         events_port: None,
+        matter_port: None,
         auth: AuthSettings::Variables(HashMap::new()),
     };
     let result = Application::build_with(
@@ -199,8 +200,61 @@ async fn settings_come_from_the_environment() {
             .contains("SHC_EVENTS_PORT")
     );
     unsafe {
-        for name in ["BASE_URL", "KV_PATH", "LISTEN_ADDR", "SHC_EVENTS_PORT"] {
+        std::env::set_var("SHC_EVENTS_PORT", "1234");
+        std::env::remove_var("MATTER_ENABLED");
+        std::env::set_var("MATTER_PORT", "6000");
+    }
+    // Matter stays off until it is asked for, whatever else is set.
+    assert_eq!(Settings::from_env().unwrap().matter_port, None);
+    unsafe {
+        std::env::set_var("MATTER_ENABLED", "true");
+    }
+    assert_eq!(Settings::from_env().unwrap().matter_port, Some(6000));
+    unsafe {
+        std::env::remove_var("MATTER_PORT");
+    }
+    assert_eq!(Settings::from_env().unwrap().matter_port, Some(5540));
+    unsafe {
+        std::env::set_var("MATTER_PORT", "nope");
+    }
+    assert!(Settings::from_env().err().unwrap().contains("MATTER_PORT"));
+    unsafe {
+        for name in [
+            "BASE_URL",
+            "KV_PATH",
+            "LISTEN_ADDR",
+            "SHC_EVENTS_PORT",
+            "MATTER_ENABLED",
+            "MATTER_PORT",
+        ] {
             std::env::remove_var(name);
         }
     }
+}
+
+#[cfg(not(feature = "matter"))]
+#[tokio::test]
+async fn a_build_without_matter_refuses_to_start_when_matter_is_switched_on() {
+    login_for_the_mock();
+    let mock = MockShc::start().await;
+    let settings = Settings {
+        base_url: mock.base_url(),
+        listen: "127.0.0.1:0".to_string(),
+        database_url: Some(super::url_in(&super::fresh_schema().await)),
+        events_port: None,
+        matter_port: Some(5540),
+        auth: AuthSettings::Variables(HashMap::new()),
+    };
+    let result = Application::build_with(
+        Args {
+            file: None,
+            restore: false,
+        },
+        settings,
+    )
+    .await;
+    let message = result
+        .err()
+        .expect("matter without the feature must not be silent");
+    assert!(message.contains("matter"), "{message}");
 }

@@ -11,7 +11,7 @@ use std::time::Duration;
 
 use axum::Router;
 use livisi_events::{EventBus, EventBusConfig, ProcessorHandle};
-use livisi_exposure::application::ExposureService;
+use livisi_exposure::application::{ExposureService, ProtocolStore};
 use livisi_home::application::{HomeEvents, HomeService, HomeState};
 use livisi_home::domain::Home;
 use livisi_infrastructure::Database;
@@ -75,6 +75,8 @@ pub(crate) struct Settings {
     pub database_url: Option<String>,
     /// The port of the SHC's event socket, when it is not the controller's own.
     pub events_port: Option<u16>,
+    /// The port of the Matter node; `None` keeps Matter off.
+    pub matter_port: Option<u16>,
     pub auth: AuthSettings,
 }
 
@@ -100,8 +102,55 @@ impl Settings {
                 ),
                 Err(_) => None,
             },
+            matter_port: matter_port_from_env()?,
             auth: AuthSettings::Environment,
         })
+    }
+}
+
+/// Matter is off unless `MATTER_ENABLED` is `true`; `MATTER_PORT` moves its port.
+fn matter_port_from_env() -> Result<Option<u16>, String> {
+    let enabled = var("MATTER_ENABLED").is_ok_and(|value| matches!(value.trim(), "true" | "1"));
+    if !enabled {
+        return Ok(None);
+    }
+    match var("MATTER_PORT") {
+        Ok(port) => port
+            .trim()
+            .parse()
+            .map(Some)
+            .map_err(|_| format!("MATTER_PORT '{port}' is not a port")),
+        Err(_) => Ok(Some(5540)),
+    }
+}
+
+/// Starts the Matter bridge when it is switched on and this build has it.
+fn start_matter(
+    port: Option<u16>,
+    exposure: &Arc<ExposureService>,
+    store: Arc<dyn ProtocolStore>,
+) -> Result<(), String> {
+    let Some(port) = port else {
+        return Ok(());
+    };
+    #[cfg(feature = "matter")]
+    {
+        livisi_matter::spawn(
+            exposure.clone(),
+            store,
+            livisi_matter::Config { port },
+            tokio::runtime::Handle::current(),
+        )
+        .map_err(|err| format!("Could not start Matter: {err}"))?;
+        Ok(())
+    }
+    #[cfg(not(feature = "matter"))]
+    {
+        let _ = (port, exposure, store);
+        Err(
+            "MATTER_ENABLED is set, but this build has no Matter support (feature `matter`)"
+                .to_string(),
+        )
     }
 }
 
@@ -153,11 +202,13 @@ impl Application {
         let assets = Arc::new(PostgresAssetsRepository::new(database.clone()).await?);
         let plugin_texts = Arc::new(PostgresPluginTextsRepository::new(database.clone()).await?);
         let changes = ChangeBus::new();
+        let exposure_store = Arc::new(PostgresExposureStore::new(database.clone()).await?);
         let exposure = Arc::new(ExposureService::new(
             Arc::new(ShcHomeAccess::new(home.clone())),
             Arc::new(changes.clone()),
-            Arc::new(PostgresExposureStore::new(database.clone()).await?),
+            exposure_store.clone(),
         ));
+        start_matter(settings.matter_port, &exposure, exposure_store)?;
         let snapshots = Snapshots::new(
             Arc::new(PostgresSnapshotRepository::new(database).await?),
             Arc::new(HomeConfig(state)),

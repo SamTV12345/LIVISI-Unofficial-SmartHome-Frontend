@@ -1,5 +1,5 @@
 use async_trait::async_trait;
-use livisi_exposure::application::{ExposureStore, StoreError};
+use livisi_exposure::application::{ExposureStore, ProtocolStore, StoreError};
 use livisi_exposure::domain::{DeviceId, Protocol};
 use livisi_infrastructure::Database;
 
@@ -22,6 +22,12 @@ impl PostgresExposureStore {
                     device_id text not null,
                     selected_at timestamptz not null default now(),
                     primary key (protocol, device_id)
+                );
+                create table if not exists exposure_protocol_state (
+                    protocol text not null,
+                    key text not null,
+                    value bytea not null,
+                    primary key (protocol, key)
                 );
                 ",
             )
@@ -83,6 +89,53 @@ impl ExposureStore for PostgresExposureStore {
     }
 }
 
+#[async_trait]
+impl ProtocolStore for PostgresExposureStore {
+    async fn load(&self, protocol: &Protocol, key: &str) -> Result<Option<Vec<u8>>, StoreError> {
+        let row = self
+            .database
+            .client()
+            .await
+            .map_err(failed)?
+            .query_opt(
+                "select value from exposure_protocol_state where protocol = $1 and key = $2",
+                &[&protocol.as_str(), &key],
+            )
+            .await
+            .map_err(failed)?;
+        Ok(row.map(|row| row.get("value")))
+    }
+
+    async fn store(&self, protocol: &Protocol, key: &str, value: &[u8]) -> Result<(), StoreError> {
+        self.database
+            .client()
+            .await
+            .map_err(failed)?
+            .execute(
+                "insert into exposure_protocol_state (protocol, key, value) values ($1, $2, $3)
+                 on conflict (protocol, key) do update set value = excluded.value",
+                &[&protocol.as_str(), &key, &value],
+            )
+            .await
+            .map_err(failed)?;
+        Ok(())
+    }
+
+    async fn remove(&self, protocol: &Protocol, key: &str) -> Result<(), StoreError> {
+        self.database
+            .client()
+            .await
+            .map_err(failed)?
+            .execute(
+                "delete from exposure_protocol_state where protocol = $1 and key = $2",
+                &[&protocol.as_str(), &key],
+            )
+            .await
+            .map_err(failed)?;
+        Ok(())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -130,5 +183,35 @@ mod tests {
 
         store.set_selected(&matter, &plug, false).await.unwrap();
         assert!(store.selected(&matter).await.unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn protocol_state_is_kept_per_protocol_and_key_and_replaced_on_store() {
+        let store = store().await;
+        let matter = Protocol::new("matter").unwrap();
+        let mqtt = Protocol::new("mqtt").unwrap();
+
+        assert_eq!(
+            ProtocolStore::load(&store, &matter, "k").await.unwrap(),
+            None
+        );
+        ProtocolStore::store(&store, &matter, "k", &[1, 2, 3])
+            .await
+            .unwrap();
+        ProtocolStore::store(&store, &matter, "k", &[9])
+            .await
+            .unwrap();
+        assert_eq!(
+            ProtocolStore::load(&store, &matter, "k").await.unwrap(),
+            Some(vec![9])
+        );
+        assert_eq!(ProtocolStore::load(&store, &mqtt, "k").await.unwrap(), None);
+
+        ProtocolStore::remove(&store, &matter, "k").await.unwrap();
+        ProtocolStore::remove(&store, &matter, "k").await.unwrap();
+        assert_eq!(
+            ProtocolStore::load(&store, &matter, "k").await.unwrap(),
+            None
+        );
     }
 }
