@@ -231,30 +231,3 @@ async fn settings_come_from_the_environment() {
         }
     }
 }
-
-#[cfg(not(feature = "matter"))]
-#[tokio::test]
-async fn a_build_without_matter_refuses_to_start_when_matter_is_switched_on() {
-    login_for_the_mock();
-    let mock = MockShc::start().await;
-    let settings = Settings {
-        base_url: mock.base_url(),
-        listen: "127.0.0.1:0".to_string(),
-        database_url: Some(super::url_in(&super::fresh_schema().await)),
-        events_port: None,
-        matter_port: Some(5540),
-        auth: AuthSettings::Variables(HashMap::new()),
-    };
-    let result = Application::build_with(
-        Args {
-            file: None,
-            restore: false,
-        },
-        settings,
-    )
-    .await;
-    let message = result
-        .err()
-        .expect("matter without the feature must not be silent");
-    assert!(message.contains("matter"), "{message}");
-}

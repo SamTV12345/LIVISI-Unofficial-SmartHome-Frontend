@@ -3,10 +3,7 @@
 Adapter: shows the devices selected for `matter` to Matter controllers (Alexa, Google Home, Apple Home).
 The gateway is the Matter node (a bridge) and each selected switch is a bridged endpoint.
 
-Off by default, twice:
-
-- build with `--features matter`
-- run with `MATTER_ENABLED=true` (`MATTER_PORT`, default 5540, moves the port)
+Part of every build. It is off until `MATTER_ENABLED=true` is set (`MATTER_PORT`, default 5540, moves the port).
 
 Nothing is opened or announced by mDNS until at least one device is selected for `matter`
 (`PUT /exposure/matter/{device}`). Only plugs and switches are bridged so far. The pairing code is made

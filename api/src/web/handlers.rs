@@ -462,7 +462,6 @@ fn ability_name(ability: &Ability) -> &'static str {
 }
 
 /// The code to type into a controller to pair the gateway with Matter, once there is one.
-#[cfg(feature = "matter")]
 async fn matter_manual_code(state: &AppState) -> Option<String> {
     match livisi_matter::manual_code(state.protocol_store.as_ref()).await {
         Ok(code) => code,
@@ -471,11 +470,6 @@ async fn matter_manual_code(state: &AppState) -> Option<String> {
             None
         }
     }
-}
-
-#[cfg(not(feature = "matter"))]
-async fn matter_manual_code(_state: &AppState) -> Option<String> {
-    None
 }
 
 /// Every device that can be offered to the protocol, and whether it is.
