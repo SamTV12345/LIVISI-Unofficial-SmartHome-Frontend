@@ -95,6 +95,10 @@ const emailPage = page(
     () => import('@/features/settings/email/EmailPage'),
     (module) => module.EmailPage,
 )
+const matterPage = page(
+    () => import('@/features/settings/matter/MatterPage'),
+    (module) => module.MatterPage,
+)
 const sentryPage = page(
     () => import('@/features/sentry/SentryPage'),
     (module) => module.SentryPage,
@@ -198,6 +202,7 @@ export const routes: RouteObject[] = [
                             { path: 'deviceLocations/:id', lazy: locationUpdateScreen },
                             { path: 'general', lazy: generalPage },
                             { path: 'email', lazy: emailPage },
+                            { path: 'matter', lazy: matterPage },
                             { path: 'sentry', lazy: sentryPage },
                             { path: 'events', lazy: eventsPage },
                             { path: 'imprint', lazy: imprintPage },

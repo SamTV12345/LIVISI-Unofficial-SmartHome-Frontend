@@ -552,6 +552,17 @@ pub struct ExposureDeviceDoc {
 #[derive(Serialize, Deserialize, ToSchema)]
 pub struct ExposureListDoc {
     pub devices: Vec<ExposureDeviceDoc>,
+    /// Whether the protocol was switched on for this run of the gateway.
+    pub active: bool,
+    /// What a controller needs to pair, once the protocol has made it; `null` before.
+    pub pairing: Option<ExposurePairingDoc>,
+}
+
+#[derive(Serialize, Deserialize, ToSchema)]
+pub struct ExposurePairingDoc {
+    /// The code a person types into a controller, e.g. `3497-011-2332`.
+    #[serde(rename = "manualCode")]
+    pub manual_code: String,
 }
 
 #[derive(Serialize, Deserialize, ToSchema)]
@@ -694,6 +705,7 @@ fn get_capability_history_doc() {}
             LoginRequestDoc,
             ExposureListDoc,
             ExposureDeviceDoc,
+            ExposurePairingDoc,
             ExposureSelectionDoc,
             MessageTemplateDoc,
             MessageTemplatesDoc,

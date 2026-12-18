@@ -180,6 +180,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/exposure/{protocol}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_exposure_doc"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/exposure/{protocol}/{device}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["put_exposure_doc"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/home/setup": {
         parameters: {
             query?: never;
@@ -539,6 +571,27 @@ export interface components {
             pending: number;
             /** Format: int64 */
             processing: number;
+        };
+        ExposureDeviceDoc: {
+            abilities: string[];
+            id: string;
+            name: string;
+            reachable: boolean;
+            room?: string | null;
+            selected: boolean;
+        };
+        ExposureListDoc: {
+            /** @description Whether the protocol was switched on for this run of the gateway. */
+            active: boolean;
+            devices: components["schemas"]["ExposureDeviceDoc"][];
+            pairing?: components["schemas"]["ExposurePairingDoc"] | null;
+        };
+        ExposurePairingDoc: {
+            /** @description The code a person types into a controller, e.g. `3497-011-2332`. */
+            manualCode: string;
+        };
+        ExposureSelectionDoc: {
+            selected: boolean;
         };
         HashDoc: {
             hash: string;
@@ -996,6 +1049,72 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["EventStatsDoc"];
                 };
+            };
+        };
+    };
+    get_exposure_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The protocol, e.g. matter */
+                protocol: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Devices that can be offered to the protocol */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExposureListDoc"];
+                };
+            };
+            /** @description Unknown protocol */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    put_exposure_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The protocol, e.g. matter */
+                protocol: string;
+                /** @description The device id */
+                device: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExposureSelectionDoc"];
+            };
+        };
+        responses: {
+            /** @description Selection changed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExposureSelectionDoc"];
+                };
+            };
+            /** @description Unknown protocol or device */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

@@ -388,6 +388,89 @@
         }
       }
     },
+    "/exposure/{protocol}": {
+      "get": {
+        "tags": [],
+        "operationId": "get_exposure_doc",
+        "parameters": [
+          {
+            "name": "protocol",
+            "in": "path",
+            "description": "The protocol, e.g. matter",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Devices that can be offered to the protocol",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExposureListDoc"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown protocol"
+          }
+        }
+      }
+    },
+    "/exposure/{protocol}/{device}": {
+      "put": {
+        "tags": [],
+        "operationId": "put_exposure_doc",
+        "parameters": [
+          {
+            "name": "protocol",
+            "in": "path",
+            "description": "The protocol, e.g. matter",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "device",
+            "in": "path",
+            "description": "The device id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExposureSelectionDoc"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Selection changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExposureSelectionDoc"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown protocol or device"
+          }
+        }
+      }
+    },
     "/home/setup": {
       "get": {
         "tags": [],
@@ -1294,6 +1377,95 @@
           "processing": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "ExposureDeviceDoc": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "abilities",
+          "reachable",
+          "selected"
+        ],
+        "properties": {
+          "abilities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "reachable": {
+            "type": "boolean"
+          },
+          "room": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "selected": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ExposureListDoc": {
+        "type": "object",
+        "required": [
+          "devices",
+          "active"
+        ],
+        "properties": {
+          "active": {
+            "type": "boolean",
+            "description": "Whether the protocol was switched on for this run of the gateway."
+          },
+          "devices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExposureDeviceDoc"
+            }
+          },
+          "pairing": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ExposurePairingDoc",
+                "description": "What a controller needs to pair, once the protocol has made it; `null` before."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "ExposurePairingDoc": {
+        "type": "object",
+        "required": [
+          "manualCode"
+        ],
+        "properties": {
+          "manualCode": {
+            "type": "string",
+            "description": "The code a person types into a controller, e.g. `3497-011-2332`."
+          }
+        }
+      },
+      "ExposureSelectionDoc": {
+        "type": "object",
+        "required": [
+          "selected"
+        ],
+        "properties": {
+          "selected": {
+            "type": "boolean"
           }
         }
       },
