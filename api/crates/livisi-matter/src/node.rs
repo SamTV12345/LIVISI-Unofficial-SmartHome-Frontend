@@ -18,7 +18,7 @@ use rs_matter::dm::networks::SysNetifs;
 use rs_matter::dm::networks::eth::EthNetwork;
 use rs_matter::dm::{Async, Cluster, DataModel, Dataver, EmptyHandler, Endpoint, Node};
 use rs_matter::error::Error;
-use rs_matter::pairing::{BasicCommData, DevCommData};
+use rs_matter::pairing::DevCommData;
 use rs_matter::persist::{KvBlobStore, VENDOR_KEYS_START};
 use rs_matter::stack::MatterStack;
 use rs_matter::stack::eth::PreexistingEthernet;
@@ -67,12 +67,7 @@ pub async fn run(
     devices: &[Bridged],
     mut store: impl KvBlobStore + rs_matter::utils::sync::MaybeSend,
 ) -> Result<(), Error> {
-    let comm = DevCommData::Passcode(BasicCommData {
-        password: rs_matter::pairing::Spake2pVerifierPassword::new_from_ref(
-            rs_matter::pairing::Spake2pVerifierPasswordRef::new(&pairing.passcode.to_le_bytes()),
-        ),
-        discriminator: pairing.discriminator,
-    });
+    let comm = DevCommData::Passcode(pairing.comm_data());
     let slot: &'static mut _ = Box::leak(Box::new(core::mem::MaybeUninit::<
         MatterStack<BUMP_SIZE, EthNetwork>,
     >::uninit()));

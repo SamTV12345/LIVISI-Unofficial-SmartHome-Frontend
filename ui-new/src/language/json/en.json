@@ -729,6 +729,7 @@
       "card_device_drivers": "Device drivers",
       "card_device_locations": "Device locations",
       "card_email": "Email",
+      "card_matter": "Matter",
       "card_imprint": "Imprint",
       "card_network": "Network",
       "card_sentry": "Sentry mode",
@@ -963,6 +964,23 @@
       "Balcony": "Balcony",
       "Bath": "Bathroom",
       "Other": "Other"
+    },
+    "matter": {
+      "page_title": "Matter",
+      "intro": "Choose which devices the gateway offers through Matter to Alexa, Google Home or Apple Home. Control then runs locally, without the cloud.",
+      "off_title": "Matter is off on this gateway",
+      "off_description": "The gateway was started without Matter. Set the environment variable MATTER_ENABLED=true (and use a build with Matter support) to switch it on.",
+      "devices_title": "Devices",
+      "devices_description": "Switch a device on to offer it to Matter. Changes take effect after a few seconds.",
+      "no_devices": "There are no devices that can be offered through Matter.",
+      "unreachable": "unreachable",
+      "no_room": "No room",
+      "pairing_title": "Pairing code",
+      "pairing_description": "Enter this code in your voice assistant's app to add the gateway, for example in Alexa under Devices, Add, Matter.",
+      "pairing_waiting": "The code appears a few seconds after you switch on the first device.",
+      "pairing_select_first": "Switch on at least one device first.",
+      "change_failed": "The selection could not be saved.",
+      "toggle_label": "Offer {{name}} through Matter"
     }
   }
 }

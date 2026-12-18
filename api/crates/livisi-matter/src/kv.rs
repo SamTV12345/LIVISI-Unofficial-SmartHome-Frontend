@@ -65,10 +65,8 @@ impl KvBlobStore for DatabaseKv {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::HashMap;
-    use std::sync::Mutex;
-
     use super::*;
+    use crate::memory::Memory;
 
     #[test]
     fn blobs_are_kept_by_key_and_missing_ones_are_none() {
@@ -102,40 +100,5 @@ mod tests {
     #[test]
     fn key_names_are_stable() {
         assert_eq!(key_name(0x1010), "kv-1010");
-    }
-
-    #[derive(Default)]
-    struct Memory(Mutex<HashMap<String, Vec<u8>>>);
-
-    // The port is an `async_trait`, so the test double is written the way that trait expects.
-    #[::async_trait::async_trait]
-    impl ProtocolStore for Memory {
-        async fn load(
-            &self,
-            _protocol: &Protocol,
-            key: &str,
-        ) -> Result<Option<Vec<u8>>, livisi_exposure::application::StoreError> {
-            Ok(self.0.lock().unwrap().get(key).cloned())
-        }
-        async fn store(
-            &self,
-            _protocol: &Protocol,
-            key: &str,
-            value: &[u8],
-        ) -> Result<(), livisi_exposure::application::StoreError> {
-            self.0
-                .lock()
-                .unwrap()
-                .insert(key.to_owned(), value.to_vec());
-            Ok(())
-        }
-        async fn remove(
-            &self,
-            _protocol: &Protocol,
-            key: &str,
-        ) -> Result<(), livisi_exposure::application::StoreError> {
-            self.0.lock().unwrap().remove(key);
-            Ok(())
-        }
     }
 }

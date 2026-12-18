@@ -2638,6 +2638,7 @@
       "card_device_drivers": "Gerätetreiber",
       "card_device_locations": "Geräteorte",
       "card_email": "E-Mail",
+      "card_matter": "Matter",
       "card_imprint": "Impressum",
       "card_network": "Netzwerk",
       "card_sentry": "Sentry-Modus",
@@ -2816,6 +2817,23 @@
       "Balcony": "Balkon",
       "Bath": "Bad",
       "Other": "Sonstiges"
+    },
+    "matter": {
+      "page_title": "Matter",
+      "intro": "Hier legst du fest, welche Geräte das Gateway per Matter für Alexa, Google Home oder Apple Home anbietet. Die Steuerung läuft dann lokal, ohne Cloud.",
+      "off_title": "Matter ist auf diesem Gateway aus",
+      "off_description": "Das Gateway wurde ohne Matter gestartet. Mit der Umgebungsvariable MATTER_ENABLED=true (und einem Build mit Matter-Unterstützung) wird es eingeschaltet.",
+      "devices_title": "Geräte",
+      "devices_description": "Schalte ein Gerät ein, um es Matter anzubieten. Änderungen wirken nach wenigen Sekunden.",
+      "no_devices": "Es gibt keine Geräte, die sich per Matter anbieten lassen.",
+      "unreachable": "nicht erreichbar",
+      "no_room": "Ohne Raum",
+      "pairing_title": "Koppelcode",
+      "pairing_description": "Gib diesen Code in der App deines Sprachassistenten ein, um das Gateway hinzuzufügen, zum Beispiel in Alexa unter Geräte, Hinzufügen, Matter.",
+      "pairing_waiting": "Der Code erscheint wenige Sekunden, nachdem du das erste Gerät eingeschaltet hast.",
+      "pairing_select_first": "Schalte zuerst mindestens ein Gerät ein.",
+      "change_failed": "Die Auswahl konnte nicht gespeichert werden.",
+      "toggle_label": "{{name}} per Matter anbieten"
     }
   }
 }

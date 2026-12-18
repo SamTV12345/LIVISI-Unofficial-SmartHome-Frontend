@@ -44,6 +44,11 @@ pub(crate) struct AppState {
     pub sentry: Arc<SentryService>,
     pub live: LiveFeed,
     pub exposure: Arc<ExposureService>,
+    /// Where the protocol adapters keep their state; the pairing code is read from here.
+    #[cfg(feature = "matter")]
+    pub protocol_store: Arc<dyn ProtocolStore>,
+    /// Whether Matter was switched on for this run.
+    pub matter_active: bool,
     pub assets: Arc<dyn AssetStore>,
     pub resource_base_url: String,
     pub plugin_texts: Arc<dyn PluginTextStore>,
@@ -208,7 +213,7 @@ impl Application {
             Arc::new(changes.clone()),
             exposure_store.clone(),
         ));
-        start_matter(settings.matter_port, &exposure, exposure_store)?;
+        start_matter(settings.matter_port, &exposure, exposure_store.clone())?;
         let snapshots = Snapshots::new(
             Arc::new(PostgresSnapshotRepository::new(database).await?),
             Arc::new(HomeConfig(state)),
@@ -260,6 +265,9 @@ impl Application {
             sentry,
             live,
             exposure,
+            #[cfg(feature = "matter")]
+            protocol_store: exposure_store,
+            matter_active: settings.matter_port.is_some(),
             assets,
             resource_base_url: base_url.replace(":8080", ""),
             plugin_texts,

@@ -90,3 +90,22 @@ async fn the_exposure_routes_need_a_login_like_the_rest() {
         .await;
     assert_eq!(status, 401);
 }
+
+#[tokio::test]
+async fn without_matter_the_list_says_so_and_has_no_pairing_code() {
+    let gateway = Gateway::start().await;
+    let list = assert_ok(gateway.get("/exposure/matter").await);
+    assert_eq!(list["active"], false);
+    assert!(list["pairing"].is_null());
+    // Selecting a device does not make a code appear while nothing serves Matter.
+    assert_ok(
+        gateway
+            .put(
+                &format!("/exposure/matter/{PLUG}"),
+                json!({"selected": true}),
+            )
+            .await,
+    );
+    let list = assert_ok(gateway.get("/exposure/matter").await);
+    assert!(list["pairing"].is_null());
+}

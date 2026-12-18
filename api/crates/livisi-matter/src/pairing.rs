@@ -1,6 +1,8 @@
 //! The pairing code of this node. It is made once, at random, and kept; nobody ships a code
 //! that is the same on every installation.
 
+use rs_matter::pairing::{BasicCommData, Spake2pVerifierPassword, Spake2pVerifierPasswordRef};
+
 /// Codes the Matter specification forbids because they are too easy to guess.
 const FORBIDDEN: [u32; 12] = [
     0, 11111111, 22222222, 33333333, 44444444, 55555555, 66666666, 77777777, 88888888, 99999999,
@@ -50,9 +52,21 @@ impl Pairing {
         pairing.valid().then_some(pairing)
     }
 
-    /// The code as people type it: eight digits.
-    pub fn manual_digits(self) -> String {
-        format!("{:08}", self.passcode)
+    /// What `rs-matter` needs to open the pairing window with this pairing.
+    pub fn comm_data(self) -> BasicCommData {
+        BasicCommData {
+            password: Spake2pVerifierPassword::new_from_ref(Spake2pVerifierPasswordRef::new(
+                &self.passcode.to_le_bytes(),
+            )),
+            discriminator: self.discriminator,
+        }
+    }
+
+    /// The code as people type it into a controller: eleven digits in groups, e.g. `3497-011-2332`.
+    /// It holds the passcode and the upper bits of the discriminator, so the bare eight-digit
+    /// passcode is not what a controller asks for.
+    pub fn manual_code(self) -> String {
+        self.comm_data().compute_pretty_pairing_code().to_string()
     }
 }
 
@@ -86,7 +100,16 @@ mod tests {
     }
 
     #[test]
-    fn the_manual_code_has_eight_digits() {
-        assert_eq!(Pairing::from_random(41, 0).manual_digits(), "00000042");
+    fn the_manual_code_is_the_one_a_controller_asks_for() {
+        // The test vector of the Matter specification: passcode 20202021, discriminator 3840.
+        let pairing = Pairing {
+            passcode: 20202021,
+            discriminator: 3840,
+        };
+        assert_eq!(pairing.manual_code(), "3497-011-2332");
+        // Another passcode gives another code, and the code always has 11 digits and two dashes.
+        let other = Pairing::from_random(41, 0).manual_code();
+        assert_ne!(other, "3497-011-2332");
+        assert_eq!(other.chars().filter(char::is_ascii_digit).count(), 11);
     }
 }

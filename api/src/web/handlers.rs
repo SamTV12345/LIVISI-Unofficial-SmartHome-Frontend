@@ -461,6 +461,23 @@ fn ability_name(ability: &Ability) -> &'static str {
     }
 }
 
+/// The code to type into a controller to pair the gateway with Matter, once there is one.
+#[cfg(feature = "matter")]
+async fn matter_manual_code(state: &AppState) -> Option<String> {
+    match livisi_matter::manual_code(state.protocol_store.as_ref()).await {
+        Ok(code) => code,
+        Err(error) => {
+            log::warn!("Could not read the Matter pairing code: {error}");
+            None
+        }
+    }
+}
+
+#[cfg(not(feature = "matter"))]
+async fn matter_manual_code(_state: &AppState) -> Option<String> {
+    None
+}
+
 /// Every device that can be offered to the protocol, and whether it is.
 pub(crate) async fn get_exposure(
     State(state): State<AppState>,
@@ -489,7 +506,17 @@ pub(crate) async fn get_exposure(
             })
         })
         .collect();
-    Json(json!({ "devices": devices })).into_response()
+    let pairing = if state.matter_active {
+        matter_manual_code(&state).await
+    } else {
+        None
+    };
+    Json(json!({
+        "devices": devices,
+        "active": state.matter_active,
+        "pairing": pairing.map(|code| json!({ "manualCode": code })),
+    }))
+    .into_response()
 }
 
 #[derive(serde::Deserialize)]

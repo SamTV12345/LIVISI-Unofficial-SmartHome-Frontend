@@ -8,6 +8,8 @@ mod bridge;
 mod device;
 mod endpoints;
 mod kv;
+#[cfg(test)]
+mod memory;
 mod node;
 mod pairing;
 
@@ -120,6 +122,19 @@ async fn pairing(store: &dyn ProtocolStore) -> Result<Pairing, String> {
     Ok(pairing)
 }
 
+/// The code a person types into a controller to pair this node, once the node has one: it is made
+/// when the first device is offered to Matter. `None` before that.
+pub async fn manual_code(store: &dyn ProtocolStore) -> Result<Option<String>, String> {
+    let kept = store
+        .load(&protocol(), PAIRING_KEY)
+        .await
+        .map_err(|error| error.0)?;
+    Ok(kept
+        .as_deref()
+        .and_then(Pairing::decode)
+        .map(Pairing::manual_code))
+}
+
 async fn endpoints_for(
     store: &dyn ProtocolStore,
     wanted: &[String],
@@ -157,7 +172,7 @@ fn serve(
         "Matter is on: {} device(s), port {}, pairing code {}",
         devices.len(),
         config.port,
-        pairing.manual_digits()
+        pairing.manual_code()
     );
 
     let mut tasks = Vec::new();
@@ -260,5 +275,37 @@ async fn watch_selection(
                 return;
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::memory::Memory;
+
+    #[tokio::test]
+    async fn there_is_no_code_until_the_node_has_made_a_pairing() {
+        assert_eq!(manual_code(&Memory::default()).await, Ok(None));
+    }
+
+    #[tokio::test]
+    async fn the_code_shown_is_the_one_of_the_stored_pairing_and_stays_the_same() {
+        let store = Memory::default();
+        let made = pairing(&store).await.unwrap();
+        let shown = manual_code(&store).await.unwrap();
+        assert_eq!(shown, Some(made.manual_code()));
+        // A second start reads the pairing back instead of making a new one.
+        assert_eq!(pairing(&store).await.unwrap(), made);
+        assert_eq!(manual_code(&store).await.unwrap(), shown);
+    }
+
+    #[tokio::test]
+    async fn a_damaged_stored_pairing_gives_no_code() {
+        let store = Memory::default();
+        store
+            .store(&protocol(), PAIRING_KEY, b"not a pairing")
+            .await
+            .unwrap();
+        assert_eq!(manual_code(&store).await, Ok(None));
     }
 }

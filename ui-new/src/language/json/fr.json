@@ -722,6 +722,7 @@
       "card_device_drivers": "Appareil pilotes",
       "card_device_locations": "Appareil emplacements",
       "card_email": "E-mail",
+      "card_matter": "Matter",
       "card_imprint": "Mentions légales",
       "card_network": "Réseau",
       "card_sentry": "Mode sentry",
@@ -963,6 +964,23 @@
       "Balcony": "Balcon",
       "Bath": "Salle de bain",
       "Other": "Autre"
+    },
+    "matter": {
+      "page_title": "Matter",
+      "intro": "Choisissez quels appareils la passerelle propose via Matter à Alexa, Google Home ou Apple Home. Le contrôle reste local, sans cloud.",
+      "off_title": "Matter est désactivé sur cette passerelle",
+      "off_description": "La passerelle a été démarrée sans Matter. Définissez la variable d'environnement MATTER_ENABLED=true (avec une version compatible Matter) pour l'activer.",
+      "devices_title": "Appareils",
+      "devices_description": "Activez un appareil pour le proposer à Matter. Les changements prennent effet après quelques secondes.",
+      "no_devices": "Aucun appareil ne peut être proposé via Matter.",
+      "unreachable": "injoignable",
+      "no_room": "Sans pièce",
+      "pairing_title": "Code d'appairage",
+      "pairing_description": "Saisissez ce code dans l'application de votre assistant vocal pour ajouter la passerelle, par exemple dans Alexa sous Appareils, Ajouter, Matter.",
+      "pairing_waiting": "Le code apparaît quelques secondes après l'activation du premier appareil.",
+      "pairing_select_first": "Activez d'abord au moins un appareil.",
+      "change_failed": "La sélection n'a pas pu être enregistrée.",
+      "toggle_label": "Proposer {{name}} via Matter"
     }
   }
 }
