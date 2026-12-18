@@ -21,6 +21,19 @@ const SWITCH_TYPES: [&str; 4] = ["PSS", "PSSO", "ISS", "ISS2"];
 /// The room climate control holds the setpoint; a single radiator thermostat is read only.
 const THERMOSTAT_TYPE: &str = "VRCC";
 const CONTACT_TYPE: &str = "WDS";
+/// The in-wall dimmer: a `dimLevel` from 0 to 100.
+const DIMMER_TYPE: &str = "ISD2";
+/// Philips Hue lights behind the controller. A Luminaire has an upper and a lower light with
+/// capabilities of their own, so it is left out: one light cannot stand for both.
+const HUE_LIGHT_TYPES: [&str; 5] = [
+    "OnOffLight",
+    "DimmableLight",
+    "ColorTemperatureLight",
+    "ColorLight",
+    "ExtendedColorLight",
+];
+/// Like the web UI, commands to Hue lights go out in the controller's namespace.
+const HUE_NAMESPACE: &str = "core.RWE";
 
 fn value_of<'a>(device: &'a DeviceStore, key: &str) -> Option<(&'a str, &'a CapValueType)> {
     device
@@ -64,6 +77,24 @@ fn reachable(device: &DeviceStore) -> bool {
     }
 }
 
+fn percent(value: f32) -> u8 {
+    value.round().clamp(0.0, 100.0) as u8
+}
+
+/// A dimmer or a Hue light, or `None` when it reports nothing a light needs.
+fn light(device: &DeviceStore) -> Option<Ability> {
+    if device.r#type == DIMMER_TYPE {
+        let level = percent(number(device, "dimLevel")?);
+        return Some(Ability::Light {
+            on: level > 0,
+            brightness: Some(level),
+        });
+    }
+    let brightness = number(device, "brightness").map(percent);
+    let on = boolean(device, "onOff").or(brightness.map(|level| level > 0))?;
+    Some(Ability::Light { on, brightness })
+}
+
 /// The device in neutral terms, or `None` when it has nothing to expose.
 pub(crate) fn expose(id: &str, device: &DeviceStore) -> Option<ExposedDevice> {
     let ability = match device.r#type.as_str() {
@@ -81,6 +112,7 @@ pub(crate) fn expose(id: &str, device: &DeviceStore) -> Option<ExposedDevice> {
         CONTACT_TYPE => Ability::Contact {
             open: boolean(device, "isOpen")?,
         },
+        kind if kind == DIMMER_TYPE || HUE_LIGHT_TYPES.contains(&kind) => light(device)?,
         _ => return None,
     };
     Some(ExposedDevice {
@@ -99,20 +131,56 @@ pub(crate) fn expose(id: &str, device: &DeviceStore) -> Option<ExposedDevice> {
     })
 }
 
-/// The SHC action that carries out `command` on `device`.
-fn action_for(device: &DeviceStore, command: Command) -> Result<ActionPost, AccessError> {
-    let (key, value, namespace) = match command {
-        Command::SetSwitch(on) => (
-            "onState",
-            FieldValue::BooleanValue(on),
-            device.product.clone(),
-        ),
+/// What a command changes on the device: the state to set, its new value and the namespace the
+/// controller expects the command in.
+fn change_for(
+    device: &DeviceStore,
+    command: Command,
+) -> Result<(&'static str, FieldValue, String), AccessError> {
+    let own = || device.product.clone();
+    let light_namespace = || {
+        if device.r#type == DIMMER_TYPE {
+            own()
+        } else {
+            HUE_NAMESPACE.to_owned()
+        }
+    };
+    // A light without a switch of its own is on when its brightness is above 0.
+    let level = |on: bool| FieldValue::IntegerValue(if on { 100 } else { 0 });
+    Ok(match command {
+        Command::SetSwitch(on) => ("onState", FieldValue::BooleanValue(on), own()),
         Command::SetTarget(target) => (
             "setpointTemperature",
             FieldValue::FloatValue(target),
             format!("core.{}", device.manufacturer),
         ),
-    };
+        Command::SetBrightness(percent) => {
+            let key = if device.r#type == DIMMER_TYPE {
+                "dimLevel"
+            } else {
+                "brightness"
+            };
+            (
+                key,
+                FieldValue::IntegerValue(percent.into()),
+                light_namespace(),
+            )
+        }
+        Command::SetLight(on) => {
+            if device.r#type == DIMMER_TYPE {
+                ("dimLevel", level(on), light_namespace())
+            } else if value_of(device, "onOff").is_some() {
+                ("onOff", FieldValue::BooleanValue(on), light_namespace())
+            } else {
+                ("brightness", level(on), light_namespace())
+            }
+        }
+    })
+}
+
+/// The SHC action that carries out `command` on `device`.
+fn action_for(device: &DeviceStore, command: Command) -> Result<ActionPost, AccessError> {
+    let (key, value, namespace) = change_for(device, command)?;
     let (capability, _) = value_of(device, key)
         .ok_or_else(|| AccessError(format!("the device has no {key} to change")))?;
     Ok(ActionPost {

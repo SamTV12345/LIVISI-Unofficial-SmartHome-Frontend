@@ -126,6 +126,148 @@ fn a_command_the_device_has_no_state_for_is_refused() {
     assert!(action_for(&home.devices["d1"], Command::SetSwitch(true)).is_err());
 }
 
+fn hue(kind: &str) -> Value {
+    json!({
+        "manufacturer": "Philips", "type": kind, "version": "1", "product": "Hue.Philips",
+        "serialNumber": "serial-h", "id": "h1", "location": "/location/l",
+        "capabilities": ["/capability/c1"], "config": { "name": "Sofa" }
+    })
+}
+
+#[test]
+fn a_dimmer_is_a_light_with_its_brightness() {
+    let home = home_with(
+        json!([device("ISD2", "d1", "c1", "Ceiling")]),
+        json!([state("c1", "dimLevel", json!(40))]),
+    );
+    assert_eq!(
+        expose("d1", &home.devices["d1"]).unwrap().abilities,
+        vec![Ability::Light {
+            on: true,
+            brightness: Some(40)
+        }]
+    );
+    let off = home_with(
+        json!([device("ISD2", "d1", "c1", "Ceiling")]),
+        json!([state("c1", "dimLevel", json!(0))]),
+    );
+    assert_eq!(
+        expose("d1", &off.devices["d1"]).unwrap().abilities,
+        vec![Ability::Light {
+            on: false,
+            brightness: Some(0)
+        }]
+    );
+}
+
+#[test]
+fn a_hue_light_is_on_by_its_switch_or_else_by_its_brightness() {
+    let switched = home_with(
+        json!([hue("DimmableLight")]),
+        json!([json!({ "id": "c1", "state": {
+            "onOff": { "value": true, "lastChanged": "2024-01-01T00:00:00Z" },
+            "brightness": { "value": 30, "lastChanged": "2024-01-01T00:00:00Z" } } })]),
+    );
+    assert_eq!(
+        expose("h1", &switched.devices["h1"]).unwrap().abilities,
+        vec![Ability::Light {
+            on: true,
+            brightness: Some(30)
+        }]
+    );
+    let plain = home_with(
+        json!([hue("DimmableLight")]),
+        json!([state("c1", "brightness", json!(0))]),
+    );
+    assert_eq!(
+        expose("h1", &plain.devices["h1"]).unwrap().abilities,
+        vec![Ability::Light {
+            on: false,
+            brightness: Some(0)
+        }]
+    );
+    let on_off_only = home_with(
+        json!([hue("OnOffLight")]),
+        json!([state("c1", "onOff", json!(true))]),
+    );
+    assert_eq!(
+        expose("h1", &on_off_only.devices["h1"]).unwrap().abilities,
+        vec![Ability::Light {
+            on: true,
+            brightness: None
+        }]
+    );
+}
+
+#[test]
+fn a_luminaire_and_a_light_without_state_are_not_offered() {
+    let luminaire = home_with(
+        json!([hue("Luminaire")]),
+        json!([state("c1", "brightness", json!(30))]),
+    );
+    assert!(expose("h1", &luminaire.devices["h1"]).is_none());
+    let silent = home_with(json!([hue("DimmableLight")]), json!([]));
+    assert!(expose("h1", &silent.devices["h1"]).is_none());
+}
+
+#[test]
+fn a_dimmer_is_set_through_its_dim_level_in_its_own_namespace() {
+    let home = home_with(
+        json!([device("ISD2", "d1", "c1", "Ceiling")]),
+        json!([state("c1", "dimLevel", json!(40))]),
+    );
+    let device = &home.devices["d1"];
+    let action = action_for(device, Command::SetBrightness(65)).unwrap();
+    assert_eq!(action.namespace, "CosipDevices.RWE");
+    assert_eq!(
+        serde_json::to_value(&action).unwrap()["params"],
+        json!({ "dimLevel": { "type": "Constant", "value": 65 } })
+    );
+    // Off and on are the ends of the dim level, as in the web UI.
+    let off = action_for(device, Command::SetLight(false)).unwrap();
+    assert_eq!(
+        serde_json::to_value(&off).unwrap()["params"],
+        json!({ "dimLevel": { "type": "Constant", "value": 0 } })
+    );
+    let on = action_for(device, Command::SetLight(true)).unwrap();
+    assert_eq!(
+        serde_json::to_value(&on).unwrap()["params"],
+        json!({ "dimLevel": { "type": "Constant", "value": 100 } })
+    );
+}
+
+#[test]
+fn a_hue_light_is_switched_by_on_off_when_it_has_one_and_dimmed_by_brightness() {
+    let both = home_with(
+        json!([hue("DimmableLight")]),
+        json!([json!({ "id": "c1", "state": {
+            "onOff": { "value": false, "lastChanged": "2024-01-01T00:00:00Z" },
+            "brightness": { "value": 30, "lastChanged": "2024-01-01T00:00:00Z" } } })]),
+    );
+    let device = &both.devices["h1"];
+    let on = action_for(device, Command::SetLight(true)).unwrap();
+    assert_eq!(on.namespace, "core.RWE");
+    assert_eq!(
+        serde_json::to_value(&on).unwrap()["params"],
+        json!({ "onOff": { "type": "Constant", "value": true } })
+    );
+    let dim = action_for(device, Command::SetBrightness(20)).unwrap();
+    assert_eq!(
+        serde_json::to_value(&dim).unwrap()["params"],
+        json!({ "brightness": { "type": "Constant", "value": 20 } })
+    );
+    // Without an on/off state of its own, the brightness stands for it.
+    let plain = home_with(
+        json!([hue("DimmableLight")]),
+        json!([state("c1", "brightness", json!(30))]),
+    );
+    let off = action_for(&plain.devices["h1"], Command::SetLight(false)).unwrap();
+    assert_eq!(
+        serde_json::to_value(&off).unwrap()["params"],
+        json!({ "brightness": { "type": "Constant", "value": 0 } })
+    );
+}
+
 #[tokio::test]
 async fn a_listener_that_falls_behind_is_told_to_read_everything_again() {
     let bus = ChangeBus::new();

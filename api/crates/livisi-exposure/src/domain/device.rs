@@ -46,6 +46,8 @@ pub enum Ability {
     },
     /// A window or door contact. Read only.
     Contact { open: bool },
+    /// A light. `brightness` is a percentage (0-100) and `None` for a light that can only be switched.
+    Light { on: bool, brightness: Option<u8> },
 }
 
 /// The kind of an [`Ability`], without its value.
@@ -54,6 +56,7 @@ pub enum AbilityKind {
     Switch,
     Thermostat,
     Contact,
+    Light,
 }
 
 impl Ability {
@@ -62,6 +65,7 @@ impl Ability {
             Self::Switch { .. } => AbilityKind::Switch,
             Self::Thermostat { .. } => AbilityKind::Thermostat,
             Self::Contact { .. } => AbilityKind::Contact,
+            Self::Light { .. } => AbilityKind::Light,
         }
     }
 }
