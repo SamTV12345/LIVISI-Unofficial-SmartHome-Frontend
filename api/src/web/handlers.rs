@@ -481,13 +481,15 @@ pub(crate) async fn get_exposure(
     let Some(protocol) = exposure_protocol(&name) else {
         return unknown_protocol(&name);
     };
-    let (candidates, selected) = match tokio::try_join!(
+    let (mut candidates, selected) = match tokio::try_join!(
         state.exposure.candidates(),
         state.exposure.exposed(&protocol)
     ) {
         Ok(both) => both,
         Err(error) => return exposure_error(error),
     };
+    // Only what Matter can carry is offered; a device it cannot carry would be selected for nothing.
+    candidates.retain(livisi_matter::supports);
     let devices: Vec<Value> = candidates
         .iter()
         .map(|device| {
@@ -529,6 +531,18 @@ pub(crate) async fn put_exposure(
         return unknown_protocol(&name);
     };
     let device = DeviceId(device);
+    if body.selected {
+        let known = match state.exposure.candidates().await {
+            Ok(candidates) => candidates,
+            Err(error) => return exposure_error(error),
+        };
+        if !known
+            .iter()
+            .any(|candidate| candidate.id == device && livisi_matter::supports(candidate))
+        {
+            return exposure_error(ExposureError::UnknownDevice);
+        }
+    }
     match state
         .exposure
         .select(&protocol, &device, body.selected)

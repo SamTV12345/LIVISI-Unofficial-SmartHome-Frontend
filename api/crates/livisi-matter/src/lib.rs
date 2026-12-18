@@ -1,6 +1,7 @@
 //! Adapter: shows the devices selected for `matter` to Matter controllers.
 //!
-//! The gateway is the Matter node (a bridge) and each selected switch is a bridged endpoint.
+//! The gateway is the Matter node (a bridge) and each selected device is a bridged endpoint:
+//! plugs, lights (dimmable or not) and window contacts.
 //! Everything that is not Matter lives behind the ports of `livisi-exposure`. The node listens on
 //! a port of its own and announces itself by mDNS only while at least one device is selected.
 
@@ -22,9 +23,9 @@ use livisi_exposure::domain::{Ability, Command, DeviceId, ExposedDevice, Protoco
 use tokio::runtime::Handle;
 use tokio::sync::{mpsc, oneshot};
 
-use crate::device::{Shared, SwitchHooks};
+use crate::device::{LevelHooks, LightHooks, Reported, Shared, SwitchHooks};
 use crate::kv::DatabaseKv;
-use crate::node::Bridged;
+use crate::node::{Bridged, Hooks};
 use crate::pairing::Pairing;
 
 /// The port Matter nodes listen on by default.
@@ -59,26 +60,58 @@ fn protocol() -> Protocol {
     Protocol::new("matter").expect("matter is a valid protocol name")
 }
 
-fn is_switch(device: &ExposedDevice) -> bool {
-    device
-        .abilities
-        .iter()
-        .any(|ability| matches!(ability, Ability::Switch { .. }))
+/// What a device is in Matter.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Kind {
+    Switch,
+    /// A light that can only be switched.
+    Lamp,
+    /// A light with a brightness.
+    DimmableLight,
+    Contact,
 }
 
-fn switch_state(device: &ExposedDevice) -> Option<bool> {
+fn kind_of(device: &ExposedDevice) -> Option<Kind> {
     device.abilities.iter().find_map(|ability| match ability {
-        Ability::Switch { on } => Some(*on),
-        _ => None,
+        Ability::Switch { .. } => Some(Kind::Switch),
+        Ability::Light {
+            brightness: Some(_),
+            ..
+        } => Some(Kind::DimmableLight),
+        Ability::Light { .. } => Some(Kind::Lamp),
+        Ability::Contact { .. } => Some(Kind::Contact),
+        Ability::Thermostat { .. } => None,
     })
 }
 
-async fn selected_switches(service: &ExposureService) -> Result<Vec<ExposedDevice>, String> {
+/// Whether Matter can carry the device. What it cannot carry is not offered to select.
+pub fn supports(device: &ExposedDevice) -> bool {
+    kind_of(device).is_some()
+}
+
+fn reported_of(device: &ExposedDevice) -> Reported {
+    let mut reported = Reported::default();
+    for ability in &device.abilities {
+        match ability {
+            Ability::Switch { on } => reported.on = Some(*on),
+            Ability::Light { on, brightness } => {
+                reported.on = Some(*on);
+                reported.percent = *brightness;
+            }
+            // For a contact the state is "open".
+            Ability::Contact { open } => reported.on = Some(*open),
+            Ability::Thermostat { .. } => {}
+        }
+    }
+    reported
+}
+
+async fn selected_devices(service: &ExposureService) -> Result<Vec<ExposedDevice>, String> {
     let mut devices = service
         .exposed(&protocol())
         .await
         .map_err(|error| format!("{error:?}"))?;
-    devices.retain(is_switch);
+    devices.retain(supports);
     devices.sort_by(|a, b| a.id.cmp(&b.id));
     Ok(devices)
 }
@@ -90,7 +123,7 @@ fn supervise(
     runtime: &Handle,
 ) {
     loop {
-        match runtime.block_on(selected_switches(service)) {
+        match runtime.block_on(selected_devices(service)) {
             // Nothing selected: nothing is opened, nothing is announced.
             Ok(devices) if devices.is_empty() => {}
             Ok(devices) => {
@@ -179,27 +212,41 @@ fn serve(
     let mut bridged = Vec::new();
     let mut shared_by_id = std::collections::HashMap::new();
     for device in &devices {
+        let kind = kind_of(device).ok_or("a selected device is not supported")?;
         let shared = Arc::new(Shared::default());
-        shared.update(switch_state(device).unwrap_or(false), device.reachable);
+        shared.update(reported_of(device), device.reachable);
         let (commands, mut inbox) = mpsc::unbounded_channel();
         let (service, id) = (service.clone(), device.id.clone());
         tasks.push(runtime.spawn(async move {
-            while let Some(on) = inbox.recv().await {
-                if let Err(error) = service
-                    .command(&protocol(), &id, Command::SetSwitch(on))
-                    .await
-                {
-                    log::warn!("Switching {} for Matter failed: {error:?}", id.0);
+            while let Some(command) = inbox.recv().await {
+                if let Err(error) = service.command(&protocol(), &id, command).await {
+                    log::warn!(
+                        "Command {command:?} of Matter for {} failed: {error:?}",
+                        id.0
+                    );
                 }
             }
         }));
         shared_by_id.insert(device.id.clone(), shared.clone());
+        let hooks = match kind {
+            Kind::Switch => Hooks::Switch(SwitchHooks::new(
+                shared.clone(),
+                commands,
+                Command::SetSwitch,
+            )),
+            Kind::Lamp => Hooks::Lamp(LightHooks::new(shared.clone(), commands, Command::SetLight)),
+            Kind::DimmableLight => Hooks::Dimmable(
+                LightHooks::new(shared.clone(), commands.clone(), Command::SetLight),
+                LevelHooks::new(shared.clone(), commands),
+            ),
+            Kind::Contact => Hooks::Contact,
+        };
         bridged.push(Bridged {
             endpoint: endpoints::endpoint_of(&assigned, &device.id.0)
                 .ok_or("a selected device has no endpoint")?,
             unique_id: format!("livisi-{}", device.id.0),
             name: device.name.clone(),
-            hooks: SwitchHooks::new(shared.clone(), commands),
+            hooks,
             shared,
         });
     }
@@ -243,7 +290,7 @@ async fn follow_home(
         match change {
             StateChange::Changed(device) => apply(&shared, &device),
             StateChange::Resync => {
-                if let Ok(devices) = selected_switches(&service).await {
+                if let Ok(devices) = selected_devices(&service).await {
                     for device in &devices {
                         apply(&shared, device);
                     }
@@ -255,8 +302,8 @@ async fn follow_home(
 }
 
 fn apply(shared: &std::collections::HashMap<DeviceId, Arc<Shared>>, device: &ExposedDevice) {
-    if let (Some(shared), Some(on)) = (shared.get(&device.id), switch_state(device)) {
-        shared.update(on, device.reachable);
+    if let Some(shared) = shared.get(&device.id) {
+        shared.update(reported_of(device), device.reachable);
     }
 }
 
@@ -268,7 +315,7 @@ async fn watch_selection(
 ) {
     loop {
         tokio::time::sleep(SELECTION_CHECK).await;
-        if let Ok(devices) = selected_switches(&service).await {
+        if let Ok(devices) = selected_devices(&service).await {
             let now: BTreeSet<String> = devices.into_iter().map(|d| d.id.0).collect();
             if now != current {
                 let _ = changed.send(());
@@ -282,6 +329,80 @@ async fn watch_selection(
 mod tests {
     use super::*;
     use crate::memory::Memory;
+
+    fn device(abilities: Vec<Ability>) -> ExposedDevice {
+        ExposedDevice {
+            id: DeviceId::from("d"),
+            name: "Device".to_owned(),
+            room: None,
+            abilities,
+            reachable: true,
+        }
+    }
+
+    #[test]
+    fn each_ability_becomes_the_matter_device_that_fits() {
+        let kind = |abilities| kind_of(&device(abilities));
+        assert_eq!(kind(vec![Ability::Switch { on: true }]), Some(Kind::Switch));
+        assert_eq!(
+            kind(vec![Ability::Light {
+                on: true,
+                brightness: Some(30)
+            }]),
+            Some(Kind::DimmableLight)
+        );
+        assert_eq!(
+            kind(vec![Ability::Light {
+                on: true,
+                brightness: None
+            }]),
+            Some(Kind::Lamp)
+        );
+        assert_eq!(
+            kind(vec![Ability::Contact { open: false }]),
+            Some(Kind::Contact)
+        );
+    }
+
+    #[test]
+    fn a_thermostat_is_not_offered_to_matter_yet() {
+        let thermostat = device(vec![Ability::Thermostat {
+            current: Some(20.0),
+            target: Some(21.0),
+        }]);
+        assert!(!supports(&thermostat));
+        assert!(supports(&device(vec![Ability::Switch { on: false }])));
+    }
+
+    #[test]
+    fn what_matter_reports_follows_the_abilities() {
+        let reported = |abilities| reported_of(&device(abilities));
+        assert_eq!(
+            reported(vec![Ability::Switch { on: true }]),
+            Reported {
+                on: Some(true),
+                percent: None
+            }
+        );
+        assert_eq!(
+            reported(vec![Ability::Light {
+                on: false,
+                brightness: Some(0)
+            }]),
+            Reported {
+                on: Some(false),
+                percent: Some(0)
+            }
+        );
+        // For a contact the state is "open".
+        assert_eq!(
+            reported(vec![Ability::Contact { open: true }]),
+            Reported {
+                on: Some(true),
+                percent: None
+            }
+        );
+    }
 
     #[tokio::test]
     async fn there_is_no_code_until_the_node_has_made_a_pairing() {
