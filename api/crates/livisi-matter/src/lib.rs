@@ -155,17 +155,36 @@ async fn pairing(store: &dyn ProtocolStore) -> Result<Pairing, String> {
     Ok(pairing)
 }
 
-/// The code a person types into a controller to pair this node, once the node has one: it is made
-/// when the first device is offered to Matter. `None` before that.
-pub async fn manual_code(store: &dyn ProtocolStore) -> Result<Option<String>, String> {
+/// What a person needs to pair a controller with this node, once the node has made it: it is
+/// made when the first device is offered to Matter.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PairingInfo {
+    /// The code to type in, e.g. `3497-011-2332`.
+    pub manual_code: String,
+    /// The text of the QR code, `MT:...`.
+    pub qr_text: String,
+    /// The side length of the QR code in modules.
+    pub qr_size: u32,
+    /// The modules of the QR code, row by row; `true` is dark.
+    pub qr_modules: Vec<bool>,
+}
+
+/// The pairing of this node, or `None` before it has one.
+pub async fn pairing_info(store: &dyn ProtocolStore) -> Result<Option<PairingInfo>, String> {
     let kept = store
         .load(&protocol(), PAIRING_KEY)
         .await
         .map_err(|error| error.0)?;
-    Ok(kept
-        .as_deref()
-        .and_then(Pairing::decode)
-        .map(Pairing::manual_code))
+    let Some(pairing) = kept.as_deref().and_then(Pairing::decode) else {
+        return Ok(None);
+    };
+    let (qr_size, qr_modules) = pairing.qr_modules()?;
+    Ok(Some(PairingInfo {
+        manual_code: pairing.manual_code(),
+        qr_text: pairing.qr_text()?,
+        qr_size,
+        qr_modules,
+    }))
 }
 
 async fn endpoints_for(
@@ -406,18 +425,20 @@ mod tests {
 
     #[tokio::test]
     async fn there_is_no_code_until_the_node_has_made_a_pairing() {
-        assert_eq!(manual_code(&Memory::default()).await, Ok(None));
+        assert_eq!(pairing_info(&Memory::default()).await, Ok(None));
     }
 
     #[tokio::test]
     async fn the_code_shown_is_the_one_of_the_stored_pairing_and_stays_the_same() {
         let store = Memory::default();
         let made = pairing(&store).await.unwrap();
-        let shown = manual_code(&store).await.unwrap();
-        assert_eq!(shown, Some(made.manual_code()));
+        let shown = pairing_info(&store).await.unwrap().unwrap();
+        assert_eq!(shown.manual_code, made.manual_code());
+        assert_eq!(shown.qr_text, made.qr_text().unwrap());
+        assert_eq!(shown.qr_modules.len() as u32, shown.qr_size * shown.qr_size);
         // A second start reads the pairing back instead of making a new one.
         assert_eq!(pairing(&store).await.unwrap(), made);
-        assert_eq!(manual_code(&store).await.unwrap(), shown);
+        assert_eq!(pairing_info(&store).await.unwrap().unwrap(), shown);
     }
 
     #[tokio::test]
@@ -427,6 +448,6 @@ mod tests {
             .store(&protocol(), PAIRING_KEY, b"not a pairing")
             .await
             .unwrap();
-        assert_eq!(manual_code(&store).await, Ok(None));
+        assert_eq!(pairing_info(&store).await, Ok(None));
     }
 }

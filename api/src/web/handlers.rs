@@ -462,12 +462,25 @@ fn ability_name(ability: &Ability) -> &'static str {
     }
 }
 
-/// The code to type into a controller to pair the gateway with Matter, once there is one.
-async fn matter_manual_code(state: &AppState) -> Option<String> {
-    match livisi_matter::manual_code(state.protocol_store.as_ref()).await {
-        Ok(code) => code,
+/// What a person needs to pair the gateway with Matter, once there is something.
+async fn matter_pairing(state: &AppState) -> Option<Value> {
+    match livisi_matter::pairing_info(state.protocol_store.as_ref()).await {
+        Ok(info) => info.map(|info| {
+            // One character per module, row by row: small, and the page needs no QR library.
+            let modules: String = info
+                .qr_modules
+                .iter()
+                .map(|dark| if *dark { '1' } else { '0' })
+                .collect();
+            json!({
+                "manualCode": info.manual_code,
+                "qrText": info.qr_text,
+                "qrSize": info.qr_size,
+                "qrModules": modules,
+            })
+        }),
         Err(error) => {
-            log::warn!("Could not read the Matter pairing code: {error}");
+            log::warn!("Could not read the Matter pairing: {error}");
             None
         }
     }
@@ -504,14 +517,14 @@ pub(crate) async fn get_exposure(
         })
         .collect();
     let pairing = if state.matter_active {
-        matter_manual_code(&state).await
+        matter_pairing(&state).await
     } else {
         None
     };
     Json(json!({
         "devices": devices,
         "active": state.matter_active,
-        "pairing": pairing.map(|code| json!({ "manualCode": code })),
+        "pairing": pairing,
     }))
     .into_response()
 }

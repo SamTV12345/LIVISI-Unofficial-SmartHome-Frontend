@@ -1449,12 +1449,29 @@
       "ExposurePairingDoc": {
         "type": "object",
         "required": [
-          "manualCode"
+          "manualCode",
+          "qrText",
+          "qrSize",
+          "qrModules"
         ],
         "properties": {
           "manualCode": {
             "type": "string",
             "description": "The code a person types into a controller, e.g. `3497-011-2332`."
+          },
+          "qrModules": {
+            "type": "string",
+            "description": "The modules of the QR code row by row, one character each: `1` dark, `0` light."
+          },
+          "qrSize": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The side length of the QR code in modules.",
+            "minimum": 0
+          },
+          "qrText": {
+            "type": "string",
+            "description": "The text of the QR code a controller scans, `MT:...`."
           }
         }
       },

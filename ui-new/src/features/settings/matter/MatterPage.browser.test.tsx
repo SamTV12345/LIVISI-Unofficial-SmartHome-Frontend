@@ -14,12 +14,36 @@ let root: Root | null = null;
 const device = (id: string, name: string, selected: boolean, extra: object = {}) => ({
   id,
   name,
-  abilities: ["OnOff"],
+  abilities: ["switch"],
   reachable: true,
   room: "Wohnzimmer",
   selected,
   ...extra
 });
+
+type Gateway = { active: boolean; code: string | null; devices: ReturnType<typeof device>[] };
+
+/** A gateway that keeps what the page sends, like the real one. */
+const gateway = (state: Gateway) => {
+  const sent: unknown[] = [];
+  worker.use(
+    http.get("/exposure/matter", () =>
+      HttpResponse.json({
+        active: state.active,
+        pairing: state.code ? { manualCode: state.code, qrText: "MT:TEST", qrSize: 3, qrModules: "101010101" } : null,
+        devices: state.devices
+      })
+    ),
+    http.put("/exposure/matter/:id", async ({ params, request }) => {
+      const body = (await request.json()) as { selected: boolean };
+      sent.push({ id: params.id, ...body });
+      const found = state.devices.find((entry) => entry.id === params.id);
+      if (found) found.selected = body.selected;
+      return HttpResponse.json(body);
+    })
+  );
+  return sent;
+};
 
 const renderPage = () => {
   const container = document.createElement("div");
@@ -37,6 +61,8 @@ const renderPage = () => {
   );
 };
 
+const box = (name: string) => page.getByRole("checkbox", { name: `Offer ${name} through Matter` });
+
 describe("MatterPage", () => {
   beforeEach(async () => {
     await i18next.changeLanguage("en");
@@ -49,85 +75,95 @@ describe("MatterPage", () => {
     queryClient.clear();
   });
 
-  it("lists the devices and shows the pairing code once there is one", async () => {
-    worker.use(
-      http.get("/exposure/matter", () =>
-        HttpResponse.json({
-          active: true,
-          pairing: { manualCode: "3497-011-2332" },
-          devices: [device("plug", "Kitchen plug", true), device("lamp", "Lamp", false, { reachable: false, room: null })]
-        })
-      )
-    );
+  it("guides the first set-up from the devices to the pairing code and on to the overview", async () => {
+    const sent = gateway({
+      active: true,
+      code: null,
+      devices: [device("plug", "Kitchen plug", false, { room: "Küche" }), device("lamp", "Lamp", false, { abilities: ["light"] })]
+    });
     renderPage();
 
+    const next = page.getByRole("button", { name: "Choose at least one device" });
+    await expect.element(next).toBeDisabled();
+    await expect.element(page.getByRole("heading", { name: "Küche" })).toBeInTheDocument();
+
+    await box("Kitchen plug").click();
+    await expect.element(box("Kitchen plug")).toBeChecked();
+    expect(sent).toEqual([{ id: "plug", selected: true }]);
+    await page.getByRole("button", { name: "Continue with 1 device(s)" }).click();
+
+    // The gateway has not made the code yet: the page says so and cannot be left.
+    await expect.element(page.getByText("The code appears a few seconds after you choose the first device.")).toBeInTheDocument();
+    await expect.element(page.getByRole("button", { name: "I have connected it" })).toBeDisabled();
+  });
+
+  it("shows the code in the pairing step and ends in the overview", async () => {
+    gateway({ active: true, code: "3497-011-2332", devices: [device("plug", "Kitchen plug", false)] });
+    renderPage();
+
+    await box("Kitchen plug").click();
+    await page.getByRole("button", { name: "Continue with 1 device(s)" }).click();
     await expect.element(page.getByTestId("matter-pairing-code")).toHaveTextContent("3497-011-2332");
-    await expect.element(page.getByRole("checkbox", { name: "Offer Kitchen plug through Matter" })).toBeChecked();
-    await expect.element(page.getByRole("checkbox", { name: "Offer Lamp through Matter" })).not.toBeChecked();
-    await expect.element(page.getByText("No room · unreachable")).toBeInTheDocument();
+    await expect.element(page.getByRole("img", { name: "QR code for pairing" })).toBeInTheDocument();
+    await expect.element(page.getByText("Open the Alexa app and go to Devices.")).toBeInTheDocument();
+
+    await page.getByRole("button", { name: "I have connected it" }).click();
+    await expect.element(page.getByText(/From now on it is enough to tick devices/)).toBeInTheDocument();
+    await page.getByRole("button", { name: "To the overview" }).click();
+
+    await expect.element(page.getByText("Tick a device, done.")).toBeInTheDocument();
+    await expect.element(box("Kitchen plug")).toBeChecked();
   });
 
-  it("asks for a device first when nothing is selected and no code exists", async () => {
-    worker.use(
-      http.get("/exposure/matter", () =>
-        HttpResponse.json({ active: true, pairing: null, devices: [device("plug", "Kitchen plug", false)] })
-      )
-    );
+  it("goes straight to the overview once devices are offered, and can show the code again", async () => {
+    gateway({
+      active: true,
+      code: "3497-011-2332",
+      devices: [device("plug", "Kitchen plug", true), device("lamp", "Lamp", false, { abilities: ["light"], reachable: false, room: null })]
+    });
     renderPage();
 
-    await expect.element(page.getByText("Switch on at least one device first.")).toBeInTheDocument();
+    await expect.element(page.getByText("Tick a device, done.")).toBeInTheDocument();
+    await expect.element(page.getByText(/New devices appear in Alexa automatically/)).toBeInTheDocument();
+    await expect.element(box("Kitchen plug")).toBeChecked();
+    await expect.element(box("Lamp")).not.toBeChecked();
+    await expect.element(page.getByText("Light · unreachable")).toBeInTheDocument();
     expect(page.getByTestId("matter-pairing-code").elements()).toHaveLength(0);
+
+    await page.getByRole("button", { name: "Show instructions" }).click();
+    await expect.element(page.getByTestId("matter-pairing-code")).toHaveTextContent("3497-011-2332");
   });
 
-  it("says that Matter is off and shows no code", async () => {
-    worker.use(
-      http.get("/exposure/matter", () =>
-        HttpResponse.json({ active: false, pairing: null, devices: [device("plug", "Kitchen plug", false)] })
-      )
-    );
+  it("offers another device from the overview with a tick", async () => {
+    const sent = gateway({
+      active: true,
+      code: "3497-011-2332",
+      devices: [device("plug", "Kitchen plug", true), device("lamp", "Lamp", false, { abilities: ["light"] })]
+    });
+    renderPage();
+
+    await box("Lamp").click();
+
+    await expect.element(box("Lamp")).toBeChecked();
+    expect(sent).toEqual([{ id: "lamp", selected: true }]);
+  });
+
+  it("says that Matter is off and offers nothing to choose", async () => {
+    gateway({ active: false, code: null, devices: [device("plug", "Kitchen plug", false)] });
     renderPage();
 
     await expect.element(page.getByText("Matter is off on this gateway")).toBeInTheDocument();
-    expect(page.getByText("Pairing code").elements()).toHaveLength(0);
+    expect(page.getByRole("checkbox").elements()).toHaveLength(0);
   });
 
-  it("sends the choice for the device and shows what the gateway then reports", async () => {
-    let selected = false;
-    const sent: unknown[] = [];
-    worker.use(
-      http.get("/exposure/matter", () =>
-        HttpResponse.json({ active: true, pairing: null, devices: [device("plug", "Kitchen plug", selected)] })
-      ),
-      http.put("/exposure/matter/plug", async ({ request }) => {
-        const body = (await request.json()) as { selected: boolean };
-        sent.push(body);
-        selected = body.selected;
-        return HttpResponse.json(body);
-      })
-    );
+  it("tells the person when a choice could not be saved", async () => {
+    gateway({ active: true, code: "3497-011-2332", devices: [device("plug", "Kitchen plug", true)] });
+    worker.use(http.put("/exposure/matter/plug", () => new HttpResponse(null, { status: 500 })));
     renderPage();
 
-    const box = page.getByRole("checkbox", { name: "Offer Kitchen plug through Matter" });
-    await expect.element(box).not.toBeChecked();
-    await box.click();
-
-    await expect.element(box).toBeChecked();
-    expect(sent).toEqual([{ selected: true }]);
-    await expect.element(page.getByText("The code appears a few seconds after you switch on the first device.")).toBeInTheDocument();
-  });
-
-  it("tells the person when the choice could not be saved", async () => {
-    worker.use(
-      http.get("/exposure/matter", () =>
-        HttpResponse.json({ active: true, pairing: null, devices: [device("plug", "Kitchen plug", false)] })
-      ),
-      http.put("/exposure/matter/plug", () => new HttpResponse(null, { status: 500 }))
-    );
-    renderPage();
-
-    await page.getByRole("checkbox", { name: "Offer Kitchen plug through Matter" }).click();
+    await box("Kitchen plug").click();
 
     await expect.element(page.getByRole("alert")).toHaveTextContent("The selection could not be saved.");
-    await expect.element(page.getByRole("checkbox", { name: "Offer Kitchen plug through Matter" })).not.toBeChecked();
+    await expect.element(box("Kitchen plug")).toBeChecked();
   });
 });
