@@ -58,6 +58,6 @@ utoipa = { version = "6.0.0", features = ["chrono"] }
 [dev-dependencies]
 toml = "0.8"
 livisi-shc-mock = { path = "crates/livisi-shc-mock" }
-tungstenite = "0.29.0"
+tungstenite = "0.30.0"
 tokio-postgres = "0.7"
 uuid = { version = "1", features = ["v7"] }
