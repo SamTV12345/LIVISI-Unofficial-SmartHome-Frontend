@@ -460,6 +460,7 @@ fn known_route(method: &Method, segments: &[&str]) -> bool {
             | ["interaction"]
             | ["product"]
             | ["product", "hash"]
+            | ["product", "add", _]
             | ["userstorage"]
             | ["email", "settings"]
             | ["email", "test"]
@@ -471,7 +472,7 @@ fn known_route(method: &Method, segments: &[&str]) -> bool {
             | ["data", "capability", ..],
         ) => true,
         (&M::PUT, ["email", "settings"] | ["home", "setup"]) => true,
-        (&M::PUT | &M::DELETE, ["device", _]) => true,
+        (&M::PUT | &M::DELETE, ["device", _]) | (&M::POST, ["device"]) => true,
         (&M::GET | &M::PUT, ["capability", _]) => true,
         (&M::POST, ["action"] | ["location"]) => true,
         (&M::GET | &M::PUT | &M::DELETE, ["location", _]) => true,
@@ -655,6 +656,17 @@ fn route(
     match (method, segments) {
         (&M::GET, ["status"]) => json_response(200, inner.store.status.clone()),
         (&M::GET, ["device"]) => json_response(200, inner.store.devices.clone()),
+        (&M::POST, ["device"]) => {
+            let Some(device) = body else {
+                violate(inner, format!("{what}: no body"));
+                return livisi_error(400, 1004, "no body");
+            };
+            conforms(inner, what, "device", "device", &device);
+            if let Some(devices) = inner.store.devices.as_array_mut() {
+                devices.push(device.clone());
+            }
+            json_response(200, device)
+        }
         (&M::PUT, ["device", id]) => {
             let Some(device) = body else {
                 violate(inner, format!("{what}: no body"));
@@ -732,6 +744,7 @@ fn route(
         (&M::GET, ["data", "capability", ..]) => json_response(200, inner.store.history.clone()),
         (&M::GET, ["userstorage"]) => json_response(200, inner.store.userstorage.clone()),
         (&M::GET, ["product"]) => json_response(200, inner.store.product.clone()),
+        (&M::GET, ["product", "add", _]) => json_response(200, json!({})),
         (&M::GET, ["product", "hash"]) => json_response(200, inner.store.hash.clone()),
         (&M::GET, ["home", "setup"]) => json_response(200, inner.store.home_setup.clone()),
         (&M::PUT, ["home", "setup"]) => {

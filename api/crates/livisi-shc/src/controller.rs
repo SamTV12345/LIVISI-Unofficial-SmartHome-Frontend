@@ -73,6 +73,14 @@ impl Controller for ShcController {
         self.api.hash.get_hash().await.map_err(failed)
     }
 
+    async fn install_product(&self, product_type: String) -> ControllerResult<Value> {
+        self.api
+            .product
+            .install_product(&product_type)
+            .await
+            .map_err(failed)
+    }
+
     async fn products(&self) -> ControllerResult<Value> {
         self.api.product.get_products().await.map_err(failed)
     }
@@ -249,6 +257,10 @@ impl Controller for ShcController {
             .update_device(id, body)
             .await
             .map_err(failed)
+    }
+
+    async fn create_device(&self, body: Value) -> ControllerResult<Value> {
+        self.api.devices.create_device(body).await.map_err(failed)
     }
 
     async fn delete_device(&self, id: String) -> ControllerResult<Value> {

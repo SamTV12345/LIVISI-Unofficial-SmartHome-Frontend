@@ -36,13 +36,14 @@ pub fn build(state: AppState) -> Router {
         .route("/data/capability", get(get_capabilities_temperature))
         .route("/status", get(get_status))
         .route("/users", get(get_users))
-        .route("/device", get(get_devices))
+        .route("/device", get(get_devices).post(create_device))
         .route(
             "/device/{id}",
             put(update_device_by_id).delete(delete_device_by_id),
         )
         .route("/device/states", get(get_device_states))
         .route("/product", get(get_products))
+        .route("/product/{product_type}/install", post(install_product))
         .route("/product/hash", get(get_hash))
         .route("/message", get(get_messages))
         .route(

@@ -14,6 +14,11 @@ describe("discovery events", () => {
         expect(other.devices.map((device) => device.id)).toEqual(["b", "c"]);
     });
 
+    it("the controller's internal state variables are not offered, like in the original app", () => {
+        const state = reduceDiscovery(initialDiscoveryState, event("DeviceFound", {data: {id: "v", serialNumber: "V1", type: "VariableActuator", product: "VariableActuator.RWE"}}));
+        expect(state).toBe(initialDiscoveryState);
+    });
+
     it("an event without a device id changes nothing", () => {
         expect(reduceDiscovery(initialDiscoveryState, event("DeviceFound", {data: {}}))).toBe(initialDiscoveryState);
     });

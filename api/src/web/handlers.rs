@@ -81,6 +81,13 @@ pub(crate) async fn get_openapi_json() -> impl IntoResponse {
     Json(openapi_doc::ApiDoc::openapi())
 }
 
+pub(crate) async fn install_product(
+    State(state): State<AppState>,
+    Path(product_type): Path<String>,
+) -> Response {
+    upstream(state.home.install_product(product_type).await)
+}
+
 pub(crate) async fn get_products(State(state): State<AppState>) -> Response {
     upstream(state.home.products().await)
 }
@@ -288,6 +295,16 @@ pub(crate) async fn update_device_by_id(
     Json(body): Json<Value>,
 ) -> Response {
     match state.home.update_device(id, body).await {
+        Ok(response) => (StatusCode::OK, Json(response)).into_response(),
+        Err(err) => bad_gateway(err),
+    }
+}
+
+pub(crate) async fn create_device(
+    State(state): State<AppState>,
+    Json(body): Json<Value>,
+) -> Response {
+    match state.home.create_device(body).await {
         Ok(response) => (StatusCode::OK, Json(response)).into_response(),
         Err(err) => bad_gateway(err),
     }

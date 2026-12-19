@@ -1,12 +1,12 @@
 import {useEffect, useRef, useState} from "react";
-import {Link} from "react-router-dom";
+import {Link, useNavigate, useParams} from "react-router-dom";
 import {Loader2, Radar, TriangleAlert} from "lucide-react";
 import {useTranslation} from "react-i18next";
 import {PageComponent} from "@/components/ui/PageComponent";
 import {ModernHero, ModernSection} from "@/components/ui/ModernSurface";
 import {PrimaryButton} from "@/components/ui/PrimaryButton";
 import {Input} from "@/components/ui/TextInput";
-import {invalidateAllThings, useAllThings} from "@/app/allThings";
+import {invalidateAllThings, useAllThings, useAllThingsSelect} from "@/app/allThings";
 import {subscribeToSocketMessages} from "@/app/realtime/socketMessages";
 import {apiQueryClient} from "@/lib/api/openapiClient";
 import {
@@ -15,6 +15,9 @@ import {
     inclusionOutcome
 } from "@/features/devices/discovery/discoveryEvents";
 import {useDeviceDiscovery} from "@/features/devices/discovery/useDeviceDiscovery";
+import {deviceTypeOf, productOf} from "@/features/devices/wizard/catalog";
+import {RichText} from "@/features/devices/wizard/richText";
+import {useCatalogEntry} from "@/features/devices/wizard/useCatalog";
 
 /** How long the controller gets to confirm a saved device, like the original app. */
 export const INCLUSION_TIMEOUT_MS = 120_000;
@@ -51,13 +54,16 @@ const useInclusionOutcome = (deviceId: string, saved: boolean) => {
     return reported ?? (timedOut ? "timeout" : undefined);
 };
 
-const DeviceForm = ({device, onCancel}: {device: DetectedDevice, onCancel: () => void}) => {
+const DeviceForm = ({device, onCancel, onAddAnother}: {device: DetectedDevice, onCancel: () => void, onAddAnother: () => void}) => {
     const {t} = useTranslation();
     const locations = useAllThings().locations ?? [];
     const [nameDraft, setName] = useState<string | undefined>(undefined);
     const [locationDraft, setLocation] = useState<string | undefined>(undefined);
     const [savedId, setSavedId] = useState<string | undefined>(undefined);
-    const save = apiQueryClient.useMutation("put", "/device/{id}");
+    const known = useAllThingsSelect((allThings) => device.id in (allThings.devices ?? {}));
+    const update = apiQueryClient.useMutation("put", "/device/{id}");
+    const create = apiQueryClient.useMutation("post", "/device");
+    const save = known ? update : create;
     const outcome = useInclusionOutcome(device.id, savedId !== undefined);
     const refreshed = useRef(false);
 
@@ -77,7 +83,13 @@ const DeviceForm = ({device, onCancel}: {device: DetectedDevice, onCancel: () =>
             config: {...device.config, name},
             ...(location ? {location: "/location/" + location} : {})
         };
-        save.mutate({params: {path: {id: device.id}}, body}, {onSuccess: () => setSavedId(device.id)});
+        const onSuccess = () => setSavedId(device.id);
+        // Like the original app: a device the controller does not know yet is added, a known one is updated.
+        if (known) {
+            update.mutate({params: {path: {id: device.id}}, body}, {onSuccess});
+        } else {
+            create.mutate({body}, {onSuccess});
+        }
     };
 
     if (savedId) {
@@ -87,7 +99,10 @@ const DeviceForm = ({device, onCancel}: {device: DetectedDevice, onCancel: () =>
             </div>}
             {outcome === "included" && <>
                 <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{t("ui_new.add_device.included")}</div>
-                <Link to="/devices" className="text-sm font-semibold text-cyan-700 underline">{t("ui_new.add_device.to_devices")}</Link>
+                <div className="flex flex-col gap-2 sm:flex-row">
+                    <PrimaryButton filled onClick={onAddAnother}>{t("ui_new.add_device.add_another")}</PrimaryButton>
+                    <Link to="/devices" className="text-sm font-semibold text-cyan-700 underline">{t("ui_new.add_device.to_devices")}</Link>
+                </div>
             </>}
             {outcome === "failed" && <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{t("ui_new.add_device.inclusion_failed")}</div>}
             {outcome === "timeout" && <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">{t("ui_new.add_device.inclusion_timeout")}</div>}
@@ -116,16 +131,24 @@ const DeviceForm = ({device, onCancel}: {device: DetectedDevice, onCancel: () =>
 export const AddDevicePage = () => {
     const {t} = useTranslation();
     const discovery = useDeviceDiscovery();
+    const navigate = useNavigate();
+    const {deviceId} = useParams();
+    const {entry, language} = useCatalogEntry(deviceId);
     const [selectedId, setSelectedId] = useState<string | undefined>(undefined);
-    const selected = discovery.devices.find((device) => device.id === selectedId);
+    // Like the original app: after picking a device in the wizard only devices of that type are offered.
+    const wantedType = entry ? deviceTypeOf(entry) : undefined;
+    const wantedProduct = entry ? productOf(entry) : undefined;
+    const devices = discovery.devices.filter((device) =>
+        (!wantedType || device.type === wantedType) && (!wantedProduct || !device.product || device.product === wantedProduct));
+    const selected = devices.find((device) => device.id === selectedId);
     const searching = discovery.active;
 
-    return <PageComponent title={t("ui_new.add_device.page_title")} to="/devices">
+    return <PageComponent title={t("ui_new.add_device.page_title")} to="/devices/add">
         <div className="space-y-5 p-4 md:p-6">
             <ModernHero
                 title={t("ui_new.add_device.hero_title")}
                 subtitle={t("ui_new.add_device.hero_subtitle")}
-                badges={[{label: t("ui_new.add_device.found_count", {count: discovery.devices.length}), icon: <Radar size={14}/>}]}
+                badges={[{label: t("ui_new.add_device.found_count", {count: devices.length}), icon: <Radar size={14}/>}]}
             />
 
             {!discovery.hasController && <div className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
@@ -134,7 +157,12 @@ export const AddDevicePage = () => {
 
             {selected
                 ? <ModernSection title={deviceLabel(selected)} description={[selected.manufacturer, selected.type, selected.serialNumber].filter(Boolean).join(" · ")}>
-                    <DeviceForm device={selected} onCancel={() => setSelectedId(undefined)}/>
+                    <DeviceForm device={selected} onCancel={() => setSelectedId(undefined)} onAddAnother={() => {
+                        // Like the original app: "Add another device" goes to the search without a device filter.
+                        setSelectedId(undefined);
+                        navigate("/devices/add/search");
+                        discovery.start();
+                    }}/>
                 </ModernSection>
                 : <ModernSection title={t("ui_new.add_device.search_title")} description={t("ui_new.add_device.search_description")}>
                     <div className="space-y-3">
@@ -151,9 +179,18 @@ export const AddDevicePage = () => {
                         {discovery.failures.map((failure, index) => <div key={index} className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
                             {t("ui_new.add_device.discovery_failure", {device: [failure.manufacturer, failure.type].filter(Boolean).join(" ") || "?", code: failure.failureCode})}
                         </div>)}
-                        {discovery.devices.length === 0 && !searching && <div className="rounded-lg border border-dashed border-gray-300 bg-gray-50 p-4 text-sm text-gray-500">{t("ui_new.add_device.none_found")}</div>}
+                        {discovery.notFound && devices.length === 0 && <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800" role="alert">
+                            {entry?.[language].timeout
+                                ? <RichText html={entry[language].timeout}/>
+                                : <>
+                                    <div className="font-semibold">{t("ui_new.add_device.not_found_title")}</div>
+                                    <div>{t("ui_new.add_device.not_found_hint")}</div>
+                                </>}
+                            <div className="mt-2"><PrimaryButton onClick={discovery.start}>{t("ui_new.add_device.search_again")}</PrimaryButton></div>
+                        </div>}
+                        {devices.length === 0 && !searching && <div className="rounded-lg border border-dashed border-gray-300 bg-gray-50 p-4 text-sm text-gray-500">{t("ui_new.add_device.none_found")}</div>}
                         <div className="grid gap-2 md:grid-cols-2">
-                            {discovery.devices.map((device) => <button
+                            {devices.map((device) => <button
                                 key={device.id}
                                 type="button"
                                 onClick={() => setSelectedId(device.id)}

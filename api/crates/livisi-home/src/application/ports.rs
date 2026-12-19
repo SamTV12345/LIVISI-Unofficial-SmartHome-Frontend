@@ -52,6 +52,8 @@ pub trait Controller: Send + Sync {
     async fn device_states(&self) -> ControllerResult<DeviceStateResponse>;
     async fn hash(&self) -> ControllerResult<HashResponse>;
     async fn products(&self) -> ControllerResult<Value>;
+    /// Installs the driver of a product on the controller.
+    async fn install_product(&self, product_type: String) -> ControllerResult<Value>;
     async fn relationships(&self) -> ControllerResult<Vec<RelationshipResponse>>;
     async fn home_setup(&self) -> ControllerResult<HomeSetupResponse>;
 
@@ -96,6 +98,8 @@ pub trait Controller: Send + Sync {
 
     /// Stores the settings of a device (name, room, tags) the controller found or already has.
     async fn update_device(&self, id: String, body: Value) -> ControllerResult<Value>;
+    /// Adds a device the controller found while searching; it does not know it yet, so `PUT` would not do.
+    async fn create_device(&self, body: Value) -> ControllerResult<Value>;
     async fn delete_device(&self, id: String) -> ControllerResult<Value>;
     async fn trigger_interaction(&self, id: String) -> ControllerResult<Value>;
 

@@ -156,6 +156,11 @@ impl HomeService {
         self.controller.hash().await
     }
 
+    /// Installs the driver of a product, as the original app does before a device of it is added.
+    pub async fn install_product(&self, product_type: String) -> ControllerResult<Value> {
+        self.controller.install_product(product_type).await
+    }
+
     pub async fn products(&self) -> ControllerResult<Value> {
         self.controller.products().await
     }
@@ -338,6 +343,13 @@ impl HomeService {
     /// Stores a device's settings and takes over the controller's new device list.
     pub async fn update_device(&self, id: String, body: Value) -> ControllerResult<Value> {
         let response = self.controller.update_device(id, body).await?;
+        self.refresh_devices().await;
+        Ok(response)
+    }
+
+    /// Adds a device the controller found and takes over its new device list.
+    pub async fn create_device(&self, body: Value) -> ControllerResult<Value> {
+        let response = self.controller.create_device(body).await?;
         self.refresh_devices().await;
         Ok(response)
     }

@@ -47,6 +47,10 @@ describe("AddDevicePage", () => {
         actions.push((await request.json()) as Record<string, unknown>);
         return HttpResponse.json({});
       }),
+      http.post("/device", async ({ request }) => {
+        saved.push((await request.json()) as Record<string, unknown>);
+        return HttpResponse.json({});
+      }),
       http.put("/device/:id", async ({ request }) => {
         saved.push((await request.json()) as Record<string, unknown>);
         return HttpResponse.json({});
@@ -62,7 +66,8 @@ describe("AddDevicePage", () => {
         </MemoryRouter>
       </TestProviders>
     );
-    await expect.element(page.getByRole("button", { name: "Start search" })).toBeInTheDocument();
+    // The search starts on its own, like in the original app.
+    await expect.poll(() => actions.length).toBe(1);
   });
 
   afterEach(() => {
@@ -71,9 +76,7 @@ describe("AddDevicePage", () => {
     document.body.innerHTML = "";
   });
 
-  it("searches, lists what the controller finds, saves it with name and room and waits for the confirmation", async () => {
-    await userEvent.click(page.getByRole("button", { name: "Start search" }));
-    await expect.poll(() => actions.length).toBe(1);
+  it("searches on its own, lists what the controller finds, adds it with name and room and waits for the confirmation", async () => {
     expect(actions[0]).toMatchObject({ type: "ActivateDeviceDiscovery", target: "/device/shc", namespace: "core.RWE" });
 
     await emit(event("DeviceDiscoveryStatusChanged", { properties: { active: true } }));
@@ -90,6 +93,14 @@ describe("AddDevicePage", () => {
 
     await emit(event("ConfigurationChanged", { data: { devices: [{ id: "new-1" }] } }));
     await expect.element(page.getByText("The device was added.")).toBeInTheDocument();
+    await expect.element(page.getByRole("button", { name: "Add another device" })).toBeInTheDocument();
+  });
+
+  it("does not offer the controller's internal state variable", async () => {
+    await emit(event("DeviceFound", { data: { id: "var-1", serialNumber: "V1", type: "VariableActuator", product: "VariableActuator.RWE", manufacturer: "RWE" } }));
+    await emit(event("DeviceFound", { data: { id: "new-3", serialNumber: "S3", type: "PSS", manufacturer: "RWE" } }));
+    await expect.element(page.getByText("RWE · PSS · S3")).toBeInTheDocument();
+    await expect.element(page.getByText("RWE · VariableActuator · V1")).not.toBeInTheDocument();
   });
 
   it("tells the user when the controller cannot include the device", async () => {

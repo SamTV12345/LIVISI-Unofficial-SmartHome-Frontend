@@ -279,6 +279,37 @@ async fn a_device_update_goes_to_the_shc_and_refreshes_the_cache() {
 }
 
 #[tokio::test]
+async fn a_device_found_by_the_search_is_added_with_post_and_shows_up_in_the_cache() {
+    let gateway = Gateway::start().await;
+    let before = gateway.mock.devices().as_array().unwrap().len();
+    let mut body = gateway.mock.devices()[0].clone();
+    body.as_object_mut().unwrap().remove("volatile");
+    body["id"] = json!("914120036518ffffffffffffffffffff");
+    body["config"]["name"] = json!("Neuer Zwischenstecker");
+
+    assert_ok(gateway.post("/device", body).await);
+
+    assert_eq!(gateway.mock.devices().as_array().unwrap().len(), before + 1);
+    let cached = assert_ok(gateway.get("/device").await);
+    assert_eq!(
+        cached["914120036518ffffffffffffffffffff"]["config"]["name"],
+        "Neuer Zwischenstecker"
+    );
+    gateway.mock.assert_clean();
+}
+
+#[tokio::test]
+async fn installing_a_driver_goes_to_the_shc_as_the_original_app_does() {
+    let gateway = Gateway::start().await;
+    assert_ok(
+        gateway
+            .post("/product/CosipDevices.RWE/install", json!({}))
+            .await,
+    );
+    gateway.mock.assert_clean();
+}
+
+#[tokio::test]
 async fn a_deleted_device_is_gone_from_the_shc_and_the_cache_and_the_others_stay() {
     let gateway = Gateway::start().await;
     let shc_before = gateway.mock.devices().as_array().unwrap().len();

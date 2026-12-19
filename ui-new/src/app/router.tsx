@@ -20,6 +20,18 @@ const deviceScreen = page(
     () => import('@/features/devices/DeviceScreen'),
     (module) => module.DeviceScreen,
 )
+const selectDevicePage = page(
+    () => import('@/features/devices/wizard/SelectDevicePage'),
+    (module) => module.SelectDevicePage,
+)
+const deviceIntroPage = page(
+    () => import('@/features/devices/wizard/DeviceIntroPage'),
+    (module) => module.DeviceIntroPage,
+)
+const deviceStepPage = page(
+    () => import('@/features/devices/wizard/DeviceStepPage'),
+    (module) => module.DeviceStepPage,
+)
 const addDevicePage = page(
     () => import('@/features/devices/discovery/AddDevicePage'),
     (module) => module.AddDevicePage,
@@ -182,7 +194,11 @@ export const routes: RouteObject[] = [
                         path: 'devices',
                         children: [
                             { index: true, lazy: deviceScreen },
-                            { path: 'add', lazy: addDevicePage },
+                            { path: 'add', lazy: selectDevicePage },
+                            { path: 'add/search', lazy: addDevicePage },
+                            { path: 'add/:deviceId', lazy: deviceIntroPage },
+                            { path: 'add/:deviceId/step/:step', lazy: deviceStepPage },
+                            { path: 'add/:deviceId/search', lazy: addDevicePage },
                             { path: ':id', lazy: deviceDetailPage },
                         ],
                     },

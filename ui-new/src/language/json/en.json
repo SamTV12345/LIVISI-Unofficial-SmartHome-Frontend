@@ -904,6 +904,25 @@
       "position_save_failed": "Could not set the position.",
       "stop": "Stop"
     },
+    "device_wizard": {
+      "page_title": "Select device",
+      "select_category": "Select device",
+      "select_category_hint": "Select the device category.",
+      "select_device": "Select device",
+      "what_type": "What device type are you adding?",
+      "search_without_selection": "Search for devices without choosing one",
+      "unknown_device": "This device is not in the list.",
+      "driver_needed": "To integrate this device, you have to install the driver.",
+      "driver_install": "Install driver",
+      "driver_installing": "Installing driver …",
+      "driver_installed": "Driver successfully installed.",
+      "driver_failed": "The driver could not be installed. The controller may need an internet connection for it.",
+      "add_now": "Add now",
+      "integrate": "Integrate {{device}}",
+      "step_of": "Step {{step}} of {{count}}",
+      "next": "Next",
+      "custom_step": "This step ({{page}}) is a page of the manufacturer's plugin that the gateway does not have. Use the original app for this device."
+    },
     "add_device": {
       "page_title": "Add device",
       "hero_title": "Add a new device",
@@ -928,6 +947,10 @@
       "to_devices": "To the devices",
       "inclusion_failed": "The device could not be included. Please start the search again.",
       "inclusion_timeout": "The controller did not confirm the device in time. Please search again.",
+      "add_another": "Add another device",
+      "not_found_title": "Device not found",
+      "not_found_hint": "Reduce the distance between the device and the controller. If the problem persists, contact the technical hotline.",
+      "search_again": "Search again",
       "open": "Add device"
     },
     "remove_device": {
