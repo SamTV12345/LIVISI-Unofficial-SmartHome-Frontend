@@ -28,7 +28,13 @@ const formatDateTime = (isoDate?: string): string => {
 const ServicesScreenContent = () => {
     const {t} = useTranslation();
     const navigate = useNavigate();
-    const {data: sunTimes} = apiQueryClient.useSuspenseQuery("get", "/service/sun-times");
+    // A plain query, not useSuspenseQuery: a home with no geo-location set yet
+    // makes the gateway answer this with a 400 (see the backend's
+    // "Invalid geoLocation in home setup"), which is an expected, normal
+    // state here, not a failure of the page. useSuspenseQuery would throw
+    // that into the nearest error boundary - the app's root one - taking
+    // down the whole app instead of just this one card.
+    const {data: sunTimes} = apiQueryClient.useQuery("get", "/service/sun-times");
 
     const sunDescription = useMemo<ReactNode>(() => {
         if (!sunTimes) {

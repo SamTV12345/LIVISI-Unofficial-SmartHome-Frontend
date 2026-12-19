@@ -47,6 +47,23 @@ describe("ServicesScreen", () => {
     await expect.element(page.getByText("No sun times")).toBeInTheDocument();
   });
 
+  it("shows fallback text, not a crashed page, when no geo-location is set yet", async () => {
+    // What the gateway actually answers with when the home has no
+    // geo-location configured: a 400, not a 200 with a null body.
+    worker.use(
+      http.get("/service/sun-times", () =>
+        HttpResponse.json({ error: "Invalid geoLocation in home setup", geoLocation: "" }, { status: 400 })
+      )
+    );
+
+    await renderServicesScreen();
+
+    await expect.element(page.getByText("No sun times")).toBeInTheDocument();
+    // The rest of the page must still be usable - this used to throw into
+    // the app's root error boundary and take the whole page down with it.
+    await expect.element(page.getByRole("button", { name: /mobile access/i })).toBeInTheDocument();
+  });
+
   it("shows sunrise and sunset labels when sun-times data exists", async () => {
     worker.use(
       http.get("/service/sun-times", () => HttpResponse.json({
