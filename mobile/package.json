@@ -37,7 +37,7 @@
     "openapi-react-query": "^0.5.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "react-i18next": "^17.1.13",
+    "react-i18next": "^18.0.3",
     "react-native": "0.89.1",
     "react-native-gesture-handler": "~3.5.1",
     "react-native-radial-slider": "^1.1.0",
