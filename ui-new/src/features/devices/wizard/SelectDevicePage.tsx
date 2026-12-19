@@ -4,8 +4,7 @@ import {ChevronDown, ChevronRight} from "lucide-react";
 import {useTranslation} from "react-i18next";
 import {PageComponent} from "@/components/ui/PageComponent";
 import {ModernSection} from "@/components/ui/ModernSurface";
-import {categoriesOf, offeredBy} from "@/features/devices/wizard/catalog";
-import {apiQueryClient} from "@/lib/api/openapiClient";
+import {categoriesOf} from "@/features/devices/wizard/catalog";
 import {useCatalog} from "@/features/devices/wizard/useCatalog";
 
 /** First step of "Add device", like `/selectDeviceCategory` in the original app: pick a category, then the device. */
@@ -13,8 +12,7 @@ export const SelectDevicePage = () => {
     const {t} = useTranslation();
     const {catalog, language} = useCatalog();
     const [open, setOpen] = useState<string | undefined>(undefined);
-    const products = apiQueryClient.useQuery("get", "/product");
-    const categories = catalog ? categoriesOf(offeredBy(catalog, products.data), language) : [];
+    const categories = catalog ? categoriesOf(catalog, language) : [];
 
     return <PageComponent title={t("ui_new.device_wizard.page_title")} to="/devices">
         <div className="space-y-5 p-4 md:p-6">

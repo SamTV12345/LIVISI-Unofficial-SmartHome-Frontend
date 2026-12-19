@@ -42,7 +42,7 @@ describe("add device wizard", () => {
     await i18next.changeLanguage("en");
     queryClient.clear();
     installs.length = 0;
-    products = [{ type: "CosipDevices.RWE", provisioned: true }, { type: "ENTR.Yale", provisioned: true }];
+    products = [{ type: "CosipDevices.RWE", provisioned: true }];
     worker.use(
       http.get("/product", () => HttpResponse.json(products)),
       http.post("/product/:type/install", ({ params }) => {
@@ -76,7 +76,7 @@ describe("add device wizard", () => {
   });
 
   it("asks for the driver when the controller does not have it and installs it before adding", async () => {
-    products = [{ type: "CosipDevices.RWE", provisioned: false }];
+    products = [];
     render();
     await userEvent.click(page.getByRole("button", { name: "Pluggable switch" }));
     await userEvent.click(page.getByText("Pluggable switch (interior)"));
@@ -95,12 +95,5 @@ describe("add device wizard", () => {
     await userEvent.click(page.getByText("ENTR door lock"));
     await userEvent.click(page.getByRole("button", { name: "Add now" }));
     await expect.element(page.getByRole("alert")).toHaveTextContent("CheckListInclusionPage");
-  });
-
-  it("does not list devices of drivers the controller does not know", async () => {
-    render();
-    await userEvent.click(page.getByRole("button", { name: "Lamps" }));
-    await expect.element(page.getByText("Pluggable switch (interior)")).toBeInTheDocument();
-    await expect.element(page.getByText("Smart Plug")).not.toBeInTheDocument();
   });
 });
