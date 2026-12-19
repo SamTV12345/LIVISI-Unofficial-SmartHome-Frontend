@@ -222,6 +222,23 @@
       "vendor_innogy": "Vendor innogy",
       "vendor_medion": "Vendor MEDION"
     },
+    "device_keys": {
+      "page_title": "Device keys",
+      "hero_subtitle": "Keep the keys of your devices here so they cannot get lost.",
+      "badge_count": "{{count}} stored",
+      "upload_title": "Upload the list",
+      "upload_description": "A CSV file with the header SGTIN,SerialNo,Key. A device that is already stored gets the new key.",
+      "file_label": "Choose the CSV file with the device keys",
+      "upload": "Upload list",
+      "download": "Download list",
+      "stored": "Stored: {{count}}",
+      "rejected": "The list was not stored: {{reason}}",
+      "upload_failed": "The list could not be stored.",
+      "download_failed": "The list could not be downloaded.",
+      "load_failed": "The device keys could not be loaded.",
+      "list_title": "Stored devices",
+      "empty": "No keys are stored yet."
+    },
     "devices": {
       "active_types_count": "{{count}} active types",
       "by_location_description": "Devices grouped by location.",
@@ -762,7 +779,8 @@
       "usb_connected": "USB connected",
       "card_events": "Events",
       "card_general": "General",
-      "card_restore": "Restore controller"
+      "card_restore": "Restore controller",
+      "card_device_keys": "Device keys"
     },
     "smoke_detector": {
       "alarm_off_title": "No Alarm",

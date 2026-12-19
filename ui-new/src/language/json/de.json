@@ -2068,6 +2068,23 @@
       "vendor_innogy": "innogy Geräte",
       "vendor_medion": "MEDION Geräte"
     },
+    "device_keys": {
+      "page_title": "Geräteschlüssel",
+      "hero_subtitle": "Bewahre hier die Schlüssel deiner Geräte auf, damit sie nicht verloren gehen.",
+      "badge_count": "{{count}} gespeichert",
+      "upload_title": "Liste hochladen",
+      "upload_description": "Eine CSV-Datei mit der Kopfzeile SGTIN,SerialNo,Key. Ein Gerät, das schon gespeichert ist, bekommt den neuen Schlüssel.",
+      "file_label": "CSV-Datei mit den Geräteschlüsseln auswählen",
+      "upload": "Liste hochladen",
+      "download": "Liste herunterladen",
+      "stored": "Gespeichert: {{count}}",
+      "rejected": "Die Liste wurde nicht gespeichert: {{reason}}",
+      "upload_failed": "Die Liste konnte nicht gespeichert werden.",
+      "download_failed": "Die Liste konnte nicht heruntergeladen werden.",
+      "load_failed": "Die Geräteschlüssel konnten nicht geladen werden.",
+      "list_title": "Gespeicherte Geräte",
+      "empty": "Noch keine Schlüssel gespeichert."
+    },
     "devices": {
       "active_types_count": "{{count}} aktive Typen",
       "by_location_description": "Geräte nach Ort gruppiert.",
@@ -2671,7 +2688,8 @@
       "usb_connected": "USB verbunden",
       "card_events": "Ereignisse",
       "card_general": "Allgemein",
-      "card_restore": "Zentrale wiederherstellen"
+      "card_restore": "Zentrale wiederherstellen",
+      "card_device_keys": "Geräteschlüssel"
     },
     "smoke_detector": {
       "alarm_off_title": "Kein Alarm",

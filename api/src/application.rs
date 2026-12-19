@@ -17,8 +17,8 @@ use livisi_home::domain::Home;
 use livisi_infrastructure::Database;
 use livisi_notifiers::HttpNotifier;
 use livisi_postgres::{
-    PostgresAssetsRepository, PostgresExposureStore, PostgresPluginTextsRepository,
-    PostgresSettingsRepository, PostgresSnapshotRepository,
+    PostgresAssetsRepository, PostgresDeviceKeysRepository, PostgresExposureStore,
+    PostgresPluginTextsRepository, PostgresSettingsRepository, PostgresSnapshotRepository,
 };
 use livisi_restore::RestoreService;
 use livisi_sentry::application::SentryService;
@@ -32,6 +32,7 @@ use crate::event_bus::{BusHomeEvents, subscribe_sentry, subscribe_snapshots};
 use crate::exposure::{ChangeBus, ShcHomeAccess};
 use crate::restore::{ControllerDiscovery, ControllerTarget, SnapshotBlueprints, spawn_finds};
 use crate::web::auth::{AuthRuntime, Lookup, build_auth_runtime_from, process_env};
+use crate::web::device_keys::DeviceKeyStore;
 use crate::web::health::shutdown_signal;
 use crate::web::plugin_texts::PluginTextStore;
 use crate::web::ui::AssetStore;
@@ -55,6 +56,8 @@ pub(crate) struct AppState {
     pub assets: Arc<dyn AssetStore>,
     pub resource_base_url: String,
     pub plugin_texts: Arc<dyn PluginTextStore>,
+    /// The device keys the user keeps here so they cannot get lost.
+    pub device_keys: Arc<dyn DeviceKeyStore>,
     pub auth_runtime: AuthRuntime,
 }
 
@@ -198,6 +201,7 @@ impl Application {
         );
         let assets = Arc::new(PostgresAssetsRepository::new(database.clone()).await?);
         let plugin_texts = Arc::new(PostgresPluginTextsRepository::new(database.clone()).await?);
+        let device_keys = Arc::new(PostgresDeviceKeysRepository::new(database.clone()).await?);
         let changes = ChangeBus::new();
         let exposure_store = Arc::new(PostgresExposureStore::new(database.clone()).await?);
         let exposure = Arc::new(ExposureService::new(
@@ -271,6 +275,7 @@ impl Application {
             assets,
             resource_base_url: base_url.replace(":8080", ""),
             plugin_texts,
+            device_keys,
             auth_runtime: match settings.auth {
                 AuthSettings::Environment => {
                     let lookup: Lookup = &process_env;

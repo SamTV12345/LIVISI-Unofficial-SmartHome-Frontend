@@ -138,6 +138,8 @@ async fn the_openapi_document_lists_the_routes() {
         "/events/stats",
         "/events/deliveries",
         "/data/capability",
+        "/device-keys",
+        "/device-keys/export",
     ] {
         assert!(
             paths.contains_key(path),

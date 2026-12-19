@@ -1,6 +1,7 @@
 pub mod admin;
 pub mod auth;
 pub mod constants;
+pub mod device_keys;
 pub mod handlers;
 pub mod health;
 pub mod openapi_doc;

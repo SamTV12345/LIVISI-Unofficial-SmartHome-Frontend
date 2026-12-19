@@ -154,6 +154,79 @@
         }
       }
     },
+    "/device-keys": {
+      "get": {
+        "tags": [],
+        "operationId": "get_device_keys_doc",
+        "responses": {
+          "200": {
+            "description": "The devices a key is stored for, without the keys",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceKeysDoc"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [],
+        "operationId": "put_device_keys_doc",
+        "requestBody": {
+          "description": "The list with the header `SGTIN,SerialNo,Key`",
+          "content": {
+            "text/csv": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "How many devices were stored; a stored device gets the new key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceKeysStoredDoc"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The list cannot be read; nothing was stored",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/device-keys/export": {
+      "get": {
+        "tags": [],
+        "operationId": "export_device_keys_doc",
+        "responses": {
+          "200": {
+            "description": "The stored list as a CSV file, with the keys",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/device/states": {
       "get": {
         "tags": [],
@@ -1328,6 +1401,49 @@
           },
           "eventType": {
             "type": "string"
+          }
+        }
+      },
+      "DeviceKeyDoc": {
+        "type": "object",
+        "required": [
+          "serialNo",
+          "sgtin"
+        ],
+        "properties": {
+          "serialNo": {
+            "type": "string"
+          },
+          "sgtin": {
+            "type": "string"
+          }
+        }
+      },
+      "DeviceKeysDoc": {
+        "type": "object",
+        "required": [
+          "devices"
+        ],
+        "properties": {
+          "devices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeviceKeyDoc"
+            },
+            "description": "The devices a key is stored for; the keys themselves are not listed."
+          }
+        }
+      },
+      "DeviceKeysStoredDoc": {
+        "type": "object",
+        "required": [
+          "stored"
+        ],
+        "properties": {
+          "stored": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
           }
         }
       },

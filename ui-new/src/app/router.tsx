@@ -100,6 +100,10 @@ const matterPage = page(
     () => import('@/features/settings/matter/MatterPage'),
     (module) => module.MatterPage,
 )
+const deviceKeysPage = page(
+    () => import('@/features/settings/keys/DeviceKeysPage'),
+    (module) => module.DeviceKeysPage,
+)
 const restorePage = page(
     () => import('@/features/settings/restore/RestorePage'),
     (module) => module.RestorePage,
@@ -210,6 +214,7 @@ export const routes: RouteObject[] = [
                             { path: 'email', lazy: emailPage },
                             { path: 'matter', lazy: matterPage },
                             { path: 'restore', lazy: restorePage },
+                            { path: 'keys', lazy: deviceKeysPage },
                             { path: 'sentry', lazy: sentryPage },
                             { path: 'events', lazy: eventsPage },
                             { path: 'imprint', lazy: imprintPage },

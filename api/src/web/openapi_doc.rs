@@ -614,6 +614,49 @@ fn start_restore_doc() {}
 fn stop_restore_doc() {}
 
 #[derive(Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct DeviceKeyDoc {
+    pub serial_no: String,
+    pub sgtin: String,
+}
+
+#[derive(Serialize, Deserialize, ToSchema)]
+pub struct DeviceKeysDoc {
+    /// The devices a key is stored for; the keys themselves are not listed.
+    pub devices: Vec<DeviceKeyDoc>,
+}
+
+#[derive(Serialize, Deserialize, ToSchema)]
+pub struct DeviceKeysStoredDoc {
+    pub stored: u32,
+}
+
+#[utoipa::path(
+    get,
+    path = "/device-keys",
+    responses((status = 200, description = "The devices a key is stored for, without the keys", body = DeviceKeysDoc))
+)]
+fn get_device_keys_doc() {}
+
+#[utoipa::path(
+    put,
+    path = "/device-keys",
+    request_body(content = String, content_type = "text/csv", description = "The list with the header `SGTIN,SerialNo,Key`"),
+    responses(
+        (status = 200, description = "How many devices were stored; a stored device gets the new key", body = DeviceKeysStoredDoc),
+        (status = 400, description = "The list cannot be read; nothing was stored", body = String)
+    )
+)]
+fn put_device_keys_doc() {}
+
+#[utoipa::path(
+    get,
+    path = "/device-keys/export",
+    responses((status = 200, description = "The stored list as a CSV file, with the keys", body = String, content_type = "text/csv"))
+)]
+fn export_device_keys_doc() {}
+
+#[derive(Serialize, Deserialize, ToSchema)]
 pub struct ExposureDeviceDoc {
     pub id: String,
     pub name: String,
@@ -777,6 +820,9 @@ fn get_capability_history_doc() {}
         get_restore_doc,
         start_restore_doc,
         stop_restore_doc,
+        get_device_keys_doc,
+        put_device_keys_doc,
+        export_device_keys_doc,
         get_exposure_doc,
         put_exposure_doc,
         put_sentry_settings_doc,
@@ -793,6 +839,9 @@ fn get_capability_history_doc() {}
             RestoreDeviceDoc,
             RestoreScenarioDoc,
             RestoreErrorDoc,
+            DeviceKeyDoc,
+            DeviceKeysDoc,
+            DeviceKeysStoredDoc,
             ExposureListDoc,
             ExposureDeviceDoc,
             ExposurePairingDoc,

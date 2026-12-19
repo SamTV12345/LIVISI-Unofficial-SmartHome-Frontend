@@ -68,6 +68,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/device-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_device_keys_doc"];
+        put: operations["put_device_keys_doc"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/device-keys/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["export_device_keys_doc"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/device/states": {
         parameters: {
             query?: never;
@@ -567,6 +599,18 @@ export interface components {
             eventTime: string;
             eventType: string;
         };
+        DeviceKeyDoc: {
+            serialNo: string;
+            sgtin: string;
+        };
+        DeviceKeysDoc: {
+            /** @description The devices a key is stored for; the keys themselves are not listed. */
+            devices: components["schemas"]["DeviceKeyDoc"][];
+        };
+        DeviceKeysStoredDoc: {
+            /** Format: int32 */
+            stored: number;
+        };
         DeviceStateDoc: {
             id: string;
             /** @description Map of state key (e.g. "onState", "isReachable") to its current value */
@@ -928,6 +972,80 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CapabilityHistoryDoc"][];
+                };
+            };
+        };
+    };
+    get_device_keys_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The devices a key is stored for, without the keys */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceKeysDoc"];
+                };
+            };
+        };
+    };
+    put_device_keys_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The list with the header `SGTIN,SerialNo,Key` */
+        requestBody: {
+            content: {
+                "text/csv": string;
+            };
+        };
+        responses: {
+            /** @description How many devices were stored; a stored device gets the new key */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceKeysStoredDoc"];
+                };
+            };
+            /** @description The list cannot be read; nothing was stored */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+        };
+    };
+    export_device_keys_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The stored list as a CSV file, with the keys */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
                 };
             };
         };
