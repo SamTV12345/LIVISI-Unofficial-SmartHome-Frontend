@@ -1,13 +1,20 @@
-//! A switch (plug socket, relay) as a bridged Matter endpoint: an On/Off cluster whose switching
-//! goes to the home, and whose state follows what the home reports.
+//! The devices as bridged Matter endpoints: clusters whose commands go to the home and whose
+//! state follows what the home reports.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 
+use livisi_exposure::domain::Command;
+
+use rs_matter::dm::clusters::app::level_control::{
+    LevelControlHooks, OutOfBandMessage as LevelMessage,
+};
 use rs_matter::dm::clusters::app::on_off::{EffectVariantEnum, OnOffHooks, OutOfBandMessage};
+use rs_matter::dm::clusters::decl::boolean_state;
 use rs_matter::dm::clusters::decl::bridged_device_basic_information::{self, KeepActiveRequest};
+use rs_matter::dm::clusters::decl::level_control as level_cluster;
 use rs_matter::dm::clusters::decl::on_off as on_off_cluster;
-use rs_matter::dm::{Cluster, Dataver, InvokeContext, ReadContext};
+use rs_matter::dm::{Cluster, Dataver, HandlerContext, InvokeContext, ReadContext};
 use rs_matter::error::Error;
 use rs_matter::tlv::{TLVBuilderParent, Utf8StrBuilder};
 use rs_matter::utils::sync::MaybeSend;
@@ -15,72 +22,269 @@ use rs_matter::utils::timers::{Duration as MatterDuration, Timer};
 use rs_matter::with;
 use tokio::sync::mpsc::UnboundedSender;
 
-/// What the home last told about one switch, shared between the feed and Matter's thread.
+/// What the home last told about one device, as far as Matter shows it.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Reported {
+    /// Switched on (a plug, a light) or open (a contact). `None` until the home has said anything.
+    pub on: Option<bool>,
+    /// The brightness of a dimmable light, in percent.
+    pub percent: Option<u8>,
+}
+
+/// What the home last told about one device, shared between the feed and Matter's thread.
 #[derive(Default)]
 pub struct Shared {
-    /// `None` until the home has said anything.
-    on: Mutex<Option<bool>>,
+    reported: Mutex<Reported>,
     reachable: AtomicBool,
-    /// Matter calls `set_on_off` once while the handler is set up, with the state it persisted.
+    /// Matter calls the hooks once while the handlers are set up, with the state it persisted.
     /// That is not a request from a user and must not reach the device.
     armed: AtomicBool,
 }
 
 impl Shared {
-    pub fn update(&self, on: bool, reachable: bool) {
-        *self.on.lock().unwrap_or_else(PoisonError::into_inner) = Some(on);
+    pub fn update(&self, reported: Reported, reachable: bool) {
+        *self.reported.lock().unwrap_or_else(PoisonError::into_inner) = reported;
         self.reachable.store(reachable, Ordering::Release);
     }
 
-    fn on(&self) -> Option<bool> {
-        *self.on.lock().unwrap_or_else(PoisonError::into_inner)
+    fn reported(&self) -> Reported {
+        *self.reported.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn arm(&self) {
+        self.armed.store(true, Ordering::Release);
+    }
+
+    fn is_armed(&self) -> bool {
+        self.armed.load(Ordering::Acquire)
     }
 }
 
-/// The On/Off hooks of one switch.
-pub struct SwitchHooks {
+/// Matter's brightness runs from 1 to 254; the home's from 0 to 100 percent.
+const LEVEL_MAX: u32 = 254;
+
+/// The Matter level for a brightness. A light that is on is never at level 0, which Matter does not have.
+pub fn level_of_percent(percent: u8) -> u8 {
+    let percent = u32::from(percent.min(100));
+    ((percent * LEVEL_MAX + 50) / 100).clamp(1, LEVEL_MAX) as u8
+}
+
+/// The brightness for a Matter level.
+pub fn percent_of_level(level: u8) -> u8 {
+    ((u32::from(level) * 100 + LEVEL_MAX / 2) / LEVEL_MAX).min(100) as u8
+}
+
+const POLL: MatterDuration = MatterDuration::from_millis(500);
+
+/// The On/Off hooks of one device. With `LIGHTING` it is an On/Off cluster for lights (the device
+/// types of lights need that feature), without it a plain one for plugs.
+pub struct OnOffDevice<const LIGHTING: bool> {
     shared: Arc<Shared>,
-    commands: UnboundedSender<bool>,
+    commands: UnboundedSender<Command>,
+    /// The command that switches this device: a plug is switched, a light is lit.
+    command: fn(bool) -> Command,
 }
 
-impl SwitchHooks {
-    pub fn new(shared: Arc<Shared>, commands: UnboundedSender<bool>) -> Self {
-        Self { shared, commands }
+pub type SwitchHooks = OnOffDevice<false>;
+pub type LightHooks = OnOffDevice<true>;
+
+impl<const LIGHTING: bool> OnOffDevice<LIGHTING> {
+    pub fn new(
+        shared: Arc<Shared>,
+        commands: UnboundedSender<Command>,
+        command: fn(bool) -> Command,
+    ) -> Self {
+        Self {
+            shared,
+            commands,
+            command,
+        }
     }
 }
 
-impl OnOffHooks for SwitchHooks {
-    // A plain on/off device: no lighting attributes and only the three basic commands.
-    const CLUSTER: Cluster<'static> = on_off_cluster::FULL_CLUSTER
-        .with_revision(6)
-        .with_features(0)
-        .with_attrs(with!(required))
-        .with_cmds(with!(
-            on_off_cluster::CommandId::Off
-                | on_off_cluster::CommandId::On
-                | on_off_cluster::CommandId::Toggle
-        ));
+const PLAIN_ON_OFF: Cluster<'static> = on_off_cluster::FULL_CLUSTER
+    .with_revision(6)
+    .with_features(0)
+    .with_attrs(with!(required))
+    .with_cmds(with!(
+        on_off_cluster::CommandId::Off
+            | on_off_cluster::CommandId::On
+            | on_off_cluster::CommandId::Toggle
+    ));
+
+// Same configuration as the lighting device of `rs-matter` itself.
+const LIGHT_ON_OFF: Cluster<'static> = on_off_cluster::FULL_CLUSTER
+    .with_revision(6)
+    .with_features(on_off_cluster::Feature::LIGHTING.bits())
+    .with_attrs(with!(
+        required;
+        on_off_cluster::AttributeId::OnOff
+            | on_off_cluster::AttributeId::GlobalSceneControl
+            | on_off_cluster::AttributeId::OnTime
+            | on_off_cluster::AttributeId::OffWaitTime
+            | on_off_cluster::AttributeId::StartUpOnOff
+    ))
+    .with_cmds(with!(
+        on_off_cluster::CommandId::Off
+            | on_off_cluster::CommandId::On
+            | on_off_cluster::CommandId::Toggle
+            | on_off_cluster::CommandId::OffWithEffect
+            | on_off_cluster::CommandId::OnWithRecallGlobalScene
+            | on_off_cluster::CommandId::OnWithTimedOff
+    ));
+
+impl<const LIGHTING: bool> OnOffHooks for OnOffDevice<LIGHTING> {
+    const CLUSTER: Cluster<'static> = if LIGHTING { LIGHT_ON_OFF } else { PLAIN_ON_OFF };
 
     fn set_on_off(&self, on: bool) {
-        if self.shared.armed.load(Ordering::Acquire) {
-            let _ = self.commands.send(on);
+        if self.shared.is_armed() {
+            let _ = self.commands.send((self.command)(on));
         }
     }
 
     async fn handle_off_with_effect(&self, _effect: EffectVariantEnum) {}
 
     async fn run<F: Fn(OutOfBandMessage) + MaybeSend>(&self, notify: F) {
-        self.shared.armed.store(true, Ordering::Release);
+        self.shared.arm();
         let mut told = None;
         loop {
-            let reported = self.shared.on();
+            let reported = self.shared.reported().on;
             if let Some(on) = reported
                 && told != Some(on)
             {
                 told = Some(on);
                 notify(OutOfBandMessage::Update(on));
             }
-            Timer::after(MatterDuration::from_millis(500)).await;
+            Timer::after(POLL).await;
+        }
+    }
+}
+
+/// The Level Control hooks of a dimmable light.
+pub struct LevelHooks {
+    shared: Arc<Shared>,
+    commands: UnboundedSender<Command>,
+}
+
+impl LevelHooks {
+    pub fn new(shared: Arc<Shared>, commands: UnboundedSender<Command>) -> Self {
+        Self { shared, commands }
+    }
+}
+
+impl LevelControlHooks for LevelHooks {
+    const MIN_LEVEL: u8 = 1;
+    const MAX_LEVEL: u8 = 254;
+    const FASTEST_RATE: u8 = 50;
+    // Same configuration as the level control of `rs-matter` itself, coupled with On/Off.
+    const CLUSTER: Cluster<'static> = level_cluster::FULL_CLUSTER
+        .with_revision(6)
+        .with_features(level_cluster::Feature::ON_OFF.bits())
+        .with_attrs(with!(
+            required;
+            level_cluster::AttributeId::CurrentLevel
+                | level_cluster::AttributeId::MinLevel
+                | level_cluster::AttributeId::MaxLevel
+                | level_cluster::AttributeId::OnLevel
+                | level_cluster::AttributeId::Options
+        ))
+        .with_cmds(with!(
+            level_cluster::CommandId::MoveToLevel
+                | level_cluster::CommandId::Move
+                | level_cluster::CommandId::Step
+                | level_cluster::CommandId::Stop
+                | level_cluster::CommandId::MoveToLevelWithOnOff
+                | level_cluster::CommandId::MoveWithOnOff
+                | level_cluster::CommandId::StepWithOnOff
+                | level_cluster::CommandId::StopWithOnOff
+        ));
+    const CURRENT_LEVEL: Option<u8> = Some(Self::MAX_LEVEL);
+
+    fn set_device_level(&self, level: u8) -> Result<Option<u8>, ()> {
+        if self.shared.is_armed() {
+            let command = Command::SetBrightness(percent_of_level(level));
+            self.commands.send(command).map_err(|_| ())?;
+        }
+        Ok(Some(level))
+    }
+
+    async fn run<F: Fn(LevelMessage) + MaybeSend>(&self, notify: F) {
+        let mut told = None;
+        loop {
+            // A light that is off is at 0 percent; Matter keeps its last level for the next time.
+            if let Some(percent) = self
+                .shared
+                .reported()
+                .percent
+                .filter(|percent| *percent > 0)
+                && told != Some(percent)
+            {
+                told = Some(percent);
+                notify(LevelMessage::Update(level_of_percent(percent)));
+            }
+            Timer::after(POLL).await;
+        }
+    }
+}
+
+/// A window or door contact as the Boolean State cluster of a contact sensor.
+#[derive(Clone)]
+pub struct ContactHandler {
+    dataver: Dataver,
+    endpoint: u16,
+    shared: Arc<Shared>,
+}
+
+impl ContactHandler {
+    pub fn new(dataver: Dataver, endpoint: u16, shared: Arc<Shared>) -> Self {
+        Self {
+            dataver,
+            endpoint,
+            shared,
+        }
+    }
+
+    pub const fn adapt(self) -> boolean_state::HandlerAdaptor<Self> {
+        boolean_state::HandlerAdaptor(self)
+    }
+
+    /// Matter's state value is "contact": true while the window is closed.
+    fn closed(&self) -> bool {
+        self.shared.reported().on != Some(true)
+    }
+}
+
+impl boolean_state::ClusterHandler for ContactHandler {
+    const CLUSTER: Cluster<'static> = boolean_state::FULL_CLUSTER
+        .with_attrs(with!(required))
+        .with_events(with!());
+
+    fn dataver(&self) -> u32 {
+        self.dataver.get()
+    }
+
+    fn dataver_changed(&self) {
+        self.dataver.changed();
+    }
+
+    fn state_value(&self, _ctx: impl ReadContext) -> Result<bool, Error> {
+        Ok(self.closed())
+    }
+
+    async fn run(&self, ctx: impl HandlerContext) -> Result<(), Error> {
+        let mut told = self.closed();
+        loop {
+            Timer::after(POLL).await;
+            let closed = self.closed();
+            if closed != told {
+                told = closed;
+                self.dataver_changed();
+                ctx.notify_attr_changed(
+                    self.endpoint,
+                    Self::CLUSTER.id,
+                    boolean_state::AttributeId::StateValue as _,
+                );
+            }
         }
     }
 }
@@ -175,9 +379,108 @@ mod tests {
     #[test]
     fn what_the_home_reports_is_what_matter_reads() {
         let shared = Shared::default();
-        assert_eq!(shared.on(), None);
-        shared.update(true, false);
-        assert_eq!(shared.on(), Some(true));
+        assert_eq!(shared.reported(), Reported::default());
+        let reported = Reported {
+            on: Some(true),
+            percent: Some(40),
+        };
+        shared.update(reported, false);
+        assert_eq!(shared.reported(), reported);
         assert!(!shared.reachable.load(Ordering::Acquire));
+    }
+
+    #[test]
+    fn a_brightness_survives_the_trip_through_matter_levels() {
+        for percent in 1..=100u8 {
+            let level = level_of_percent(percent);
+            assert!((1..=254).contains(&level), "{percent} -> {level}");
+            assert_eq!(percent_of_level(level), percent, "{percent} -> {level}");
+        }
+    }
+
+    #[test]
+    fn the_ends_of_the_scale_stay_inside_what_matter_allows() {
+        // Matter has no level 0: a light that is off keeps level 1 until it is lit again.
+        assert_eq!(level_of_percent(0), 1);
+        assert_eq!(level_of_percent(100), 254);
+        assert_eq!(level_of_percent(255), 254);
+        assert_eq!(percent_of_level(0), 0);
+        assert_eq!(percent_of_level(254), 100);
+        assert_eq!(percent_of_level(255), 100);
+    }
+
+    #[test]
+    fn the_hooks_do_not_reach_the_device_before_matter_has_started() {
+        let shared = Arc::new(Shared::default());
+        let (commands, mut inbox) = tokio::sync::mpsc::unbounded_channel();
+        let plug = SwitchHooks::new(shared.clone(), commands.clone(), Command::SetSwitch);
+        let levels = LevelHooks::new(shared.clone(), commands);
+        // What Matter calls while it restores its persisted state.
+        plug.set_on_off(true);
+        assert_eq!(levels.set_device_level(100), Ok(Some(100)));
+        assert!(inbox.try_recv().is_err());
+
+        shared.arm();
+        plug.set_on_off(true);
+        levels.set_device_level(127).unwrap();
+        assert_eq!(inbox.try_recv(), Ok(Command::SetSwitch(true)));
+        assert_eq!(inbox.try_recv(), Ok(Command::SetBrightness(50)));
+        assert!(inbox.try_recv().is_err());
+    }
+
+    #[test]
+    fn a_lamp_is_lit_and_a_plug_is_switched() {
+        let shared = Arc::new(Shared::default());
+        shared.arm();
+        let (commands, mut inbox) = tokio::sync::mpsc::unbounded_channel();
+        LightHooks::new(shared, commands, Command::SetLight).set_on_off(false);
+        assert_eq!(inbox.try_recv(), Ok(Command::SetLight(false)));
+    }
+
+    #[test]
+    fn a_contact_is_closed_until_the_home_says_it_is_open() {
+        let shared = Arc::new(Shared::default());
+        let contact = ContactHandler::new(Dataver::new(1), 2, shared.clone());
+        assert!(contact.closed());
+        shared.update(
+            Reported {
+                on: Some(true),
+                percent: None,
+            },
+            true,
+        );
+        assert!(!contact.closed());
+        shared.update(
+            Reported {
+                on: Some(false),
+                percent: None,
+            },
+            true,
+        );
+        assert!(contact.closed());
+    }
+
+    #[test]
+    fn the_cluster_configurations_pass_the_checks_of_the_handlers() {
+        use rs_matter::dm::clusters::app::level_control::LevelControlHandler;
+        use rs_matter::dm::clusters::app::on_off::{NoLevelControl, OnOffHandler};
+
+        let shared = Arc::new(Shared::default());
+        let (commands, _inbox) = tokio::sync::mpsc::unbounded_channel();
+        let plug = SwitchHooks::new(shared.clone(), commands.clone(), Command::SetSwitch);
+        OnOffHandler::<_, NoLevelControl>::new_standalone(Dataver::new(1), 2, 0x1010, &plug);
+
+        // A dimmable light: the two handlers are coupled and both check their cluster on `init`.
+        let lamp = LightHooks::new(shared.clone(), commands.clone(), Command::SetLight);
+        let levels = LevelHooks::new(shared, commands);
+        let level = LevelControlHandler::new(Dataver::new(2), 3, 0x1020, &levels);
+        let on_off = OnOffHandler::new(Dataver::new(3), 3, 0x1021, &lamp);
+        on_off.init(Some(&level));
+        level.init(Some(&on_off));
+
+        // A light that cannot be dimmed has the lighting feature too, without a level control.
+        let (commands, _inbox) = tokio::sync::mpsc::unbounded_channel();
+        let plain = LightHooks::new(Arc::default(), commands, Command::SetLight);
+        OnOffHandler::<_, NoLevelControl>::new_standalone(Dataver::new(4), 4, 0x1030, &plain);
     }
 }

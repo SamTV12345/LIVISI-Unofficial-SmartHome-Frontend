@@ -589,6 +589,15 @@ export interface components {
         ExposurePairingDoc: {
             /** @description The code a person types into a controller, e.g. `3497-011-2332`. */
             manualCode: string;
+            /** @description The modules of the QR code row by row, one character each: `1` dark, `0` light. */
+            qrModules: string;
+            /**
+             * Format: int32
+             * @description The side length of the QR code in modules.
+             */
+            qrSize: number;
+            /** @description The text of the QR code a controller scans, `MT:...`. */
+            qrText: string;
         };
         ExposureSelectionDoc: {
             selected: boolean;

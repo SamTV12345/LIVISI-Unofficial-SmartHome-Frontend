@@ -6,12 +6,15 @@ use std::sync::Arc;
 
 use rs_matter::Matter;
 use rs_matter::crypto::{Crypto, default_crypto};
-use rs_matter::dm::clusters::app::on_off::{self, OnOffHandler, OnOffHooks};
+use rs_matter::dm::clusters::app::level_control::{self, LevelControlHandler, LevelControlHooks};
+use rs_matter::dm::clusters::app::on_off::{self, NoLevelControl, OnOffHandler, OnOffHooks};
+use rs_matter::dm::clusters::decl::boolean_state::ClusterHandler as _;
 use rs_matter::dm::clusters::decl::bridged_device_basic_information::ClusterHandler as _;
 use rs_matter::dm::clusters::desc::{self, ClusterHandler as _};
 use rs_matter::dm::devices::test::{DAC_PRIVKEY, TEST_DEV_ATT, TEST_DEV_DET};
 use rs_matter::dm::devices::{
-    DEV_TYPE_AGGREGATOR, DEV_TYPE_BRIDGED_NODE, DEV_TYPE_ON_OFF_PLUG_IN_UNIT,
+    DEV_TYPE_AGGREGATOR, DEV_TYPE_BRIDGED_NODE, DEV_TYPE_CONTACT_SENSOR, DEV_TYPE_DIMMABLE_LIGHT,
+    DEV_TYPE_ON_OFF_LIGHT, DEV_TYPE_ON_OFF_PLUG_IN_UNIT,
 };
 use rs_matter::dm::endpoints::ROOT_ENDPOINT_ID;
 use rs_matter::dm::networks::SysNetifs;
@@ -27,8 +30,8 @@ use rs_matter::transport::network::mdns::builtin::BuiltinMdns;
 use rs_matter::utils::init::InitMaybeUninit;
 use rs_matter::{clusters, devices, root_endpoint};
 
-use crate::bridge::{Slot, Switches};
-use crate::device::{BridgedHandler, Shared, SwitchHooks};
+use crate::bridge::{Endpoints, Kind, Slot};
+use crate::device::{BridgedHandler, ContactHandler, LevelHooks, LightHooks, Shared, SwitchHooks};
 use crate::pairing::Pairing;
 
 const BUMP_SIZE: usize = 32 * 1024;
@@ -40,6 +43,22 @@ const SWITCH_CLUSTERS: &[Cluster<'static>] = clusters!(
     BridgedHandler::CLUSTER,
     SwitchHooks::CLUSTER
 );
+const LAMP_CLUSTERS: &[Cluster<'static>] = clusters!(
+    desc::DescHandler::CLUSTER,
+    BridgedHandler::CLUSTER,
+    LightHooks::CLUSTER
+);
+const DIMMABLE_CLUSTERS: &[Cluster<'static>] = clusters!(
+    desc::DescHandler::CLUSTER,
+    BridgedHandler::CLUSTER,
+    LightHooks::CLUSTER,
+    LevelHooks::CLUSTER
+);
+const CONTACT_CLUSTERS: &[Cluster<'static>] = clusters!(
+    desc::DescHandler::CLUSTER,
+    BridgedHandler::CLUSTER,
+    ContactHandler::CLUSTER
+);
 
 const ROOT: Endpoint<'static> = root_endpoint!(eth);
 const AGGREGATOR: Endpoint<'static> = Endpoint::new(
@@ -48,13 +67,54 @@ const AGGREGATOR: Endpoint<'static> = Endpoint::new(
     clusters!(desc::DescHandler::CLUSTER),
 );
 
+/// What a device does in Matter, with the hooks that carry it out.
+pub enum Hooks {
+    Switch(SwitchHooks),
+    Lamp(LightHooks),
+    Dimmable(LightHooks, LevelHooks),
+    Contact,
+}
+
 /// What the node needs to know about one device.
 pub struct Bridged {
     pub endpoint: u16,
     pub unique_id: String,
     pub name: String,
     pub shared: Arc<Shared>,
-    pub hooks: SwitchHooks,
+    pub hooks: Hooks,
+}
+
+impl Bridged {
+    fn endpoint_definition(&self) -> Endpoint<'static> {
+        let (types, clusters) = match self.hooks {
+            Hooks::Switch(_) => (
+                devices!(DEV_TYPE_ON_OFF_PLUG_IN_UNIT, DEV_TYPE_BRIDGED_NODE),
+                SWITCH_CLUSTERS,
+            ),
+            Hooks::Lamp(_) => (
+                devices!(DEV_TYPE_ON_OFF_LIGHT, DEV_TYPE_BRIDGED_NODE),
+                LAMP_CLUSTERS,
+            ),
+            Hooks::Dimmable(..) => (
+                devices!(DEV_TYPE_DIMMABLE_LIGHT, DEV_TYPE_BRIDGED_NODE),
+                DIMMABLE_CLUSTERS,
+            ),
+            Hooks::Contact => (
+                devices!(DEV_TYPE_CONTACT_SENSOR, DEV_TYPE_BRIDGED_NODE),
+                CONTACT_CLUSTERS,
+            ),
+        };
+        Endpoint::new(self.endpoint, types, clusters)
+    }
+}
+
+/// Where in Postgres the handlers of an endpoint keep their attributes. Distinct per handler kind.
+fn on_off_key(endpoint: u16) -> u16 {
+    VENDOR_KEYS_START + 0x10 + endpoint
+}
+
+fn level_key(endpoint: u16) -> u16 {
+    VENDOR_KEYS_START + 0x4000 + endpoint
 }
 
 /// Runs the node until it fails or the caller drops the returned future.
@@ -82,50 +142,102 @@ pub async fn run(
     stack.startup(&crypto, &mut store).await?;
     let kv = stack.kv(store);
 
-    let handlers: Vec<_> = devices
-        .iter()
-        .map(|device| {
-            OnOffHandler::new_standalone(
-                Dataver::new_rand(&mut rand),
+    // The handlers of each kind first, in the order of `devices`, so that the slots can borrow them.
+    let mut switches = Vec::new();
+    let mut lamps = Vec::new();
+    let mut dimmable_on_off = Vec::new();
+    let mut dimmable_level = Vec::new();
+    for device in devices {
+        let dataver = Dataver::new_rand(&mut rand);
+        match &device.hooks {
+            Hooks::Switch(hooks) => {
+                switches.push(OnOffHandler::<_, NoLevelControl>::new_standalone(
+                    dataver,
+                    device.endpoint,
+                    on_off_key(device.endpoint),
+                    hooks,
+                ))
+            }
+            Hooks::Lamp(hooks) => lamps.push(OnOffHandler::<_, NoLevelControl>::new_standalone(
+                dataver,
                 device.endpoint,
-                VENDOR_KEYS_START + 0x10 + device.endpoint,
-                &device.hooks,
-            )
-        })
-        .collect();
-    let switches = Switches {
-        slots: devices
-            .iter()
-            .zip(&handlers)
-            .map(|(device, handler)| Slot {
-                endpoint: device.endpoint,
-                desc: desc::DescHandler::new(Dataver::new_rand(&mut rand)).adapt(),
-                on_off: on_off::HandlerAdaptor(handler),
-                bridged: BridgedHandler::new(
+                on_off_key(device.endpoint),
+                hooks,
+            )),
+            Hooks::Dimmable(light, level) => {
+                dimmable_on_off.push(OnOffHandler::new(
+                    dataver,
+                    device.endpoint,
+                    on_off_key(device.endpoint),
+                    light,
+                ));
+                dimmable_level.push(LevelControlHandler::new(
                     Dataver::new_rand(&mut rand),
-                    device.unique_id.clone(),
-                    device.name.clone(),
+                    device.endpoint,
+                    level_key(device.endpoint),
+                    level,
+                ));
+            }
+            Hooks::Contact => {}
+        }
+    }
+    // Each light and its brightness have to know of each other.
+    for (on_off, level) in dimmable_on_off.iter().zip(&dimmable_level) {
+        on_off.init(Some(level));
+        level.init(Some(on_off));
+    }
+
+    let (mut next_switch, mut next_lamp, mut next_dimmable) = (0, 0, 0);
+    let mut slots = Vec::with_capacity(devices.len());
+    for device in devices {
+        let kind = match device.hooks {
+            Hooks::Switch(_) => {
+                next_switch += 1;
+                Kind::Switch(on_off::HandlerAdaptor(&switches[next_switch - 1]))
+            }
+            Hooks::Lamp(_) => {
+                next_lamp += 1;
+                Kind::Lamp(on_off::HandlerAdaptor(&lamps[next_lamp - 1]))
+            }
+            Hooks::Dimmable(..) => {
+                next_dimmable += 1;
+                Kind::Dimmable {
+                    on_off: on_off::HandlerAdaptor(&dimmable_on_off[next_dimmable - 1]),
+                    level: level_control::HandlerAdaptor(&dimmable_level[next_dimmable - 1]),
+                }
+            }
+            Hooks::Contact => Kind::Contact(
+                ContactHandler::new(
+                    Dataver::new_rand(&mut rand),
+                    device.endpoint,
                     device.shared.clone(),
                 )
                 .adapt(),
-            })
-            .collect(),
-    };
+            ),
+        };
+        slots.push(Slot {
+            endpoint: device.endpoint,
+            desc: desc::DescHandler::new(Dataver::new_rand(&mut rand)).adapt(),
+            bridged: BridgedHandler::new(
+                Dataver::new_rand(&mut rand),
+                device.unique_id.clone(),
+                device.name.clone(),
+                device.shared.clone(),
+            )
+            .adapt(),
+            kind,
+        });
+    }
+    let endpoints_handler = Endpoints { slots };
 
     let mut endpoints = vec![ROOT, AGGREGATOR];
-    endpoints.extend(devices.iter().map(|device| {
-        Endpoint::new(
-            device.endpoint,
-            devices!(DEV_TYPE_ON_OFF_PLUG_IN_UNIT, DEV_TYPE_BRIDGED_NODE),
-            SWITCH_CLUSTERS,
-        )
-    }));
+    endpoints.extend(devices.iter().map(Bridged::endpoint_definition));
     let node = Node::new(&endpoints);
 
     let matter = pin!(stack.run_eth(
         PreexistingEthernet::new(StdNetStack::new(), SysNetifs, &(), BuiltinMdns::new()),
         &crypto,
-        data_model(stack.matter(), rand, node, &switches),
+        data_model(stack.matter(), rand, node, &endpoints_handler),
         kv,
         (),
     ));
@@ -136,7 +248,7 @@ fn data_model<'a>(
     matter: &'a Matter<'a>,
     mut rand: impl rand::Rng + Copy,
     node: Node<'a>,
-    switches: &'a Switches<'a>,
+    devices: &'a Endpoints<'a>,
 ) -> impl DataModel + 'a {
     (
         node,
@@ -155,7 +267,7 @@ fn data_model<'a>(
             )
             .chain(
                 |e, _| e >= crate::endpoints::FIRST_DEVICE_ENDPOINT,
-                Async(switches),
+                Async(devices),
             ),
     )
 }

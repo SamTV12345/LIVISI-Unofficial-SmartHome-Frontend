@@ -563,6 +563,15 @@ pub struct ExposurePairingDoc {
     /// The code a person types into a controller, e.g. `3497-011-2332`.
     #[serde(rename = "manualCode")]
     pub manual_code: String,
+    /// The text of the QR code a controller scans, `MT:...`.
+    #[serde(rename = "qrText")]
+    pub qr_text: String,
+    /// The side length of the QR code in modules.
+    #[serde(rename = "qrSize")]
+    pub qr_size: u32,
+    /// The modules of the QR code row by row, one character each: `1` dark, `0` light.
+    #[serde(rename = "qrModules")]
+    pub qr_modules: String,
 }
 
 #[derive(Serialize, Deserialize, ToSchema)]

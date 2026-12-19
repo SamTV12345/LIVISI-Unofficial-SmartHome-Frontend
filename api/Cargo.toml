@@ -21,16 +21,12 @@ version = "0.1.0"
 edition = "2024"
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
-[features]
-# Matter bridge for Alexa, Google Home and Apple Home. Off by default; it also needs MATTER_ENABLED=true.
-matter = ["dep:livisi-matter"]
-
 [dependencies]
 livisi-notifiers = { path = "crates/livisi-notifiers" }
 livisi-postgres = { path = "crates/livisi-postgres" }
 livisi-sentry = { path = "crates/livisi-sentry" }
 livisi-exposure = { path = "crates/livisi-exposure" }
-livisi-matter = { path = "crates/livisi-matter", optional = true }
+livisi-matter = { path = "crates/livisi-matter" }
 livisi-events = { path = "crates/livisi-events" }
 livisi-infrastructure = { path = "crates/livisi-infrastructure" }
 livisi-home = { path = "crates/livisi-home" }

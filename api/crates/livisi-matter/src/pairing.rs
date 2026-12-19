@@ -1,7 +1,11 @@
 //! The pairing code of this node. It is made once, at random, and kept; nobody ships a code
 //! that is the same on every installation.
 
-use rs_matter::pairing::{BasicCommData, Spake2pVerifierPassword, Spake2pVerifierPasswordRef};
+use rs_matter::dm::devices::test::TEST_DEV_DET;
+use rs_matter::pairing::qr::{CommFlowType, Qr, QrPayload, no_optional_data};
+use rs_matter::pairing::{
+    BasicCommData, DiscoveryCapabilities, Spake2pVerifierPassword, Spake2pVerifierPasswordRef,
+};
 
 /// Codes the Matter specification forbids because they are too easy to guess.
 const FORBIDDEN: [u32; 12] = [
@@ -11,6 +15,42 @@ const FORBIDDEN: [u32; 12] = [
 
 const MAX_PASSCODE: u32 = 99_999_998;
 const MAX_DISCRIMINATOR: u16 = 0x0FFF;
+
+fn qr_text_for(
+    comm_data: BasicCommData,
+    vid: u16,
+    pid: u16,
+    discovery: DiscoveryCapabilities,
+) -> Result<String, String> {
+    let payload = QrPayload::new(
+        discovery,
+        CommFlowType::Standard,
+        comm_data,
+        vid,
+        pid,
+        "",
+        no_optional_data,
+    );
+    let mut buffer = [0u8; 128];
+    let (text, _) = payload
+        .as_str(&mut buffer)
+        .map_err(|error| format!("{error:?}"))?;
+    Ok(text.to_owned())
+}
+
+fn modules_of(text: &str) -> Result<(u32, Vec<bool>), String> {
+    // Big enough for the largest QR code version; the payload is short and needs a small one.
+    let mut scratch = vec![0u8; 4096];
+    let mut out = vec![0u8; 4096];
+    let qr = Qr::compute(text, &mut scratch, &mut out).map_err(|error| format!("{error:?}"))?;
+    let size = qr.size();
+    let side = i32::try_from(size).map_err(|error| error.to_string())?;
+    let modules = (0..side)
+        .flat_map(|y| (0..side).map(move |x| (x, y)))
+        .map(|(x, y)| qr.get_module(x, y))
+        .collect();
+    Ok((size, modules))
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Pairing {
@@ -62,6 +102,22 @@ impl Pairing {
         }
     }
 
+    /// The text a controller reads from the QR code (`MT:...`). The node is found on the IP network.
+    /// It carries the vendor and product the node announces, which are the test ones.
+    pub fn qr_text(self) -> Result<String, String> {
+        qr_text_for(
+            self.comm_data(),
+            TEST_DEV_DET.vid,
+            TEST_DEV_DET.pid,
+            DiscoveryCapabilities::IP,
+        )
+    }
+
+    /// The QR code as modules, `true` for a dark one, row by row, with the side length.
+    pub fn qr_modules(self) -> Result<(u32, Vec<bool>), String> {
+        modules_of(&self.qr_text()?)
+    }
+
     /// The code as people type it into a controller: eleven digits in groups, e.g. `3497-011-2332`.
     /// It holds the passcode and the upper bits of the discriminator, so the bare eight-digit
     /// passcode is not what a controller asks for.
@@ -97,6 +153,32 @@ mod tests {
         assert_eq!(Pairing::decode(b"12345678:5"), None);
         assert_eq!(Pairing::decode(b"5:4096"), None);
         assert_eq!(Pairing::decode(&[0xff, 0xfe]), None);
+    }
+
+    #[test]
+    fn the_qr_text_is_the_one_of_the_specification_example() {
+        // The vector `rs-matter` itself checks: passcode 34567890, discriminator 2976, over BLE.
+        let pairing = Pairing {
+            passcode: 34_567_890,
+            discriminator: 2976,
+        };
+        assert_eq!(
+            qr_text_for(pairing.comm_data(), 9050, 65279, DiscoveryCapabilities::BLE).unwrap(),
+            "MT:YNJV7VSC00CMVH7SR00"
+        );
+    }
+
+    #[test]
+    fn our_qr_text_starts_like_one_and_the_code_is_a_square() {
+        let pairing = Pairing::from_random(1234, 321);
+        let text = pairing.qr_text().unwrap();
+        assert!(text.starts_with("MT:"), "{text}");
+        let (size, modules) = pairing.qr_modules().unwrap();
+        assert!(size >= 21);
+        assert_eq!(modules.len() as u32, size * size);
+        // The three finder patterns have dark corners.
+        let at = |x: u32, y: u32| modules[(y * size + x) as usize];
+        assert!(at(0, 0) && at(size - 1, 0) && at(0, size - 1));
     }
 
     #[test]

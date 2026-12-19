@@ -45,7 +45,6 @@ pub(crate) struct AppState {
     pub live: LiveFeed,
     pub exposure: Arc<ExposureService>,
     /// Where the protocol adapters keep their state; the pairing code is read from here.
-    #[cfg(feature = "matter")]
     pub protocol_store: Arc<dyn ProtocolStore>,
     /// Whether Matter was switched on for this run.
     pub matter_active: bool,
@@ -129,7 +128,7 @@ fn matter_port_from_env() -> Result<Option<u16>, String> {
     }
 }
 
-/// Starts the Matter bridge when it is switched on and this build has it.
+/// Starts the Matter bridge when it is switched on (`MATTER_ENABLED`).
 fn start_matter(
     port: Option<u16>,
     exposure: &Arc<ExposureService>,
@@ -138,25 +137,14 @@ fn start_matter(
     let Some(port) = port else {
         return Ok(());
     };
-    #[cfg(feature = "matter")]
-    {
-        livisi_matter::spawn(
-            exposure.clone(),
-            store,
-            livisi_matter::Config { port },
-            tokio::runtime::Handle::current(),
-        )
-        .map_err(|err| format!("Could not start Matter: {err}"))?;
-        Ok(())
-    }
-    #[cfg(not(feature = "matter"))]
-    {
-        let _ = (port, exposure, store);
-        Err(
-            "MATTER_ENABLED is set, but this build has no Matter support (feature `matter`)"
-                .to_string(),
-        )
-    }
+    livisi_matter::spawn(
+        exposure.clone(),
+        store,
+        livisi_matter::Config { port },
+        tokio::runtime::Handle::current(),
+    )
+    .map_err(|err| format!("Could not start Matter: {err}"))?;
+    Ok(())
 }
 
 pub(crate) struct Application {
@@ -265,7 +253,6 @@ impl Application {
             sentry,
             live,
             exposure,
-            #[cfg(feature = "matter")]
             protocol_store: exposure_store,
             matter_active: settings.matter_port.is_some(),
             assets,

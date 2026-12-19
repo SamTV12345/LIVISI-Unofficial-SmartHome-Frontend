@@ -458,24 +458,32 @@ fn ability_name(ability: &Ability) -> &'static str {
         Ability::Switch { .. } => "switch",
         Ability::Thermostat { .. } => "thermostat",
         Ability::Contact { .. } => "contact",
+        Ability::Light { .. } => "light",
     }
 }
 
-/// The code to type into a controller to pair the gateway with Matter, once there is one.
-#[cfg(feature = "matter")]
-async fn matter_manual_code(state: &AppState) -> Option<String> {
-    match livisi_matter::manual_code(state.protocol_store.as_ref()).await {
-        Ok(code) => code,
+/// What a person needs to pair the gateway with Matter, once there is something.
+async fn matter_pairing(state: &AppState) -> Option<Value> {
+    match livisi_matter::pairing_info(state.protocol_store.as_ref()).await {
+        Ok(info) => info.map(|info| {
+            // One character per module, row by row: small, and the page needs no QR library.
+            let modules: String = info
+                .qr_modules
+                .iter()
+                .map(|dark| if *dark { '1' } else { '0' })
+                .collect();
+            json!({
+                "manualCode": info.manual_code,
+                "qrText": info.qr_text,
+                "qrSize": info.qr_size,
+                "qrModules": modules,
+            })
+        }),
         Err(error) => {
-            log::warn!("Could not read the Matter pairing code: {error}");
+            log::warn!("Could not read the Matter pairing: {error}");
             None
         }
     }
-}
-
-#[cfg(not(feature = "matter"))]
-async fn matter_manual_code(_state: &AppState) -> Option<String> {
-    None
 }
 
 /// Every device that can be offered to the protocol, and whether it is.
@@ -486,13 +494,15 @@ pub(crate) async fn get_exposure(
     let Some(protocol) = exposure_protocol(&name) else {
         return unknown_protocol(&name);
     };
-    let (candidates, selected) = match tokio::try_join!(
+    let (mut candidates, selected) = match tokio::try_join!(
         state.exposure.candidates(),
         state.exposure.exposed(&protocol)
     ) {
         Ok(both) => both,
         Err(error) => return exposure_error(error),
     };
+    // Only what Matter can carry is offered; a device it cannot carry would be selected for nothing.
+    candidates.retain(livisi_matter::supports);
     let devices: Vec<Value> = candidates
         .iter()
         .map(|device| {
@@ -507,14 +517,14 @@ pub(crate) async fn get_exposure(
         })
         .collect();
     let pairing = if state.matter_active {
-        matter_manual_code(&state).await
+        matter_pairing(&state).await
     } else {
         None
     };
     Json(json!({
         "devices": devices,
         "active": state.matter_active,
-        "pairing": pairing.map(|code| json!({ "manualCode": code })),
+        "pairing": pairing,
     }))
     .into_response()
 }
@@ -534,6 +544,18 @@ pub(crate) async fn put_exposure(
         return unknown_protocol(&name);
     };
     let device = DeviceId(device);
+    if body.selected {
+        let known = match state.exposure.candidates().await {
+            Ok(candidates) => candidates,
+            Err(error) => return exposure_error(error),
+        };
+        if !known
+            .iter()
+            .any(|candidate| candidate.id == device && livisi_matter::supports(candidate))
+        {
+            return exposure_error(ExposureError::UnknownDevice);
+        }
+    }
     match state
         .exposure
         .select(&protocol, &device, body.selected)
