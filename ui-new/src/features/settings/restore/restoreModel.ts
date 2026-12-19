@@ -3,6 +3,7 @@ import {ApiError} from "@/lib/api/openapiClient";
 
 export type RestoreState = components["schemas"]["RestoreDoc"];
 export type RestoreDevice = components["schemas"]["RestoreDeviceDoc"];
+export type RestoreScenario = components["schemas"]["RestoreScenarioDoc"];
 
 export type RestoreStatus = "present" | "waiting" | "including" | "configured" | "failed" | "manual";
 
@@ -21,6 +22,15 @@ export const countOf = (devices: RestoreDevice[], status: RestoreStatus) =>
 /** Devices the person can do something about: they are reset one after the other, the open ones first. */
 export const nextToReset = (devices: RestoreDevice[]): RestoreDevice | undefined =>
     devices.find((device) => statusOf(device) === "failed") ?? devices.find((device) => statusOf(device) === "waiting");
+
+/** Scenarios the controller already has need no mention; the others are listed, the ones in trouble first. */
+export const scenariosToShow = (scenarios: RestoreScenario[]): RestoreScenario[] =>
+    scenarios
+        .filter((scenario) => scenario.status !== "present")
+        .sort((a, b) => Number(b.status === "failed") - Number(a.status === "failed") || a.name.localeCompare(b.name));
+
+export const scenariosWaiting = (scenarios: RestoreScenario[]) =>
+    scenarios.filter((scenario) => scenario.status === "waiting").length;
 
 export type RoomGroup = {
     /** `null` for devices without a room; shown last. */

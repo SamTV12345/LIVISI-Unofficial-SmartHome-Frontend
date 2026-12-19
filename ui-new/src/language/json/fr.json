@@ -1044,7 +1044,13 @@
       "status_manual": "à la main",
       "done_title": "Terminé",
       "done_body": "Tous les appareils de la sauvegarde sont de retour sur la centrale.",
-      "done_body_manual": "Tous les appareils réinitialisables sont de retour. Ajoutez ceux marqués « à la main » (p. ex. Hue, Netatmo, caméras) dans l'application LIVISI avec le même nom et la même pièce."
+      "done_body_manual": "Tous les appareils réinitialisables sont de retour. Ajoutez ceux marqués « à la main » (p. ex. Hue, Netatmo, caméras) dans l'application LIVISI avec le même nom et la même pièce.",
+      "scenarios_title": "Scénarios",
+      "scenarios_description": "Les scénarios reviennent d'eux-mêmes dès que tous les appareils dont ils ont besoin sont de nouveau sur la centrale.",
+      "scenario_waiting": "attend des appareils",
+      "scenario_including": "en cours de création",
+      "scenario_configured": "restauré",
+      "scenario_failed": "échec"
     }
   }
 }

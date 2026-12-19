@@ -26,6 +26,7 @@ const state = (devices: ReturnType<typeof device>[], extra: object = {}) => ({
   running: false,
   open: devices.filter((entry) => entry.status === "waiting" || entry.status === "failed").length,
   devices,
+  scenarios: [],
   ...extra
 });
 
@@ -99,6 +100,33 @@ describe("RestorePage", () => {
     );
     await page.getByRole("button", { name: "Stop" }).click();
     await expect.element(page.getByText("Done", { exact: true })).toBeInTheDocument();
+  });
+
+  it("lists scenarios that wait for their devices and can start when only scenarios are left", async () => {
+    let started = 0;
+    worker.use(
+      http.get("/restore", () =>
+        HttpResponse.json(
+          state([device("S1", "Lamp", "present")], {
+            scenarios: [
+              { name: "Abends", status: "waiting", reason: null },
+              { name: "Morgens", status: "present", reason: null }
+            ]
+          })
+        )
+      ),
+      http.post("/restore/start", () => {
+        started += 1;
+        return HttpResponse.json(state([device("S1", "Lamp", "present")], { id: 1 }));
+      })
+    );
+    renderPage();
+    await expect.element(page.getByText("Abends")).toBeInTheDocument();
+    await expect.element(page.getByText("waiting for devices")).toBeInTheDocument();
+    expect(page.getByText("Morgens").elements()).toHaveLength(0);
+
+    await page.getByRole("button", { name: "Start restore" }).click();
+    await expect.poll(() => started).toBe(1);
   });
 
   it("names the reason when a device failed, and tells about hand-made devices when finished", async () => {

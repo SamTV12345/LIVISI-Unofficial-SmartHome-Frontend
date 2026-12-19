@@ -2897,7 +2897,13 @@
       "status_manual": "von Hand",
       "done_title": "Fertig",
       "done_body": "Alle Geräte der Sicherung sind wieder auf der Zentrale.",
-      "done_body_manual": "Alle Geräte, die sich zurücksetzen lassen, sind wieder da. Die Geräte „von Hand“ (z. B. Hue, Netatmo, Kameras) bindest du in der LIVISI-App mit gleichem Namen und Raum ein."
+      "done_body_manual": "Alle Geräte, die sich zurücksetzen lassen, sind wieder da. Die Geräte „von Hand“ (z. B. Hue, Netatmo, Kameras) bindest du in der LIVISI-App mit gleichem Namen und Raum ein.",
+      "scenarios_title": "Szenarien",
+      "scenarios_description": "Szenarien kommen von selbst zurück, sobald alle Geräte, die sie brauchen, wieder auf der Zentrale sind.",
+      "scenario_waiting": "wartet auf Geräte",
+      "scenario_including": "wird angelegt",
+      "scenario_configured": "zurück",
+      "scenario_failed": "fehlgeschlagen"
     }
   }
 }

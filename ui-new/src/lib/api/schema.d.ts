@@ -769,11 +769,19 @@ export interface components {
              */
             open: number;
             running: boolean;
+            scenarios: components["schemas"]["RestoreScenarioDoc"][];
         };
         RestoreErrorDoc: {
             /** @description `NOTHING_SAVED`, `NOTHING_TO_RESTORE`, `ALREADY_RUNNING`, `NOTHING_RUNNING` or `UPSTREAM_FAILED`. */
             code: string;
             error: string;
+        };
+        RestoreScenarioDoc: {
+            name: string;
+            /** @description Why it failed, for `failed`. */
+            reason?: string | null;
+            /** @description `present`, `waiting` (until its devices are back), `including`, `configured` or `failed`. */
+            status: string;
         };
         SentrySettingsDoc: {
             enabled: boolean;

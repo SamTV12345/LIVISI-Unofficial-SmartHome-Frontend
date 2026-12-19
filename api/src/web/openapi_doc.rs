@@ -553,6 +553,15 @@ pub struct RestoreDeviceDoc {
 }
 
 #[derive(Serialize, Deserialize, ToSchema)]
+pub struct RestoreScenarioDoc {
+    pub name: String,
+    /// `present`, `waiting` (until its devices are back), `including`, `configured` or `failed`.
+    pub status: String,
+    /// Why it failed, for `failed`.
+    pub reason: Option<String>,
+}
+
+#[derive(Serialize, Deserialize, ToSchema)]
 pub struct RestoreDoc {
     /// The id of the restore; `null` for the plan before any restore.
     pub id: Option<u64>,
@@ -560,6 +569,7 @@ pub struct RestoreDoc {
     /// How many devices are still to be reset.
     pub open: u32,
     pub devices: Vec<RestoreDeviceDoc>,
+    pub scenarios: Vec<RestoreScenarioDoc>,
 }
 
 #[derive(Serialize, Deserialize, ToSchema)]
@@ -781,6 +791,7 @@ fn get_capability_history_doc() {}
             LoginRequestDoc,
             RestoreDoc,
             RestoreDeviceDoc,
+            RestoreScenarioDoc,
             RestoreErrorDoc,
             ExposureListDoc,
             ExposureDeviceDoc,

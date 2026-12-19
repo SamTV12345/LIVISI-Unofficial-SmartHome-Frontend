@@ -2065,7 +2065,8 @@
         "required": [
           "running",
           "open",
-          "devices"
+          "devices",
+          "scenarios"
         ],
         "properties": {
           "devices": {
@@ -2091,6 +2092,12 @@
           },
           "running": {
             "type": "boolean"
+          },
+          "scenarios": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RestoreScenarioDoc"
+            }
           }
         }
       },
@@ -2107,6 +2114,29 @@
           },
           "error": {
             "type": "string"
+          }
+        }
+      },
+      "RestoreScenarioDoc": {
+        "type": "object",
+        "required": [
+          "name",
+          "status"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why it failed, for `failed`."
+          },
+          "status": {
+            "type": "string",
+            "description": "`present`, `waiting` (until its devices are back), `including`, `configured` or `failed`."
           }
         }
       },

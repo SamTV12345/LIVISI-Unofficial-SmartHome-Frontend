@@ -8,7 +8,8 @@ import {PageSkeleton} from "@/app/layout/PageSkeleton";
 import {apiQueryClient} from "@/lib/api/openapiClient";
 import {queryClient} from "@/app/queryClient";
 import {RestoreDeviceList} from "@/features/settings/restore/RestoreDeviceList";
-import {countOf, nextToReset, problemCode, stageOf, type RestoreState} from "@/features/settings/restore/restoreModel";
+import {RestoreScenarioList} from "@/features/settings/restore/RestoreScenarioList";
+import {countOf, nextToReset, problemCode, scenariosToShow, scenariosWaiting, stageOf, type RestoreState} from "@/features/settings/restore/restoreModel";
 
 // While the controller looks for devices, the page asks again for what it found.
 const RUNNING_POLL_MS = 2000;
@@ -58,6 +59,15 @@ const RestorePageContent = () => {
     const stage = state ? stageOf(state) : "plan";
     const open = state?.open ?? 0;
     const restored = state ? countOf(state.devices, "configured") : 0;
+    const scenarios = state ? scenariosToShow(state.scenarios) : [];
+    // Scenarios that need no reset can still be waiting: the start makes them.
+    const canStart = open > 0 || (state ? scenariosWaiting(state.scenarios) > 0 : false);
+
+    const scenarioSection = scenarios.length > 0 && state && (
+        <ModernSection title={t("ui_new.restore.scenarios_title")} description={t("ui_new.restore.scenarios_description")}>
+            <RestoreScenarioList scenarios={state.scenarios}/>
+        </ModernSection>
+    );
 
     return <PageComponent title={t("ui_new.restore.page_title")} to="/settings">
         <div className="space-y-5 p-4 md:p-6">
@@ -89,11 +99,12 @@ const RestorePageContent = () => {
                         {startProblem === "NOTHING_TO_RESTORE" ? t("ui_new.restore.nothing_to_restore") : t("ui_new.restore.start_failed")}
                     </p>}
                     <div className="mt-4">
-                        <PrimaryButton filled disabled={start.isPending || open === 0} onClick={() => start.mutate({})}>
+                        <PrimaryButton filled disabled={start.isPending || !canStart} onClick={() => start.mutate({})}>
                             <RotateCcw size={14} className="mr-2 inline" aria-hidden/>{t("ui_new.restore.start")}
                         </PrimaryButton>
                     </div>
                 </ModernSection>
+                {scenarioSection}
             </>}
 
             {state && stage === "running" && <>
@@ -107,6 +118,7 @@ const RestorePageContent = () => {
                 <ModernSection title={t("ui_new.restore.progress_title")}>
                     <RestoreDeviceList devices={state.devices}/>
                 </ModernSection>
+                {scenarioSection}
             </>}
 
             {state && stage === "done" && <>
@@ -118,6 +130,7 @@ const RestorePageContent = () => {
                 <ModernSection title={t("ui_new.restore.progress_title")}>
                     <RestoreDeviceList devices={state.devices}/>
                 </ModernSection>
+                {scenarioSection}
             </>}
         </div>
     </PageComponent>;

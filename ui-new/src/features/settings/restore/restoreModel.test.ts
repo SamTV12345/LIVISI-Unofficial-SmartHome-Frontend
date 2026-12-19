@@ -1,6 +1,6 @@
 import {describe, expect, it} from "vitest";
 import {ApiError} from "@/lib/api/openapiClient";
-import {countOf, problemCode, groupByRoom, isOpen, nextToReset, stageOf, type RestoreDevice, type RestoreState} from "@/features/settings/restore/restoreModel";
+import {countOf, problemCode, groupByRoom, isOpen, nextToReset, scenariosToShow, scenariosWaiting, stageOf, type RestoreDevice, type RestoreState} from "@/features/settings/restore/restoreModel";
 
 const device = (serial: string, status: string, extra: Partial<RestoreDevice> = {}): RestoreDevice => ({
     serial, type: "PSS", name: `Gerät ${serial}`, room: "Küche", status, reason: null, ...extra
@@ -31,7 +31,7 @@ describe("restoreModel", () => {
     });
 
     it("knows the stage from the state", () => {
-        const base: RestoreState = {id: null, running: false, open: 2, devices: []};
+        const base: RestoreState = {id: null, running: false, open: 2, devices: [], scenarios: []};
         expect(stageOf(base)).toBe("plan");
         expect(stageOf({...base, id: 1, running: true})).toBe("running");
         expect(stageOf({...base, id: 1, open: 0})).toBe("done");
@@ -44,5 +44,16 @@ describe("restoreModel", () => {
         expect(problemCode(new ApiError(502, "not json"))).toBeUndefined();
         expect(problemCode(new ApiError(500, '{"code":7}'))).toBeUndefined();
         expect(problemCode(new Error("x"))).toBeUndefined();
+    });
+
+    it("lists the scenarios that are not on the controller, the failed first", () => {
+        const scenarios = [
+            {name: "Zuhause", status: "present", reason: null},
+            {name: "Morgens", status: "waiting", reason: null},
+            {name: "Abends", status: "failed", reason: "kaputt"},
+            {name: "Alarm", status: "waiting", reason: null}
+        ];
+        expect(scenariosToShow(scenarios).map((scenario) => scenario.name)).toEqual(["Abends", "Alarm", "Morgens"]);
+        expect(scenariosWaiting(scenarios)).toBe(2);
     });
 });

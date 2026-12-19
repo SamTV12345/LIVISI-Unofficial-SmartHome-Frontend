@@ -36,12 +36,30 @@ fn devices_of(plan: &Plan) -> Vec<Value> {
         .collect()
 }
 
+fn scenarios_of(plan: &Plan) -> Vec<Value> {
+    plan.scenarios
+        .iter()
+        .map(|entry| {
+            let reason = match &entry.status {
+                Status::Failed(reason) => Some(reason.clone()),
+                _ => None,
+            };
+            json!({
+                "name": entry.name,
+                "status": entry.status.name(),
+                "reason": reason,
+            })
+        })
+        .collect()
+}
+
 fn progress_json(id: Option<u64>, running: bool, plan: &Plan) -> Value {
     json!({
         "id": id,
         "running": running,
         "open": plan.open(),
         "devices": devices_of(plan),
+        "scenarios": scenarios_of(plan),
     })
 }
 

@@ -193,3 +193,51 @@ async fn a_second_start_and_a_start_with_nothing_to_restore_are_refused() {
     assert!(gateway.mock.requests_to("POST", "/action").is_empty());
     assert_eq!(gateway.post("/restore/stop", json!({})).await.0, 404);
 }
+
+#[tokio::test]
+async fn a_scenario_the_controller_lacks_is_listed_and_one_with_a_dead_link_is_marked() {
+    let gateway = Gateway::start().await;
+    gateway
+        .eventually("/events/deliveries?status=done", |d| {
+            d.as_array().is_some_and(|a| {
+                a.iter().any(|e| {
+                    e["handler"]
+                        .as_str()
+                        .is_some_and(|h| h.contains("snapshot"))
+                })
+            })
+        })
+        .await;
+    let scenario = gateway.mock.interactions().remove(0);
+    let name = scenario["name"].as_str().unwrap().to_owned();
+    let id = scenario["id"].as_str().unwrap();
+    assert_ok(gateway.delete(&format!("/interaction/{id}")).await);
+    gateway.mock.clear_requests();
+
+    // Nothing to reset, but a scenario to bring back: the plan lists it and changes nothing.
+    let plan = assert_ok(gateway.get("/restore").await);
+    let listed: Vec<_> = plan["scenarios"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|s| s["name"] == name.as_str())
+        .collect();
+    assert_eq!(listed.len(), 1, "{plan}");
+    assert_eq!(listed[0]["status"], "waiting");
+    assert!(gateway.mock.requests().iter().all(|r| r.method == "GET"));
+
+    // The recorded scenario uses capabilities that the recorded configuration does not have, so
+    // waiting for devices would never end: it says so instead.
+    let started = assert_ok(gateway.post("/restore/start", json!({})).await);
+    assert_eq!(started["running"], false);
+    let entry = started["scenarios"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|s| s["name"] == name.as_str())
+        .unwrap();
+    assert_eq!(entry["status"], "failed");
+    assert!(entry["reason"].as_str().unwrap().contains("/capability/"));
+    assert!(gateway.mock.requests_to("POST", "/interaction").is_empty());
+    assert!(gateway.mock.requests_to("POST", "/action").is_empty());
+}

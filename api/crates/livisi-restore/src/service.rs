@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use async_trait::async_trait;
 use serde_json::Value;
 
-use crate::domain::{Blueprint, Plan, Room, Status, Target};
+use crate::domain::{Blueprint, Plan, Room, Status, Target, Unresolved, remap, scenario_key};
 
 /// A device the controller found while searching, as it reported it: it is handed back unchanged when
 /// the device is saved.
@@ -35,6 +35,8 @@ pub trait TargetHome: Send + Sync {
         name: &str,
         room_id: Option<&str>,
     ) -> Result<(), String>;
+    /// Makes a scenario whose links already point at this controller.
+    async fn create_scenario(&self, body: &Value) -> Result<(), String>;
 }
 
 /// The controller's search for new devices.
@@ -140,21 +142,26 @@ impl RestoreService {
             return Err(RestoreError::AlreadyRunning);
         }
         let plan = self.plan().await?;
-        if plan.open() == 0 {
+        if plan.open() == 0 && plan.scenarios_waiting() == 0 {
             return Err(RestoreError::NothingToRestore);
         }
-        self.discovery.start().await.map_err(RestoreError::Failed)?;
+        // With every device there, only scenarios are left and there is nothing to search for.
+        let searching = plan.open() > 0;
+        if searching {
+            self.discovery.start().await.map_err(RestoreError::Failed)?;
+        }
         let id = self.sessions.fetch_add(1, Ordering::Relaxed) + 1;
         *self.session() = Some(Session {
             id,
-            running: true,
-            plan: plan.clone(),
-        });
-        Ok(Progress {
-            id,
-            running: true,
+            running: searching,
             plan,
-        })
+        });
+        self.restore_scenarios().await;
+        Ok(self.progress().unwrap_or(Progress {
+            id,
+            running: searching,
+            plan: Plan::default(),
+        }))
     }
 
     /// Ends the search. Stopping a restore that is not running is fine.
@@ -201,6 +208,67 @@ impl RestoreService {
         if let Some(session) = self.session().as_mut() {
             session.plan.set_status(&found.serial, status);
         }
+        self.restore_scenarios().await;
+    }
+
+    /// Makes every waiting scenario whose devices are all on the controller by now. A scenario that
+    /// still misses a device stays waiting and is tried again after the next find.
+    async fn restore_scenarios(&self) {
+        let Ok(Some(blueprint)) = self.blueprints.best().await else {
+            return;
+        };
+        let Ok(target) = self.target.state().await else {
+            return;
+        };
+        for scenario in &blueprint.scenarios {
+            let body = match remap(&scenario.body, &blueprint, &target) {
+                Ok(body) => body,
+                Err(Unresolved::NotBack(_)) => continue,
+                Err(Unresolved::Unknown(link)) => {
+                    if self.claim_scenario(&scenario.name) {
+                        self.set_scenario(
+                            &scenario.name,
+                            Status::Failed(format!(
+                                "it uses {link}, which the saved configuration does not have"
+                            )),
+                        );
+                    }
+                    continue;
+                }
+            };
+            if !self.claim_scenario(&scenario.name) {
+                continue;
+            }
+            let status = match self.target.create_scenario(&body).await {
+                Ok(()) => Status::Configured,
+                Err(message) => Status::Failed(message),
+            };
+            self.set_scenario(&scenario.name, status);
+        }
+    }
+
+    fn set_scenario(&self, name: &str, status: Status) {
+        if let Some(session) = self.session().as_mut() {
+            session.plan.set_scenario_status(name, status);
+        }
+    }
+
+    /// Takes a waiting scenario so that two finds at once make it only once.
+    fn claim_scenario(&self, name: &str) -> bool {
+        let mut guard = self.session();
+        let Some(session) = guard.as_mut() else {
+            return false;
+        };
+        let key = scenario_key(name);
+        let waiting = session
+            .plan
+            .scenarios
+            .iter()
+            .any(|entry| scenario_key(&entry.name) == key && entry.status == Status::Waiting);
+        if waiting {
+            session.plan.set_scenario_status(name, Status::Including);
+        }
+        waiting
     }
 
     /// Takes the device off the waiting list so that a second message about it changes nothing.
@@ -263,11 +331,12 @@ mod tests {
     use tokio::sync::Mutex as AsyncMutex;
 
     use super::*;
-    use crate::domain::BlueprintDevice;
+    use crate::domain::{Anchor, BlueprintDevice, Scenario};
 
     #[derive(Default)]
     struct Calls {
         configured: Vec<(String, String, Option<String>)>,
+        scenarios: Vec<Value>,
         rooms_created: Vec<(String, String)>,
         searching: Vec<bool>,
     }
@@ -321,6 +390,10 @@ mod tests {
             ));
             Ok(())
         }
+        async fn create_scenario(&self, body: &Value) -> Result<(), String> {
+            self.calls.lock().await.scenarios.push(body.clone());
+            Ok(())
+        }
     }
 
     #[async_trait]
@@ -358,6 +431,7 @@ mod tests {
                     room_id: None,
                 },
             ],
+            ..Default::default()
         }
     }
 
@@ -420,7 +494,7 @@ mod tests {
                 name: " kueche ".into(),
                 kind: "Other".into(),
             }],
-            serials: Default::default(),
+            ..Default::default()
         });
         let (fakes, service) = service(fakes);
         service.start().await.unwrap();
@@ -488,6 +562,7 @@ mod tests {
         full.target = AsyncMutex::new(Target {
             rooms: vec![],
             serials: ["S1".to_string(), "S2".to_string()].into(),
+            ..Default::default()
         });
         let (fakes, service) = service(full);
         assert_eq!(
@@ -526,5 +601,67 @@ mod tests {
         assert!(!service.stop().await.unwrap().unwrap().running);
         service.stop().await.unwrap();
         assert_eq!(fakes.calls.lock().await.searching, [true, false]);
+    }
+
+    fn with_scenario() -> Blueprint {
+        let mut blueprint = blueprint();
+        blueprint.anchors = [(
+            "/device/old1".to_string(),
+            Anchor {
+                serial: "S1".into(),
+                capability: None,
+            },
+        )]
+        .into();
+        blueprint.scenarios = vec![Scenario {
+            name: "Abends".into(),
+            body: json!({"target": "/device/old1"}),
+        }];
+        blueprint
+    }
+
+    #[tokio::test]
+    async fn a_scenario_is_made_once_its_device_is_back_and_with_the_new_link() {
+        let mut home = fakes(Some(with_scenario()));
+        home.target = AsyncMutex::new(Target::default());
+        let (fakes, service) = service(home);
+        service.start().await.unwrap();
+        assert!(fakes.calls.lock().await.scenarios.is_empty());
+
+        // The controller now knows the device under a new link.
+        fakes.target.lock().await.anchors.insert(
+            Anchor {
+                serial: "S1".into(),
+                capability: None,
+            },
+            "/device/new1".into(),
+        );
+        service.on_found(&found("S1")).await;
+        service.on_found(&found("S1")).await;
+
+        let calls = fakes.calls.lock().await;
+        assert_eq!(calls.scenarios, [json!({"target": "/device/new1"})]);
+        let plan = service.progress().unwrap().plan;
+        assert_eq!(plan.scenarios[0].status, Status::Configured);
+    }
+
+    #[tokio::test]
+    async fn only_scenarios_left_are_made_without_a_search() {
+        let mut home = fakes(Some(with_scenario()));
+        let anchor = Anchor {
+            serial: "S1".into(),
+            capability: None,
+        };
+        home.target = AsyncMutex::new(Target {
+            serials: ["S1".to_string(), "S2".to_string()].into(),
+            anchors: [(anchor, "/device/new1".to_string())].into(),
+            ..Default::default()
+        });
+        let (fakes, service) = service(home);
+        let progress = service.start().await.unwrap();
+        assert!(!progress.running);
+        let calls = fakes.calls.lock().await;
+        assert_eq!(calls.scenarios.len(), 1);
+        assert!(calls.searching.is_empty());
     }
 }

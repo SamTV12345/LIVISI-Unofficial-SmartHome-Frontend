@@ -1044,7 +1044,13 @@
       "status_manual": "by hand",
       "done_title": "Done",
       "done_body": "All devices of the backup are back on the controller.",
-      "done_body_manual": "All devices that can be reset are back. Add the ones marked \"by hand\" (e.g. Hue, Netatmo, cameras) in the LIVISI app with the same name and room."
+      "done_body_manual": "All devices that can be reset are back. Add the ones marked \"by hand\" (e.g. Hue, Netatmo, cameras) in the LIVISI app with the same name and room.",
+      "scenarios_title": "Scenarios",
+      "scenarios_description": "Scenarios come back by themselves once every device they need is on the controller again.",
+      "scenario_waiting": "waiting for devices",
+      "scenario_including": "being made",
+      "scenario_configured": "back",
+      "scenario_failed": "failed"
     }
   }
 }

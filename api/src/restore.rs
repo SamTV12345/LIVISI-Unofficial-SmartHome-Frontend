@@ -2,6 +2,7 @@
 //! the ports of `livisi-restore`, and the controller's `DeviceFound` events as what drives it.
 //! This is the only place that knows both sides.
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -13,7 +14,9 @@ use livisi_home::domain::home::Home;
 use livisi_home::domain::livisi_response_type::LivisResponseType;
 use livisi_home::domain::location::{LocationConfig, LocationResponse};
 use livisi_home::domain::socket_event::{SocketData, SocketEvent};
-use livisi_restore::domain::{Blueprint, BlueprintDevice, Room, Target};
+use livisi_restore::domain::{
+    Anchor, Blueprint, BlueprintDevice, Room, Scenario, Target, scenario_key,
+};
 use livisi_restore::{Blueprints, Discovery, Found, RestoreService, TargetHome};
 use livisi_snapshots::Snapshots;
 use serde_json::{Value, json};
@@ -74,7 +77,65 @@ fn blueprint_of(home: &Home) -> Blueprint {
                 .map(|href| href.trim_start_matches("/location/").to_owned()),
         })
         .collect();
-    Blueprint { rooms, devices }
+    Blueprint {
+        rooms,
+        devices,
+        anchors: saved_anchors(home),
+        scenarios: saved_scenarios(home),
+    }
+}
+
+/// Which device or capability each saved link led to.
+fn saved_anchors(home: &Home) -> BTreeMap<String, Anchor> {
+    let mut anchors = BTreeMap::new();
+    let mut serial_of = BTreeMap::new();
+    for (id, device) in &home.devices {
+        serial_of.insert(id.clone(), device.serial_number.clone());
+        anchors.insert(
+            format!("/device/{id}"),
+            Anchor {
+                serial: device.serial_number.clone(),
+                capability: None,
+            },
+        );
+    }
+    for capability in &home.capabilities {
+        let device_id = capability.device.trim_start_matches("/device/");
+        if let Some(serial) = serial_of.get(device_id) {
+            anchors.insert(
+                format!("/capability/{}", capability.id),
+                Anchor {
+                    serial: serial.clone(),
+                    capability: Some(capability.r#type.clone()),
+                },
+            );
+        }
+    }
+    anchors
+}
+
+/// The scenarios people made, as the controller takes them: without id and dates, which it sets
+/// itself.
+fn saved_scenarios(home: &Home) -> Vec<Scenario> {
+    home.interactions
+        .iter()
+        .filter(|interaction| interaction.is_internal != Some(true))
+        .filter_map(|interaction| {
+            let name = interaction.name.as_deref()?.trim();
+            if name.is_empty() {
+                return None;
+            }
+            let mut body = serde_json::to_value(interaction).ok()?;
+            let fields = body.as_object_mut()?;
+            for key in ["id", "created", "modified"] {
+                fields.remove(key);
+            }
+            Some(Scenario {
+                name: name.to_owned(),
+                body,
+            })
+        })
+        .collect()
 }
 
 /// The controller the devices are brought back onto.
@@ -103,16 +164,63 @@ impl TargetHome for ControllerTarget {
                 kind: location.config.r#type,
             })
             .collect();
-        let serials = self
+        let devices = self
             .home
             .devices_now()
             .await
             .map_err(|err| err.to_string())?
-            .0
+            .0;
+        let capabilities = self
+            .home
+            .capabilities()
+            .await
+            .map_err(|err| err.to_string())?
+            .0;
+        let scenarios = self
+            .home
+            .interactions()
+            .await
+            .map_err(|err| err.to_string())?
+            .into_iter()
+            .filter_map(|interaction| interaction.name)
+            .map(|name| scenario_key(&name))
+            .collect();
+
+        let mut anchors = BTreeMap::new();
+        let mut serial_of = BTreeMap::new();
+        for device in &devices {
+            let Some(id) = &device.id else { continue };
+            serial_of.insert(id.clone(), device.serial_number.clone());
+            anchors.insert(
+                Anchor {
+                    serial: device.serial_number.clone(),
+                    capability: None,
+                },
+                format!("/device/{id}"),
+            );
+        }
+        for capability in &capabilities {
+            let device_id = capability.device.trim_start_matches("/device/");
+            if let Some(serial) = serial_of.get(device_id) {
+                anchors.insert(
+                    Anchor {
+                        serial: serial.clone(),
+                        capability: Some(capability.r#type.clone()),
+                    },
+                    format!("/capability/{}", capability.id),
+                );
+            }
+        }
+        let serials = devices
             .into_iter()
             .map(|device| device.serial_number)
             .collect();
-        Ok(Target { rooms, serials })
+        Ok(Target {
+            rooms,
+            serials,
+            anchors,
+            scenarios,
+        })
     }
 
     async fn create_room(&self, name: &str, kind: &str) -> Result<String, String> {
@@ -146,6 +254,14 @@ impl TargetHome for ControllerTarget {
             .map_err(|err| err.to_string())?;
         self.home.refresh_locations().await;
         Ok(())
+    }
+
+    async fn create_scenario(&self, body: &Value) -> Result<(), String> {
+        self.home
+            .create_interaction(body.clone())
+            .await
+            .map(|_| ())
+            .map_err(|err| err.to_string())
     }
 }
 
@@ -338,5 +454,45 @@ mod tests {
         // A blank name falls back to the serial number, so the device is never nameless.
         assert_eq!(by_serial("S2").name, "S2");
         assert_eq!(by_serial("S2").room_id, None);
+    }
+
+    #[test]
+    fn the_blueprint_knows_where_links_led_and_keeps_only_named_scenarios_people_made() {
+        let home: Home = serde_json::from_value(json!({
+            "devices": {
+                "d1": {"manufacturer": "RWE", "type": "PSS", "version": "1", "product": "p",
+                       "serialNumber": "S1", "config": {"name": "Lampe"}}
+            },
+            "locations": [],
+            "capabilities": [{"id": "c1", "type": "Switch", "device": "/device/d1",
+                              "config": {"activityLogActive": false, "name": "x"}}],
+            "messages": [],
+            "interactions": [
+                {"id": "i1", "name": "Abends", "created": "t", "modified": "t", "rules": []},
+                {"id": "i2", "name": "Intern", "isInternal": true, "created": "t", "modified": "t", "rules": []},
+                {"id": "i3", "created": "t", "modified": "t", "rules": []}
+            ]
+        }))
+        .unwrap();
+        let blueprint = blueprint_of(&home);
+        assert_eq!(
+            blueprint.anchors["/device/d1"],
+            Anchor {
+                serial: "S1".into(),
+                capability: None
+            }
+        );
+        assert_eq!(
+            blueprint.anchors["/capability/c1"],
+            Anchor {
+                serial: "S1".into(),
+                capability: Some("Switch".into())
+            }
+        );
+        assert_eq!(blueprint.scenarios.len(), 1);
+        assert_eq!(blueprint.scenarios[0].name, "Abends");
+        // The controller sets id and dates itself.
+        assert!(blueprint.scenarios[0].body.get("id").is_none());
+        assert!(blueprint.scenarios[0].body.get("created").is_none());
     }
 }
