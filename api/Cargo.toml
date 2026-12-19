@@ -54,7 +54,7 @@ regex = "1"
 utoipa = { version = "6.0.0", features = ["chrono"] }
 
 [dev-dependencies]
-toml = "0.8"
+toml = "1.2"
 livisi-shc-mock = { path = "crates/livisi-shc-mock" }
 tungstenite = "0.30.0"
 tokio-postgres = "0.7"
