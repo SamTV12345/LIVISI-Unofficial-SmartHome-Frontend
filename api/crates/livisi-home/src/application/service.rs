@@ -277,6 +277,16 @@ impl HomeService {
         }
     }
 
+    /// A device or room was added, removed or moved in the SHC itself, not
+    /// through our own endpoints: the websocket only says "something about
+    /// this id changed", never hands us the new full list, so pull both
+    /// fresh from the controller instead of waiting for the next daily
+    /// refresh.
+    pub async fn refresh_devices_and_locations(&self) {
+        self.refresh_devices().await;
+        self.refresh_locations().await;
+    }
+
     pub async fn location(&self, id: String) -> ControllerResult<LocationResponse> {
         self.controller.location(id).await
     }
@@ -392,5 +402,209 @@ impl HomeService {
         let geo_location = setup.config.geo_location;
         sun::sun_times(&geo_location, Utc::now())
             .ok_or(SunTimesError::UnreadableLocation(geo_location))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::application::ports::Controller;
+    use crate::domain::action::{ActionPost, ActionPostResponse};
+    use crate::domain::capability::{
+        CapabilityResponse, CapabilityStateResponse, CapabilityTempData,
+    };
+    use crate::domain::device::{DeviceResponse, DeviceStateResponse};
+    use crate::domain::email::EmailResponse;
+    use crate::domain::livisi_response_type::LivisResponseType;
+    use crate::domain::message::MessageRead;
+    use crate::domain::relationship::RelationshipResponse;
+    use crate::domain::unmount_service::USBStatus;
+    use crate::domain::user::UserResponse;
+    use crate::domain::user_storage::UserStorageResponse;
+    use async_trait::async_trait;
+    use serde_json::json;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    /// Only `devices()` and `locations()` matter for the tests here; every
+    /// other port method panics, which is the signal that a test reached
+    /// further than intended.
+    #[derive(Default)]
+    struct CountingController {
+        device_calls: AtomicUsize,
+        location_calls: AtomicUsize,
+    }
+
+    #[async_trait]
+    impl Controller for CountingController {
+        async fn authenticate(&self) -> ControllerResult<()> {
+            unimplemented!()
+        }
+        async fn status(&self) -> ControllerResult<StatusResponse> {
+            unimplemented!()
+        }
+        async fn users(&self) -> ControllerResult<UserResponse> {
+            unimplemented!()
+        }
+        async fn devices(&self) -> ControllerResult<DeviceResponse> {
+            self.device_calls.fetch_add(1, Ordering::SeqCst);
+            Ok(serde_json::from_value(json!([{
+                "manufacturer": "RWE",
+                "type": "WDS",
+                "version": "1.0",
+                "product": "SHC.RWE",
+                "serialNumber": "serial-2",
+                "id": "device-2",
+                "config": { "name": "New Window" }
+            }]))
+            .unwrap())
+        }
+        async fn device_states(&self) -> ControllerResult<DeviceStateResponse> {
+            unimplemented!()
+        }
+        async fn hash(&self) -> ControllerResult<HashResponse> {
+            unimplemented!()
+        }
+        async fn products(&self) -> ControllerResult<Value> {
+            unimplemented!()
+        }
+        async fn install_product(&self, _product_type: String) -> ControllerResult<Value> {
+            unimplemented!()
+        }
+        async fn relationships(&self) -> ControllerResult<Vec<RelationshipResponse>> {
+            unimplemented!()
+        }
+        async fn home_setup(&self) -> ControllerResult<HomeSetupResponse> {
+            unimplemented!()
+        }
+        async fn update_home_setup(&self, _setup: &HomeSetupResponse) -> ControllerResult<u16> {
+            unimplemented!()
+        }
+        async fn user_storage(&self) -> ControllerResult<UserStorageResponse> {
+            unimplemented!()
+        }
+        async fn messages(&self) -> ControllerResult<Vec<MessageResponse>> {
+            unimplemented!()
+        }
+        async fn message(&self, _id: String) -> ControllerResult<MessageResponse> {
+            unimplemented!()
+        }
+        async fn delete_message(&self, _id: String) -> ControllerResult<bool> {
+            unimplemented!()
+        }
+        async fn mark_message_read(
+            &self,
+            _id: String,
+            _read: MessageRead,
+        ) -> ControllerResult<bool> {
+            unimplemented!()
+        }
+        async fn locations(&self) -> ControllerResult<Vec<LocationResponse>> {
+            self.location_calls.fetch_add(1, Ordering::SeqCst);
+            Ok(vec![])
+        }
+        async fn location(&self, _id: String) -> ControllerResult<LocationResponse> {
+            unimplemented!()
+        }
+        async fn create_location(
+            &self,
+            _location: LocationResponse,
+        ) -> ControllerResult<LocationResponse> {
+            unimplemented!()
+        }
+        async fn update_location(
+            &self,
+            _id: String,
+            _location: LocationResponse,
+        ) -> ControllerResult<LocationResponse> {
+            unimplemented!()
+        }
+        async fn delete_location(&self, _id: String) -> ControllerResult<LocationResponse> {
+            unimplemented!()
+        }
+        async fn capabilities(&self) -> ControllerResult<CapabilityResponse> {
+            unimplemented!()
+        }
+        async fn capability_states(&self) -> ControllerResult<CapabilityStateResponse> {
+            unimplemented!()
+        }
+        async fn rename_capability(&self, _id: String, _name: String) -> ControllerResult<()> {
+            unimplemented!()
+        }
+        async fn historic_data(
+            &self,
+            _path_and_query: &str,
+        ) -> ControllerResult<Vec<CapabilityTempData>> {
+            unimplemented!()
+        }
+        async fn interactions(&self) -> ControllerResult<Vec<InteractionResponse>> {
+            unimplemented!()
+        }
+        async fn interaction(&self, _id: String) -> ControllerResult<InteractionResponse> {
+            unimplemented!()
+        }
+        async fn update_interaction(&self, _id: String, _body: Value) -> ControllerResult<Value> {
+            unimplemented!()
+        }
+        async fn create_interaction(&self, _body: Value) -> ControllerResult<Value> {
+            unimplemented!()
+        }
+        async fn delete_interaction(&self, _id: String) -> ControllerResult<Value> {
+            unimplemented!()
+        }
+        async fn update_device(&self, _id: String, _body: Value) -> ControllerResult<Value> {
+            unimplemented!()
+        }
+        async fn create_device(&self, _body: Value) -> ControllerResult<Value> {
+            unimplemented!()
+        }
+        async fn delete_device(&self, _id: String) -> ControllerResult<Value> {
+            unimplemented!()
+        }
+        async fn trigger_interaction(&self, _id: String) -> ControllerResult<Value> {
+            unimplemented!()
+        }
+        async fn post_action(
+            &self,
+            _action: ActionPost,
+        ) -> ControllerResult<LivisResponseType<ActionPostResponse>> {
+            unimplemented!()
+        }
+        async fn email_settings(&self) -> ControllerResult<EmailAPI> {
+            unimplemented!()
+        }
+        async fn update_email_settings(&self, _email: &EmailAPI) -> ControllerResult<u16> {
+            unimplemented!()
+        }
+        async fn test_email(&self) -> ControllerResult<EmailResponse> {
+            unimplemented!()
+        }
+        async fn unmount_usb_storage(&self) -> ControllerResult<()> {
+            unimplemented!()
+        }
+        async fn usb_status(&self) -> ControllerResult<LivisResponseType<USBStatus>> {
+            unimplemented!()
+        }
+    }
+
+    #[tokio::test]
+    async fn a_device_or_location_added_outside_the_gateway_is_picked_up_without_waiting_for_the_daily_refresh()
+     {
+        let controller = Arc::new(CountingController::default());
+        let home = HomeService::new(controller.clone(), HomeState::new());
+
+        assert_eq!(home.read(|home| home.devices.len()), 0);
+        home.refresh_devices_and_locations().await;
+
+        assert_eq!(
+            controller.device_calls.load(Ordering::SeqCst),
+            1,
+            "devices() was not asked for the fresh list"
+        );
+        assert_eq!(
+            controller.location_calls.load(Ordering::SeqCst),
+            1,
+            "locations() was not asked for the fresh list"
+        );
+        assert!(home.read(|home| home.devices.contains_key("device-2")));
     }
 }

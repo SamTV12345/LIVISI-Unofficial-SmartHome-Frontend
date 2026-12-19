@@ -5,7 +5,7 @@
 use std::sync::Arc;
 
 use livisi_home::application::{HomeEvents, HomeService};
-use livisi_home::domain::socket_event::{Properties, SocketData, SocketEvent};
+use livisi_home::domain::socket_event::{Properties, SocketData, SocketEvent, Source};
 use livisi_restore::Found;
 use tokio::sync::mpsc;
 use tokio::task::JoinHandle;
@@ -48,6 +48,31 @@ pub fn spawn(
                     home.read(|home| home.devices.get(id).and_then(|d| expose(id, d)))
             {
                 exposure.publish(StateChange::Changed(device));
+            }
+
+            // A device or room added, removed or moved in the SHC itself (not
+            // through our own endpoints) only ever shows up here as an event
+            // about an id we don't recognise yet: the websocket never hands us
+            // the new full list. Pull a fresh one now instead of waiting for
+            // the once-a-day refresh.
+            match event.get_source() {
+                Source::Device => {
+                    if let Some(id) = event.get_id()
+                        && home.read(|home| !home.devices.contains_key(&id))
+                    {
+                        let home = home.clone();
+                        tokio::spawn(async move {
+                            home.refresh_devices_and_locations().await;
+                        });
+                    }
+                }
+                Source::Location => {
+                    let home = home.clone();
+                    tokio::spawn(async move {
+                        home.refresh_devices_and_locations().await;
+                    });
+                }
+                _ => {}
             }
 
             for change in changes {
