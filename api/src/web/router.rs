@@ -5,6 +5,7 @@ use axum::routing::{get, post, put};
 use crate::application::AppState;
 use crate::web::admin::{get_event_deliveries, get_event_stats, retry_event_delivery};
 use crate::web::auth::{auth_middleware, get_api_config, login};
+use crate::web::device_keys::{export_device_keys, get_device_keys, put_device_keys};
 use crate::web::handlers::*;
 use crate::web::health::{liveness_probe, readiness_probe};
 use crate::web::plugin_texts::get_message_templates;
@@ -25,6 +26,8 @@ pub fn build(state: AppState) -> Router {
             get(get_sentry_settings).put(update_sentry_settings),
         )
         .route("/sentry/test", post(test_sentry_notification))
+        .route("/device-keys", get(get_device_keys).put(put_device_keys))
+        .route("/device-keys/export", get(export_device_keys))
         .route("/restore", get(get_restore))
         .route("/restore/start", post(start_restore))
         .route("/restore/stop", post(stop_restore))

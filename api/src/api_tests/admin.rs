@@ -234,3 +234,61 @@ async fn the_test_notification_needs_settings() {
 
 #[allow(dead_code)]
 fn _types(_: NotificationProviderConfig, _: WebhookProviderConfig) {}
+
+#[tokio::test]
+async fn uploaded_device_keys_are_kept_listed_without_keys_and_exported_as_the_file() {
+    let gateway = Gateway::start().await;
+    let list = "SGTIN,SerialNo,Key\nAAA,111,key-one\nBBB,222,key-two\n";
+    let upload = |body: &str| {
+        gateway
+            .http
+            .put(gateway.url("/device-keys"))
+            .body(body.to_string())
+    };
+
+    assert_eq!(assert_ok(gateway.send(upload(list)).await)["stored"], 2);
+    // A second upload changes the key of a device it names and leaves the others alone.
+    let update = "SGTIN,SerialNo,Key\nAAA,111,key-new\n";
+    assert_eq!(assert_ok(gateway.send(upload(update)).await)["stored"], 1);
+
+    let listed = assert_ok(gateway.get("/device-keys").await);
+    assert_eq!(listed["devices"].as_array().unwrap().len(), 2);
+    assert!(
+        !listed.to_string().contains("key-"),
+        "the list shows a key: {listed}"
+    );
+
+    let (_, exported) = gateway.get("/device-keys/export").await;
+    let exported = exported.as_str().unwrap().to_string();
+    assert!(exported.contains("AAA,111,key-new") && exported.contains("BBB,222,key-two"));
+    assert!(!exported.contains("key-one"));
+}
+
+#[tokio::test]
+async fn a_broken_device_key_list_is_refused_and_stores_nothing() {
+    let gateway = Gateway::start().await;
+    let (status, _) = gateway
+        .send(
+            gateway
+                .http
+                .put(gateway.url("/device-keys"))
+                .body("SGTIN,SerialNo,Key\nAAA,111,k\nBBB,222\n"),
+        )
+        .await;
+    assert_eq!(status, 400);
+    assert_eq!(
+        assert_ok(gateway.get("/device-keys").await)["devices"],
+        json!([])
+    );
+}
+
+#[tokio::test]
+async fn device_keys_need_a_login_when_the_gateway_has_one() {
+    let gateway = Gateway::start_with(Options {
+        auth: basic("user", "pass"),
+        ..Options::default()
+    })
+    .await;
+    assert_eq!(gateway.status_of("/device-keys").await, 401);
+    assert_eq!(gateway.status_of("/device-keys/export").await, 401);
+}

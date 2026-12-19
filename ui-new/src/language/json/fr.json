@@ -215,6 +215,23 @@
       "vendor_innogy": "Fournisseur innogy",
       "vendor_medion": "Fournisseur MEDION"
     },
+    "device_keys": {
+      "page_title": "Clés des appareils",
+      "hero_subtitle": "Conservez ici les clés de vos appareils pour ne pas les perdre.",
+      "badge_count": "{{count}} enregistrés",
+      "upload_title": "Envoyer la liste",
+      "upload_description": "Un fichier CSV avec l'en-tête SGTIN,SerialNo,Key. Un appareil déjà enregistré reçoit la nouvelle clé.",
+      "file_label": "Choisir le fichier CSV des clés",
+      "upload": "Envoyer la liste",
+      "download": "Télécharger la liste",
+      "stored": "Enregistrés : {{count}}",
+      "rejected": "La liste n'a pas été enregistrée : {{reason}}",
+      "upload_failed": "La liste n'a pas pu être enregistrée.",
+      "download_failed": "La liste n'a pas pu être téléchargée.",
+      "load_failed": "Les clés n'ont pas pu être chargées.",
+      "list_title": "Appareils enregistrés",
+      "empty": "Aucune clé enregistrée pour l'instant."
+    },
     "devices": {
       "active_types_count": "{{count}} actif types",
       "by_location_description": "Appareils groupés par emplacement.",
@@ -744,7 +761,8 @@
       "usb_connected": "USB connecté",
       "card_events": "Événements",
       "card_general": "Général",
-      "card_restore": "Restaurer la centrale"
+      "card_restore": "Restaurer la centrale",
+      "card_device_keys": "Clés des appareils"
     },
     "smoke_detector": {
       "alarm_off_title": "Pas d'alarme",
