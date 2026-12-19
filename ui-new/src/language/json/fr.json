@@ -1009,7 +1009,8 @@
       "pairing_section_title": "Connecter un autre assistant",
       "pairing_section_description": "Affiche à nouveau le code d'appairage et les instructions.",
       "show_setup": "Afficher les instructions",
-      "pairing_qr_label": "Code QR pour l'appairage"
+      "pairing_qr_label": "Code QR pour l'appairage",
+      "kind_thermostat": "Chauffage"
     },
     "restore": {
       "page_title": "Restaurer la centrale",

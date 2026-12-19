@@ -17,11 +17,16 @@ use rs_matter::dm::{
 };
 use rs_matter::error::{Error, ErrorCode};
 
-use crate::device::{BridgedHandler, ContactHandler, LevelHooks, LightHooks, SwitchHooks};
+use rs_matter::dm::clusters::app::thermostat::{self, ThermostatHandler, ThermostatHooks};
+
+use crate::device::{
+    BridgedHandler, ContactHandler, LevelHooks, LightHooks, SwitchHooks, ThermostatDevice,
+};
 
 pub type SwitchHandler<'a> = OnOffHandler<'a, &'a SwitchHooks, NoLevelControl>;
 pub type LampHandler<'a> = OnOffHandler<'a, &'a LightHooks, NoLevelControl>;
 pub type DimmableOnOff<'a> = OnOffHandler<'a, &'a LightHooks, &'a LevelHooks>;
+pub type RoomThermostat<'a> = ThermostatHandler<&'a ThermostatDevice>;
 pub type DimmableLevel<'a> = LevelControlHandler<'a, &'a LevelHooks, &'a LightHooks>;
 
 /// The clusters a device has besides the ones every bridged device has.
@@ -37,6 +42,8 @@ pub enum Kind<'a> {
     },
     /// A window or door contact.
     Contact(boolean_state::HandlerAdaptor<ContactHandler>),
+    /// The heating of a room.
+    Thermostat(thermostat::HandlerAdaptor<&'a RoomThermostat<'a>>),
 }
 
 pub struct Slot<'a> {
@@ -63,6 +70,7 @@ const BRIDGED: u32 = BridgedHandler::CLUSTER.id;
 const ON_OFF: u32 = <SwitchHooks as OnOffHooks>::CLUSTER.id;
 const LEVEL: u32 = <LevelHooks as level_control::LevelControlHooks>::CLUSTER.id;
 const BOOLEAN_STATE: u32 = ContactHandler::CLUSTER.id;
+const THERMOSTAT: u32 = <ThermostatDevice as ThermostatHooks>::CLUSTER.id;
 
 /// Hands a call to the cluster handler `$cluster` of `$slot`; `$otherwise` when the device has none.
 macro_rules! route {
@@ -91,6 +99,7 @@ macro_rules! route {
                 },
             ) => $call,
             (BOOLEAN_STATE, Kind::Contact($handler)) => $call,
+            (THERMOSTAT, Kind::Thermostat($handler)) => $call,
             _ => $otherwise,
         }
     };
@@ -155,6 +164,7 @@ impl Handler for Endpoints<'_> {
                     first.and(level.lifecycle(&ctx, op))
                 }
                 Kind::Contact(contact) => contact.lifecycle(&ctx, op),
+                Kind::Thermostat(thermostat) => thermostat.lifecycle(&ctx, op),
             };
             result = result.and(outcome);
         }
@@ -174,6 +184,7 @@ impl Handler for Endpoints<'_> {
                     runs.push(Box::pin(level.run(&ctx)));
                 }
                 Kind::Contact(contact) => runs.push(Box::pin(contact.run(&ctx))),
+                Kind::Thermostat(thermostat) => runs.push(Box::pin(thermostat.run(&ctx))),
             }
         }
         // With no handler this waits forever, as a handler without background work should.

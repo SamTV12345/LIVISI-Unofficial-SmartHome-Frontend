@@ -8,13 +8,14 @@ use rs_matter::Matter;
 use rs_matter::crypto::{Crypto, default_crypto};
 use rs_matter::dm::clusters::app::level_control::{self, LevelControlHandler, LevelControlHooks};
 use rs_matter::dm::clusters::app::on_off::{self, NoLevelControl, OnOffHandler, OnOffHooks};
+use rs_matter::dm::clusters::app::thermostat::{self, ThermostatHandler, ThermostatHooks};
 use rs_matter::dm::clusters::decl::boolean_state::ClusterHandler as _;
 use rs_matter::dm::clusters::decl::bridged_device_basic_information::ClusterHandler as _;
 use rs_matter::dm::clusters::desc::{self, ClusterHandler as _};
 use rs_matter::dm::devices::test::{DAC_PRIVKEY, TEST_DEV_ATT, TEST_DEV_DET};
 use rs_matter::dm::devices::{
     DEV_TYPE_AGGREGATOR, DEV_TYPE_BRIDGED_NODE, DEV_TYPE_CONTACT_SENSOR, DEV_TYPE_DIMMABLE_LIGHT,
-    DEV_TYPE_ON_OFF_LIGHT, DEV_TYPE_ON_OFF_PLUG_IN_UNIT,
+    DEV_TYPE_ON_OFF_LIGHT, DEV_TYPE_ON_OFF_PLUG_IN_UNIT, DEV_TYPE_THERMOSTAT,
 };
 use rs_matter::dm::endpoints::ROOT_ENDPOINT_ID;
 use rs_matter::dm::networks::SysNetifs;
@@ -31,7 +32,9 @@ use rs_matter::utils::init::InitMaybeUninit;
 use rs_matter::{clusters, devices, root_endpoint};
 
 use crate::bridge::{Endpoints, Kind, Slot};
-use crate::device::{BridgedHandler, ContactHandler, LevelHooks, LightHooks, Shared, SwitchHooks};
+use crate::device::{
+    BridgedHandler, ContactHandler, LevelHooks, LightHooks, Shared, SwitchHooks, ThermostatDevice,
+};
 use crate::pairing::Pairing;
 
 const BUMP_SIZE: usize = 32 * 1024;
@@ -60,6 +63,12 @@ const CONTACT_CLUSTERS: &[Cluster<'static>] = clusters!(
     ContactHandler::CLUSTER
 );
 
+const THERMOSTAT_CLUSTERS: &[Cluster<'static>] = clusters!(
+    desc::DescHandler::CLUSTER,
+    BridgedHandler::CLUSTER,
+    ThermostatDevice::CLUSTER
+);
+
 const ROOT: Endpoint<'static> = root_endpoint!(eth);
 const AGGREGATOR: Endpoint<'static> = Endpoint::new(
     AGGREGATOR_ENDPOINT,
@@ -73,6 +82,7 @@ pub enum Hooks {
     Lamp(LightHooks),
     Dimmable(LightHooks, LevelHooks),
     Contact,
+    Thermostat(ThermostatDevice),
 }
 
 /// What the node needs to know about one device.
@@ -103,6 +113,10 @@ impl Bridged {
                 devices!(DEV_TYPE_CONTACT_SENSOR, DEV_TYPE_BRIDGED_NODE),
                 CONTACT_CLUSTERS,
             ),
+            Hooks::Thermostat(_) => (
+                devices!(DEV_TYPE_THERMOSTAT, DEV_TYPE_BRIDGED_NODE),
+                THERMOSTAT_CLUSTERS,
+            ),
         };
         Endpoint::new(self.endpoint, types, clusters)
     }
@@ -115,6 +129,10 @@ fn on_off_key(endpoint: u16) -> u16 {
 
 fn level_key(endpoint: u16) -> u16 {
     VENDOR_KEYS_START + 0x4000 + endpoint
+}
+
+fn thermostat_key(endpoint: u16) -> u16 {
+    VENDOR_KEYS_START + 0x8000 + endpoint
 }
 
 /// Runs the node until it fails or the caller drops the returned future.
@@ -147,6 +165,7 @@ pub async fn run(
     let mut lamps = Vec::new();
     let mut dimmable_on_off = Vec::new();
     let mut dimmable_level = Vec::new();
+    let mut thermostats = Vec::new();
     for device in devices {
         let dataver = Dataver::new_rand(&mut rand);
         match &device.hooks {
@@ -178,6 +197,12 @@ pub async fn run(
                     level,
                 ));
             }
+            Hooks::Thermostat(hooks) => thermostats.push(ThermostatHandler::new(
+                dataver,
+                device.endpoint,
+                thermostat_key(device.endpoint),
+                hooks,
+            )),
             Hooks::Contact => {}
         }
     }
@@ -187,7 +212,7 @@ pub async fn run(
         level.init(Some(on_off));
     }
 
-    let (mut next_switch, mut next_lamp, mut next_dimmable) = (0, 0, 0);
+    let (mut next_switch, mut next_lamp, mut next_dimmable, mut next_thermostat) = (0, 0, 0, 0);
     let mut slots = Vec::with_capacity(devices.len());
     for device in devices {
         let kind = match device.hooks {
@@ -205,6 +230,12 @@ pub async fn run(
                     on_off: on_off::HandlerAdaptor(&dimmable_on_off[next_dimmable - 1]),
                     level: level_control::HandlerAdaptor(&dimmable_level[next_dimmable - 1]),
                 }
+            }
+            Hooks::Thermostat(_) => {
+                next_thermostat += 1;
+                Kind::Thermostat(thermostat::HandlerAdaptor(
+                    &thermostats[next_thermostat - 1],
+                ))
             }
             Hooks::Contact => Kind::Contact(
                 ContactHandler::new(

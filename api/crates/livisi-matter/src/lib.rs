@@ -1,7 +1,7 @@
 //! Adapter: shows the devices selected for `matter` to Matter controllers.
 //!
 //! The gateway is the Matter node (a bridge) and each selected device is a bridged endpoint:
-//! plugs, lights (dimmable or not) and window contacts.
+//! plugs, lights (dimmable or not), window contacts and the heating of a room.
 //! Everything that is not Matter lives behind the ports of `livisi-exposure`. The node listens on
 //! a port of its own and announces itself by mDNS only while at least one device is selected.
 
@@ -23,7 +23,9 @@ use livisi_exposure::domain::{Ability, Command, DeviceId, ExposedDevice, Protoco
 use tokio::runtime::Handle;
 use tokio::sync::{mpsc, oneshot};
 
-use crate::device::{LevelHooks, LightHooks, Reported, Shared, SwitchHooks};
+use crate::device::{
+    LevelHooks, LightHooks, Reported, Shared, SwitchHooks, ThermostatDevice, centi_degrees,
+};
 use crate::kv::DatabaseKv;
 use crate::node::{Bridged, Hooks};
 use crate::pairing::Pairing;
@@ -69,18 +71,20 @@ enum Kind {
     /// A light with a brightness.
     DimmableLight,
     Contact,
+    /// The heating of a room.
+    Thermostat,
 }
 
 fn kind_of(device: &ExposedDevice) -> Option<Kind> {
-    device.abilities.iter().find_map(|ability| match ability {
-        Ability::Switch { .. } => Some(Kind::Switch),
+    device.abilities.first().map(|ability| match ability {
+        Ability::Switch { .. } => Kind::Switch,
         Ability::Light {
             brightness: Some(_),
             ..
-        } => Some(Kind::DimmableLight),
-        Ability::Light { .. } => Some(Kind::Lamp),
-        Ability::Contact { .. } => Some(Kind::Contact),
-        Ability::Thermostat { .. } => None,
+        } => Kind::DimmableLight,
+        Ability::Light { .. } => Kind::Lamp,
+        Ability::Contact { .. } => Kind::Contact,
+        Ability::Thermostat { .. } => Kind::Thermostat,
     })
 }
 
@@ -100,7 +104,10 @@ fn reported_of(device: &ExposedDevice) -> Reported {
             }
             // For a contact the state is "open".
             Ability::Contact { open } => reported.on = Some(*open),
-            Ability::Thermostat { .. } => {}
+            Ability::Thermostat { current, target } => {
+                reported.temperature = current.map(centi_degrees);
+                reported.target = target.map(centi_degrees);
+            }
         }
     }
     reported
@@ -259,6 +266,7 @@ fn serve(
                 LevelHooks::new(shared.clone(), commands),
             ),
             Kind::Contact => Hooks::Contact,
+            Kind::Thermostat => Hooks::Thermostat(ThermostatDevice::new(shared.clone(), commands)),
         };
         bridged.push(Bridged {
             endpoint: endpoints::endpoint_of(&assigned, &device.id.0)
@@ -384,13 +392,28 @@ mod tests {
     }
 
     #[test]
-    fn a_thermostat_is_not_offered_to_matter_yet() {
+    fn a_thermostat_is_the_heating_of_a_room_in_matter() {
         let thermostat = device(vec![Ability::Thermostat {
-            current: Some(20.0),
-            target: Some(21.0),
+            current: Some(20.25),
+            target: Some(21.5),
         }]);
-        assert!(!supports(&thermostat));
-        assert!(supports(&device(vec![Ability::Switch { on: false }])));
+        assert!(supports(&thermostat));
+        assert_eq!(kind_of(&thermostat), Some(Kind::Thermostat));
+        // Matter counts in hundredths of a degree.
+        let reported = reported_of(&thermostat);
+        assert_eq!(
+            (reported.temperature, reported.target),
+            (Some(2025), Some(2150))
+        );
+    }
+
+    #[test]
+    fn a_thermostat_that_does_not_know_its_temperature_reports_none() {
+        let reported = reported_of(&device(vec![Ability::Thermostat {
+            current: None,
+            target: Some(19.0),
+        }]));
+        assert_eq!((reported.temperature, reported.target), (None, Some(1900)));
     }
 
     #[test]
@@ -400,7 +423,7 @@ mod tests {
             reported(vec![Ability::Switch { on: true }]),
             Reported {
                 on: Some(true),
-                percent: None
+                ..Default::default()
             }
         );
         assert_eq!(
@@ -410,7 +433,8 @@ mod tests {
             }]),
             Reported {
                 on: Some(false),
-                percent: Some(0)
+                percent: Some(0),
+                ..Default::default()
             }
         );
         // For a contact the state is "open".
@@ -418,7 +442,7 @@ mod tests {
             reported(vec![Ability::Contact { open: true }]),
             Reported {
                 on: Some(true),
-                percent: None
+                ..Default::default()
             }
         );
     }
@@ -449,5 +473,74 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(pairing_info(&store).await, Ok(None));
+    }
+
+    /// Starts the node for real, with the heating of a room next to a lamp. `rs-matter` checks the
+    /// configuration of each cluster while the node starts and panics on a wrong one, which would
+    /// take the Matter thread down; nothing else runs this check.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn the_node_starts_and_keeps_running_with_a_thermostat() {
+        // The node talks IPv6; where the machine has none (some sandboxes) there is nothing to test.
+        if std::net::UdpSocket::bind("[::]:0").is_err() {
+            eprintln!("skipped: this machine has no IPv6");
+            return;
+        }
+        let store: Arc<dyn ProtocolStore> = Arc::new(Memory::default());
+        let pairing = pairing(store.as_ref()).await.unwrap();
+        let (commands, _inbox) = mpsc::unbounded_channel();
+        let bridged: Vec<Bridged> = [(2, "heating"), (3, "lamp")]
+            .into_iter()
+            .map(|(endpoint, name)| {
+                let shared = Arc::new(Shared::default());
+                shared.update(
+                    Reported {
+                        temperature: Some(2050),
+                        target: Some(2100),
+                        ..Default::default()
+                    },
+                    true,
+                );
+                let hooks = if endpoint == 2 {
+                    Hooks::Thermostat(ThermostatDevice::new(shared.clone(), commands.clone()))
+                } else {
+                    Hooks::Lamp(LightHooks::new(
+                        shared.clone(),
+                        commands.clone(),
+                        Command::SetLight,
+                    ))
+                };
+                Bridged {
+                    endpoint,
+                    unique_id: format!("livisi-{name}"),
+                    name: name.to_owned(),
+                    shared,
+                    hooks,
+                }
+            })
+            .collect();
+        let kv = DatabaseKv::new(store, protocol(), Handle::current());
+        let (stop, stopped) = oneshot::channel::<()>();
+        std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_secs(3));
+            let _ = stop.send(());
+        });
+        let node = std::thread::Builder::new()
+            .stack_size(THREAD_STACK)
+            .spawn(move || {
+                futures_lite::future::block_on(futures_lite::future::or(
+                    async { Some(node::run(pairing, 25540, &bridged, kv).await) },
+                    async {
+                        let _ = stopped.await;
+                        None
+                    },
+                ))
+            })
+            .unwrap();
+        // A panic in the node would show up here as an `Err`; a failure as `Some(Err(..))`.
+        let outcome = tokio::task::spawn_blocking(move || node.join())
+            .await
+            .unwrap();
+        let outcome = outcome.expect("the node panicked while starting");
+        assert!(outcome.is_none(), "the node ended early: {outcome:?}");
     }
 }
