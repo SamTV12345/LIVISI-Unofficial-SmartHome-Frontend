@@ -121,6 +121,6 @@ pub fn example(file: &str, name: &str) -> Value {
 pub fn errors(validator: &Validator, value: &Value) -> Vec<String> {
     validator
         .iter_errors(value)
-        .map(|err| format!("{} at {}", err, err.instance_path))
+        .map(|err| format!("{} at {}", err, err.instance_path()))
         .collect()
 }
