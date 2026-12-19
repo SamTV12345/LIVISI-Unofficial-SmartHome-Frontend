@@ -228,6 +228,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/exposure/matter/pairing-window": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["post_reopen_matter_pairing_window_doc"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/exposure/{protocol}": {
         parameters: {
             query?: never;
@@ -755,6 +771,9 @@ export interface components {
         LoginRequestDoc: {
             password: string;
             username: string;
+        };
+        MatterPairingWindowDoc: {
+            result: string;
         };
         MessagePropertiesDoc: {
             changeReason?: string | null;
@@ -1379,6 +1398,40 @@ export interface operations {
             };
             /** @description Unknown protocol or device */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    post_reopen_matter_pairing_window_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A fresh commissioning window is open */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatterPairingWindowDoc"];
+                };
+            };
+            /** @description Matter is not switched on */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description rs-matter refused to open the window */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };

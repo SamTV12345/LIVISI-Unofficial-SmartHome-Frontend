@@ -1,7 +1,9 @@
+import {useState} from "react";
 import {useTranslation} from "react-i18next";
 import {Check} from "lucide-react";
 import {PrimaryButton} from "@/components/ui/PrimaryButton";
 import {ModernSection} from "@/components/ui/ModernSurface";
+import {apiQueryClient} from "@/lib/api/openapiClient";
 import {MatterDeviceList} from "@/features/settings/matter/MatterDeviceList";
 import {PairingCode, type Pairing} from "@/features/settings/matter/PairingCode";
 import {selectedCount, WIZARD_STEPS, type MatterDevice, type WizardStep} from "@/features/settings/matter/matterModel";
@@ -42,6 +44,11 @@ const StepIndicator = ({current}: {current: WizardStep}) => {
 export const MatterWizard = ({step, onStep, onFinish, devices, onToggle, busy, pairing, failed}: MatterWizardProps) => {
     const {t} = useTranslation();
     const chosen = selectedCount(devices);
+    const [reopenResult, setReopenResult] = useState<"ok" | "failed" | null>(null);
+    const reopen = apiQueryClient.useMutation("post", "/exposure/matter/pairing-window", {
+        onSuccess: () => setReopenResult("ok"),
+        onError: () => setReopenResult("failed")
+    });
     return <div className="space-y-4">
         <StepIndicator current={step}/>
         {failed && <p role="alert" className="text-sm text-red-600">{t("ui_new.matter.change_failed")}</p>}
@@ -64,6 +71,21 @@ export const MatterWizard = ({step, onStep, onFinish, devices, onToggle, busy, p
                 <li>{t("ui_new.matter.alexa_step_4")}</li>
             </ol>
             <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">{t("ui_new.matter.other_assistants")}</p>
+
+            <div className="mt-4 rounded-lg border border-gray-200 p-3 dark:border-slate-700">
+                <p className="text-xs text-slate-500 dark:text-slate-400">{t("ui_new.matter.reopen_window_hint")}</p>
+                <div className="mt-2">
+                    <PrimaryButton disabled={!pairing || reopen.isPending} onClick={() => {
+                        setReopenResult(null);
+                        reopen.mutate({});
+                    }}>
+                        {t("ui_new.matter.reopen_window_button")}
+                    </PrimaryButton>
+                </div>
+                {reopenResult === "ok" && <p className="mt-2 text-sm text-emerald-700 dark:text-emerald-400">{t("ui_new.matter.reopen_window_success")}</p>}
+                {reopenResult === "failed" && <p role="alert" className="mt-2 text-sm text-red-600">{t("ui_new.matter.reopen_window_failed")}</p>}
+            </div>
+
             <div className="mt-4 grid grid-cols-2 gap-2">
                 <PrimaryButton onClick={() => onStep("devices")}>{t("ui_new.matter.back")}</PrimaryButton>
                 <PrimaryButton filled disabled={!pairing} onClick={() => onStep("done")}>{t("ui_new.matter.paired")}</PrimaryButton>
