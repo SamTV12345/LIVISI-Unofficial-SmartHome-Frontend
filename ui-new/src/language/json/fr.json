@@ -773,7 +773,8 @@
       "card_events": "Événements",
       "card_general": "Général",
       "card_restore": "Restaurer la centrale",
-      "card_device_keys": "Clés des appareils"
+      "card_device_keys": "Clés des appareils",
+      "card_factory_reset": "Réinitialiser la centrale"
     },
     "smoke_detector": {
       "alarm_off_title": "Pas d'alarme",
@@ -944,6 +945,18 @@
       "save": "Enregistrer",
       "saved": "Enregistré.",
       "failed": "L'appareil n'a pas pu être enregistré."
+    },
+    "factory_reset": {
+      "page_title": "Réinitialiser la centrale",
+      "hero_subtitle": "Remet la centrale dans son état de livraison.",
+      "warning_title": "Cette action est irréversible",
+      "warning_body": "Tous les appareils, pièces, scénarios et réglages sont supprimés de la centrale et chaque appareil doit être appairé de nouveau. La configuration enregistrée de cette passerelle est conservée : « Restaurer la centrale » permet ensuite de retrouver les appareils. Gardez les clés de vos appareils à portée de main. Si la centrale n'atteint pas son cloud, il peut être impossible de la configurer de nouveau.",
+      "confirm_title": "Confirmer",
+      "confirm_word": "RÉINITIALISER",
+      "confirm_label": "Saisissez {{word}} pour confirmer",
+      "button": "Réinitialiser la centrale",
+      "started": "La centrale se réinitialise et redémarre. Cela prend quelques minutes.",
+      "failed": "La centrale n'a pas accepté la réinitialisation."
     },
     "general": {
       "page_title": "Général",

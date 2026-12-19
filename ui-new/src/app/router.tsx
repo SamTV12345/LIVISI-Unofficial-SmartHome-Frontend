@@ -104,6 +104,10 @@ const deviceKeysPage = page(
     () => import('@/features/settings/keys/DeviceKeysPage'),
     (module) => module.DeviceKeysPage,
 )
+const factoryResetPage = page(
+    () => import('@/features/settings/factoryReset/FactoryResetPage'),
+    (module) => module.FactoryResetPage,
+)
 const restorePage = page(
     () => import('@/features/settings/restore/RestorePage'),
     (module) => module.RestorePage,
@@ -215,6 +219,7 @@ export const routes: RouteObject[] = [
                             { path: 'matter', lazy: matterPage },
                             { path: 'restore', lazy: restorePage },
                             { path: 'keys', lazy: deviceKeysPage },
+                            { path: 'factory-reset', lazy: factoryResetPage },
                             { path: 'sentry', lazy: sentryPage },
                             { path: 'events', lazy: eventsPage },
                             { path: 'imprint', lazy: imprintPage },

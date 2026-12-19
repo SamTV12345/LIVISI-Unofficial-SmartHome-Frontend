@@ -380,3 +380,21 @@ async fn deleting_an_unknown_interaction_is_an_error_and_changes_nothing() {
     assert_eq!(status, 502);
     assert_eq!(gateway.mock.interactions().len(), before);
 }
+
+#[tokio::test]
+async fn the_factory_reset_of_the_controller_goes_through_unchanged() {
+    let gateway = Gateway::start().await;
+    let action = json!({
+        "id": "0123456789abcdef0123456789abcdef",
+        "type": "FactoryReset",
+        "target": "/device/3ab75667305a4db88fa62c3944fda20a",
+        "namespace": "core.RWE"
+    });
+
+    let answer = assert_ok(gateway.post("/action", action.clone()).await);
+
+    assert_eq!(answer["type"], "FactoryReset");
+    let sent = gateway.mock.requests_to("POST", "/action");
+    assert_eq!(sent.len(), 1, "{sent:?}");
+    assert_eq!(sent[0].body.clone().unwrap(), action);
+}
