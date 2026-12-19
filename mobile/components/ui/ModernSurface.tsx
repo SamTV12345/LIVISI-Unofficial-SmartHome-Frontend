@@ -127,7 +127,7 @@ const createStyles = (colors: AppPalette) => StyleSheet.create({
         elevation: 8
     },
     heroOverlay: {
-        ...StyleSheet.absoluteFillObject,
+        ...StyleSheet.absoluteFill,
         backgroundColor: colors.heroOverlay
     },
     heroTintLeft: {

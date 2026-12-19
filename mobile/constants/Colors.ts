@@ -96,7 +96,7 @@ const appDark: AppPalette = {
     heroGlowBottom: "rgba(130, 229, 181, 0.1)"
 };
 
-export const resolveAppPalette = (scheme?: ColorSchemeName): AppPalette => (
+export const resolveAppPalette = (scheme?: ColorSchemeName | null): AppPalette => (
     scheme === "dark" ? appDark : appLight
 );
 

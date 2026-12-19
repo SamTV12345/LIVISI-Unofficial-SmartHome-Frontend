@@ -211,21 +211,21 @@ export default function RootLayout() {
                         name="devices/(tabs)/index"
                         options={{
                             title: "Zuhause",
-                            tabBarIcon: ({color}) => <FontAwesome size={20} name="home" color={color}/>
+                            tabBarIcon: ({color}) => <FontAwesome size={20} name="home" color={color as string}/>
                         }}
                     />
                     <Tabs.Screen
                         name="devices/(tabs)/rooms"
                         options={{
                             title: "Geräte",
-                            tabBarIcon: ({color}) => <MaterialCommunityIcons size={22} name="view-grid-outline" color={color}/>
+                            tabBarIcon: ({color}) => <MaterialCommunityIcons size={22} name="view-grid-outline" color={color as string}/>
                         }}
                     />
                     <Tabs.Screen
                         name="automation/index"
                         options={{
                             title: "Automation",
-                            tabBarIcon: ({color}) => <MaterialCommunityIcons size={22} name="source-branch" color={color}/>
+                            tabBarIcon: ({color}) => <MaterialCommunityIcons size={22} name="source-branch" color={color as string}/>
                         }}
                     />
                     <Tabs.Screen
@@ -233,7 +233,7 @@ export default function RootLayout() {
                         options={{
                             title: "Einstellungen",
                             tabBarBadge: unreadMessageCount > 0 ? unreadMessageCount : undefined,
-                            tabBarIcon: ({color}) => <FontAwesome size={20} name="cog" color={color}/>
+                            tabBarIcon: ({color}) => <FontAwesome size={20} name="cog" color={color as string}/>
                         }}
                     />
                     <Tabs.Screen name="news/index" options={{href: null}}/>
