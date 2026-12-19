@@ -928,6 +928,10 @@
       "to_devices": "To the devices",
       "inclusion_failed": "The device could not be included. Please start the search again.",
       "inclusion_timeout": "The controller did not confirm the device in time. Please search again.",
+      "add_another": "Add another device",
+      "not_found_title": "Device not found",
+      "not_found_hint": "Reduce the distance between the device and the controller. If the problem persists, contact the technical hotline.",
+      "search_again": "Search again",
       "open": "Add device"
     },
     "remove_device": {

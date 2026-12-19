@@ -342,6 +342,13 @@ impl HomeService {
         Ok(response)
     }
 
+    /// Adds a device the controller found and takes over its new device list.
+    pub async fn create_device(&self, body: Value) -> ControllerResult<Value> {
+        let response = self.controller.create_device(body).await?;
+        self.refresh_devices().await;
+        Ok(response)
+    }
+
     /// Removes a device from the controller and from the cached list.
     pub async fn delete_device(&self, id: String) -> ControllerResult<Value> {
         let response = self.controller.delete_device(id.clone()).await?;

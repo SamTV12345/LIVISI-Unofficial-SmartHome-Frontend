@@ -96,6 +96,8 @@ pub trait Controller: Send + Sync {
 
     /// Stores the settings of a device (name, room, tags) the controller found or already has.
     async fn update_device(&self, id: String, body: Value) -> ControllerResult<Value>;
+    /// Adds a device the controller found while searching; it does not know it yet, so `PUT` would not do.
+    async fn create_device(&self, body: Value) -> ControllerResult<Value>;
     async fn delete_device(&self, id: String) -> ControllerResult<Value>;
     async fn trigger_interaction(&self, id: String) -> ControllerResult<Value>;
 

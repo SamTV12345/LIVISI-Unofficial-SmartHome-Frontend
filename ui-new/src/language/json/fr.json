@@ -928,6 +928,10 @@
       "to_devices": "Vers les appareils",
       "inclusion_failed": "L'appareil n'a pas pu être appairé. Veuillez relancer la recherche.",
       "inclusion_timeout": "La centrale n'a pas confirmé l'appareil à temps. Veuillez relancer la recherche.",
+      "add_another": "Ajouter un autre appareil",
+      "not_found_title": "Appareil introuvable",
+      "not_found_hint": "Rapprochez l'appareil de la centrale. Si le problème persiste, contactez la hotline technique.",
+      "search_again": "Chercher à nouveau",
       "open": "Ajouter un appareil"
     },
     "remove_device": {

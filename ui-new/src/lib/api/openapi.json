@@ -154,6 +154,30 @@
         }
       }
     },
+    "/device": {
+      "post": {
+        "tags": [],
+        "operationId": "post_device_doc",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Device added to the controller",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
     "/device-keys": {
       "get": {
         "tags": [],

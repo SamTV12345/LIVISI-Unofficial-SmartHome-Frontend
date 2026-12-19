@@ -47,6 +47,18 @@ impl Device {
         Self::json_or_error("Device update", response).await
     }
 
+    pub async fn create_device(&self, device: Value) -> Result<Value, String> {
+        let response = self
+            .client
+            .http()
+            .post(self.base_url.clone())
+            .json(&device)
+            .send()
+            .await
+            .map_err(|err| format!("Could not add device: {}", err))?;
+        Self::json_or_error("Adding the device", response).await
+    }
+
     pub async fn delete_device(&self, id: String) -> Result<Value, String> {
         let response = self
             .client

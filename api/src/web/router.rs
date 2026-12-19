@@ -36,7 +36,7 @@ pub fn build(state: AppState) -> Router {
         .route("/data/capability", get(get_capabilities_temperature))
         .route("/status", get(get_status))
         .route("/users", get(get_users))
-        .route("/device", get(get_devices))
+        .route("/device", get(get_devices).post(create_device))
         .route(
             "/device/{id}",
             put(update_device_by_id).delete(delete_device_by_id),

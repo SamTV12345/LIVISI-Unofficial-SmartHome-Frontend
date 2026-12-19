@@ -2781,6 +2781,10 @@
       "to_devices": "Zu den Geräten",
       "inclusion_failed": "Das Gerät konnte nicht angelernt werden. Bitte starte die Suche erneut.",
       "inclusion_timeout": "Die Zentrale hat das Gerät nicht rechtzeitig bestätigt. Bitte suche erneut.",
+      "add_another": "Weiteres Gerät hinzufügen",
+      "not_found_title": "Gerät nicht gefunden",
+      "not_found_hint": "Bitte verringern Sie die Entfernung zwischen dem Gerät und der Zentrale. Falls das Problem weiterhin besteht, kontaktieren Sie bitte die technische Hotline.",
+      "search_again": "Erneut suchen",
       "open": "Gerät hinzufügen"
     },
     "remove_device": {

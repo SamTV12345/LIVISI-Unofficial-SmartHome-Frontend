@@ -377,6 +377,14 @@ fn delete_interaction_doc() {}
 fn put_interaction_doc() {}
 
 #[utoipa::path(
+    post,
+    path = "/device",
+    request_body = Value,
+    responses((status = 200, description = "Device added to the controller", body = Value))
+)]
+fn post_device_doc() {}
+
+#[utoipa::path(
     put,
     path = "/device/{id}",
     params(("id" = String, Path, description = "Device id")),
@@ -797,6 +805,7 @@ fn get_capability_history_doc() {}
         put_interaction_doc,
         post_interaction_doc,
         delete_interaction_doc,
+        post_device_doc,
         put_device_doc,
         delete_device_doc,
         trigger_interaction_doc,

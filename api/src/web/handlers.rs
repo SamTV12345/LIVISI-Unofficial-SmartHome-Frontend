@@ -293,6 +293,16 @@ pub(crate) async fn update_device_by_id(
     }
 }
 
+pub(crate) async fn create_device(
+    State(state): State<AppState>,
+    Json(body): Json<Value>,
+) -> Response {
+    match state.home.create_device(body).await {
+        Ok(response) => (StatusCode::OK, Json(response)).into_response(),
+        Err(err) => bad_gateway(err),
+    }
+}
+
 pub(crate) async fn delete_device_by_id(
     State(state): State<AppState>,
     Path(id): Path<String>,

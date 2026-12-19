@@ -251,6 +251,10 @@ impl Controller for ShcController {
             .map_err(failed)
     }
 
+    async fn create_device(&self, body: Value) -> ControllerResult<Value> {
+        self.api.devices.create_device(body).await.map_err(failed)
+    }
+
     async fn delete_device(&self, id: String) -> ControllerResult<Value> {
         self.api.devices.delete_device(id).await.map_err(failed)
     }

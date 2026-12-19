@@ -32,6 +32,10 @@ const eventType = (message: SocketMessage) => message.type.split("/").pop();
 
 const text = (value: unknown) => (typeof value === "string" ? value : "");
 
+/** The controller's internal state variables are found too; the original app never offers them. */
+const isInternalDevice = (device: DetectedDevice) =>
+    device.type === "VariableActuator" || (typeof device.product === "string" && device.product.startsWith("VariableActuator"));
+
 /** Same rule as the original app: a device found again replaces the earlier one with its serial number. */
 const withDevice = (devices: DetectedDevice[], found: DetectedDevice): DetectedDevice[] => {
     const key = found.serialNumber ?? found.id;
@@ -48,6 +52,9 @@ export const reduceDiscovery = (state: DiscoveryState, message: SocketMessage): 
         case "DeviceFound": {
             const data = message.data;
             if (!isRecord(data) || typeof data.id !== "string") {
+                return state;
+            }
+            if (isInternalDevice(data as DetectedDevice)) {
                 return state;
             }
             return {...state, devices: withDevice(state.devices, data as DetectedDevice)};
