@@ -5,6 +5,10 @@ edition = "2024"
 description = "Adapter: offers the devices selected for `homekit` to Apple Home over the classic HomeKit Accessory Protocol (HAP), which (unlike Matter) needs no Home Hub to pair"
 
 [dependencies]
+livisi-exposure = { path = "../livisi-exposure" }
+async-trait = "0.1"
+log = "0.4"
+httparse = "1.9"
 thiserror = "2.0.21"
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = "1.0.150"

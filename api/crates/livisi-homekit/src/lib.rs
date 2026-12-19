@@ -5,9 +5,13 @@
 //! project's task list for the plan). Step 1 is [`tlv`]: HAP's TLV8 wire format, which every
 //! later step (pairing, configuration) sits on top of.
 
+pub mod device;
 pub mod mdns;
+#[cfg(test)]
+mod memory;
 pub mod model;
 pub mod pairing;
 pub mod srp;
+pub mod store;
 pub mod tlv;
 pub mod transport;
