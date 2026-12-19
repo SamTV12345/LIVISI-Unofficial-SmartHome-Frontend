@@ -241,3 +241,64 @@ async fn a_scenario_the_controller_lacks_is_listed_and_one_with_a_dead_link_is_m
     assert!(gateway.mock.requests_to("POST", "/interaction").is_empty());
     assert!(gateway.mock.requests_to("POST", "/action").is_empty());
 }
+
+#[tokio::test]
+async fn the_function_of_a_reset_device_gets_its_old_name_back() {
+    let (gateway, original) = gateway_that_lost_the_plug().await;
+    let capability_id = original["capabilities"][0]
+        .as_str()
+        .unwrap()
+        .trim_start_matches("/capability/")
+        .to_owned();
+    let saved_name = |gateway: &Gateway| {
+        gateway
+            .mock
+            .capabilities()
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|c| c["id"] == capability_id.as_str())
+            .unwrap()["config"]["name"]
+            .clone()
+    };
+    let old_name = saved_name(&gateway);
+
+    // The reset controller gives the function its default name again. The recorded capabilities
+    // lack the `class` that the reference requires on a write, so it is added (as in the write
+    // tests for `volatile`).
+    let mut capabilities = gateway.mock.capabilities();
+    for capability in capabilities.as_array_mut().unwrap() {
+        if capability["id"] == capability_id.as_str() {
+            capability["class"] = json!("Actuator");
+            capability["config"]["name"] = json!("Standardname");
+        }
+    }
+    gateway.mock.set_capabilities(capabilities);
+    assert_ok(gateway.post("/restore/start", json!({})).await);
+
+    let found = found_plug(&original);
+    let mut devices = gateway.mock.devices();
+    devices.as_array_mut().unwrap().push(found.clone());
+    gateway.mock.set_devices(devices);
+    gateway.mock.push_event(json!({
+        "type": "DeviceFound", "namespace": "core.RWE", "source": "/device/x",
+        "timestamp": "2026-12-19T10:00:00.000Z", "data": found,
+    }));
+
+    gateway
+        .eventually("/restore", |r| {
+            r["devices"]
+                .as_array()
+                .is_some_and(|d| d.iter().any(|d| d["status"] == "configured"))
+        })
+        .await;
+    assert_eq!(saved_name(&gateway), old_name);
+    assert_eq!(
+        gateway
+            .mock
+            .requests_to("PUT", &format!("/capability/{capability_id}"))
+            .len(),
+        1
+    );
+    gateway.mock.assert_clean();
+}
