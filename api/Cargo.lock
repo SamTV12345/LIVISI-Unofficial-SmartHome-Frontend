@@ -159,7 +159,7 @@ dependencies = [
  "tokio",
  "tokio-postgres",
  "toml",
- "tungstenite",
+ "tungstenite 0.30.0",
  "urlencoding",
  "utoipa",
  "uuid",
@@ -2254,7 +2254,7 @@ dependencies = [
  "serde_derive",
  "serde_json",
  "tokio",
- "tungstenite",
+ "tungstenite 0.30.0",
  "urlencoding",
 ]
 
@@ -4523,7 +4523,7 @@ dependencies = [
  "futures-util",
  "log",
  "tokio",
- "tungstenite",
+ "tungstenite 0.29.0",
 ]
 
 [[package]]
@@ -4705,9 +4705,25 @@ dependencies = [
  "http",
  "httparse",
  "log",
- "native-tls",
  "rand 0.9.5",
  "sha1 0.10.6",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "tungstenite"
+version = "0.30.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e48ac77174b19c110a50ab2128b24215ac9cb40e0e12e093fb602d175c569d22"
+dependencies = [
+ "bytes",
+ "data-encoding",
+ "http",
+ "httparse",
+ "log",
+ "native-tls",
+ "rand 0.10.3",
+ "sha1 0.11.0",
  "thiserror 2.0.21",
 ]
 
