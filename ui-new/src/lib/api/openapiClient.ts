@@ -1,7 +1,7 @@
 import createFetchClient from "openapi-fetch";
 import createClient from "openapi-react-query";
 import type {paths} from "@/lib/api/schema";
-import {getAuthorizationHeader} from "@/lib/api/authHeaderStore";
+import {ensureFreshToken, getAuthorizationHeader} from "@/lib/api/authHeaderStore";
 
 export class ApiError extends Error {
     constructor(readonly status: number, readonly responseText: string) {
@@ -15,7 +15,12 @@ export const openapiFetchClient = createFetchClient<paths>({
 });
 
 openapiFetchClient.use({
-    onRequest({request}) {
+    async onRequest({request}) {
+        // The 60-second timer in OIDCRefresher renews the token ahead of time, but a request
+        // can still find it already stale (the renew is still in flight, or the timer simply
+        // has not ticked yet); wait for a fresh one rather than send one the gateway will
+        // reject as expired.
+        await ensureFreshToken();
         const authorization = getAuthorizationHeader();
         if (authorization && !request.headers.has("Authorization")) {
             request.headers.set("Authorization", authorization);

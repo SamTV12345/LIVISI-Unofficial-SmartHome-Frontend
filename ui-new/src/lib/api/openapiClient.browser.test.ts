@@ -1,14 +1,15 @@
-import {beforeEach, describe, expect, it} from "vitest";
+import {beforeEach, describe, expect, it, vi} from "vitest";
 import {http, HttpResponse} from "msw";
 import {worker} from "@/test/msw/browser";
 import {actionRequest, ApiError, openapiFetchClient} from "@/lib/api/openapiClient";
-import {clearAuthorizationHeader, setAuthorizationHeader} from "@/lib/api/authHeaderStore";
+import {clearAuthorizationHeader, setAuthorizationHeader, setSilentRenew} from "@/lib/api/authHeaderStore";
 
 describe("API client", () => {
     beforeEach(() => {
         clearAuthorizationHeader();
         localStorage.clear();
         sessionStorage.clear();
+        setSilentRenew(undefined);
     });
 
     it("sends the stored authorization with every request", async () => {
@@ -42,6 +43,23 @@ describe("API client", () => {
         }));
         await openapiFetchClient.GET("/status");
         expect(seen).toBeNull();
+    });
+
+    it("renews an already-expired token before sending the request, instead of sending the stale one", async () => {
+        const renew = vi.fn(() => {
+            setAuthorizationHeader("Bearer fresh", Date.now() / 1000 + 3600);
+            return Promise.resolve();
+        });
+        setSilentRenew(renew);
+        setAuthorizationHeader("Bearer stale", Date.now() / 1000 - 1);
+        let seen: string | null = null;
+        worker.use(http.get("/status", ({request}) => {
+            seen = request.headers.get("Authorization");
+            return HttpResponse.json({});
+        }));
+        await openapiFetchClient.GET("/status");
+        expect(renew).toHaveBeenCalledTimes(1);
+        expect(seen).toBe("Bearer fresh");
     });
 
     it("does not overwrite an authorization the caller set", async () => {
