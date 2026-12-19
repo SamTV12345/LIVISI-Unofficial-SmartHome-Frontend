@@ -90,6 +90,7 @@ describe("add device wizard", () => {
   });
 
   it("says that a step of the manufacturer's own plugin is not available instead of skipping it", async () => {
+    products = [{ type: "CosipDevices.RWE", provisioned: true }, { type: "ENTR.Yale", provisioned: true }];
     render();
     await userEvent.click(page.getByRole("button", { name: "Door lock" }));
     await userEvent.click(page.getByText("ENTR door lock"));
