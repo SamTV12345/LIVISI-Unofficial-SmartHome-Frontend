@@ -320,6 +320,14 @@ impl MockShc {
         self.shared.lock().store.plugins = plugins;
     }
 
+    pub fn capabilities(&self) -> Value {
+        self.shared.lock().store.capabilities.clone()
+    }
+
+    pub fn set_capabilities(&self, capabilities: Value) {
+        self.shared.lock().store.capabilities = capabilities;
+    }
+
     pub fn set_devices(&self, devices: Value) {
         self.shared.lock().store.devices = devices;
     }
@@ -464,6 +472,7 @@ fn known_route(method: &Method, segments: &[&str]) -> bool {
         ) => true,
         (&M::PUT, ["email", "settings"] | ["home", "setup"]) => true,
         (&M::PUT | &M::DELETE, ["device", _]) => true,
+        (&M::GET | &M::PUT, ["capability", _]) => true,
         (&M::POST, ["action"] | ["location"]) => true,
         (&M::GET | &M::PUT | &M::DELETE, ["location", _]) => true,
         (&M::GET | &M::PUT | &M::DELETE, ["message", _]) => true,
@@ -689,6 +698,36 @@ fn route(
         (&M::GET, ["capability"]) => json_response(200, inner.store.capabilities.clone()),
         (&M::GET, ["capability", "states"]) => {
             json_response(200, inner.store.capability_states.clone())
+        }
+        (&M::GET, ["capability", id]) => {
+            match inner
+                .store
+                .capabilities
+                .as_array()
+                .and_then(|all| all.iter().find(|c| id_of(c) == Some(id)))
+            {
+                Some(capability) => json_response(200, capability.clone()),
+                None => livisi_error(404, 3000, "no such capability"),
+            }
+        }
+        (&M::PUT, ["capability", id]) => {
+            let Some(capability) = body else {
+                violate(inner, format!("{what}: no body"));
+                return livisi_error(400, 1004, "no body");
+            };
+            conforms(inner, what, "capability", "capability", &capability);
+            match inner
+                .store
+                .capabilities
+                .as_array_mut()
+                .and_then(|all| all.iter_mut().find(|c| id_of(c) == Some(id)))
+            {
+                Some(slot) => {
+                    *slot = capability.clone();
+                    json_response(200, capability)
+                }
+                None => livisi_error(404, 3000, "no such capability"),
+            }
         }
         (&M::GET, ["data", "capability", ..]) => json_response(200, inner.store.history.clone()),
         (&M::GET, ["userstorage"]) => json_response(200, inner.store.userstorage.clone()),

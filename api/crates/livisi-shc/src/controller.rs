@@ -199,6 +199,14 @@ impl Controller for ShcController {
             .map_err(failed)
     }
 
+    async fn rename_capability(&self, id: String, name: String) -> ControllerResult<()> {
+        self.api
+            .capabilities
+            .rename(&id, &name)
+            .await
+            .map_err(failed)
+    }
+
     async fn interactions(&self) -> ControllerResult<Vec<InteractionResponse>> {
         self.api.interaction.get_interaction().await.map_err(failed)
     }

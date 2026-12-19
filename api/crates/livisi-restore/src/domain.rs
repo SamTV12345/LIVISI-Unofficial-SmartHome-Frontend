@@ -61,6 +61,8 @@ pub struct Blueprint {
     /// Where each `/device/..` and `/capability/..` link of the saved configuration led.
     pub anchors: BTreeMap<String, Anchor>,
     pub scenarios: Vec<Scenario>,
+    /// The display name each capability had; capabilities are named per device function.
+    pub capability_names: BTreeMap<Anchor, String>,
 }
 
 /// The controller as it is now.
@@ -70,6 +72,8 @@ pub struct Target {
     pub serials: BTreeSet<String>,
     /// The link each anchor has on this controller.
     pub anchors: BTreeMap<Anchor, String>,
+    /// The display name each of its capabilities has now.
+    pub capability_names: BTreeMap<Anchor, String>,
     /// Names of its scenarios, trimmed and in lower case.
     pub scenarios: BTreeSet<String>,
 }
@@ -211,6 +215,27 @@ impl Plan {
             entry.status = status;
         }
     }
+}
+
+/// The capabilities of a device that carry another name than they had: their link on this
+/// controller and the old name. Blank old names are not worth restoring.
+pub fn capability_renames(
+    serial: &str,
+    blueprint: &Blueprint,
+    target: &Target,
+) -> Vec<(String, String)> {
+    blueprint
+        .capability_names
+        .iter()
+        .filter(|(anchor, name)| anchor.serial == serial && !name.trim().is_empty())
+        .filter(|(anchor, name)| target.capability_names.get(*anchor) != Some(*name))
+        .filter_map(|(anchor, name)| {
+            target
+                .anchors
+                .get(anchor)
+                .map(|link| (link.clone(), (*name).clone()))
+        })
+        .collect()
 }
 
 /// Why a scenario cannot be made (yet).
@@ -425,5 +450,38 @@ mod tests {
         let plan = Plan::build(&blueprint, &target);
         assert_eq!(plan.scenarios[0].status, Status::Waiting);
         assert_eq!(plan.scenarios_waiting(), 1);
+    }
+
+    #[test]
+    fn a_capability_gets_its_old_name_back_only_when_the_name_differs() {
+        let switch = anchor("S1", Some("Switch"));
+        let dimmer = anchor("S1", Some("Dimmer"));
+        let blueprint = Blueprint {
+            capability_names: [
+                (switch.clone(), "Deckenlicht".to_string()),
+                (dimmer.clone(), "Stehlampe".to_string()),
+                (anchor("S1", Some("Blank")), "  ".to_string()),
+                (anchor("S2", Some("Switch")), "Anderes Geraet".to_string()),
+            ]
+            .into(),
+            ..Default::default()
+        };
+        let target = Target {
+            anchors: [
+                (switch.clone(), "/capability/a".to_string()),
+                (dimmer.clone(), "/capability/b".to_string()),
+            ]
+            .into(),
+            capability_names: [
+                (switch, "Schalter".to_string()),
+                (dimmer, "Stehlampe".to_string()),
+            ]
+            .into(),
+            ..Default::default()
+        };
+        assert_eq!(
+            capability_renames("S1", &blueprint, &target),
+            [("/capability/a".to_string(), "Deckenlicht".to_string())]
+        );
     }
 }

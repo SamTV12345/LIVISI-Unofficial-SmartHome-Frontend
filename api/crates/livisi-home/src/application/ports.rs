@@ -80,6 +80,8 @@ pub trait Controller: Send + Sync {
 
     async fn capabilities(&self) -> ControllerResult<CapabilityResponse>;
     async fn capability_states(&self) -> ControllerResult<CapabilityStateResponse>;
+    /// Gives a capability a new display name.
+    async fn rename_capability(&self, id: String, name: String) -> ControllerResult<()>;
     /// `path_and_query` is the controller's own `/data/capability/...` address.
     async fn historic_data(
         &self,

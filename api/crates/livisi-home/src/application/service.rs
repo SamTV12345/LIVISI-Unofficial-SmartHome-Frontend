@@ -177,6 +177,19 @@ impl HomeService {
         self.controller.capability_states().await
     }
 
+    /// Renames a capability and takes over the controller's new capability list.
+    pub async fn rename_capability(&self, id: String, name: String) -> ControllerResult<()> {
+        self.controller.rename_capability(id, name).await?;
+        match self.controller.capabilities().await {
+            Ok(refreshed) => self.state.write(|home| home.set_capabilities(refreshed)),
+            Err(err) => log::error!(
+                "Renamed a capability but could not refresh the cached list: {}",
+                err
+            ),
+        }
+        Ok(())
+    }
+
     pub async fn capabilities(&self) -> ControllerResult<CapabilityResponse> {
         self.controller.capabilities().await
     }

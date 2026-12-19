@@ -82,7 +82,32 @@ fn blueprint_of(home: &Home) -> Blueprint {
         devices,
         anchors: saved_anchors(home),
         scenarios: saved_scenarios(home),
+        capability_names: capability_names(home, &devices_by_id(home)),
     }
+}
+
+fn devices_by_id(home: &Home) -> BTreeMap<String, String> {
+    home.devices
+        .iter()
+        .map(|(id, device)| (id.clone(), device.serial_number.clone()))
+        .collect()
+}
+
+/// The display name each capability had, by what it is rather than by its id.
+fn capability_names(home: &Home, serial_of: &BTreeMap<String, String>) -> BTreeMap<Anchor, String> {
+    home.capabilities
+        .iter()
+        .filter_map(|capability| {
+            let serial = serial_of.get(capability.device.trim_start_matches("/device/"))?;
+            Some((
+                Anchor {
+                    serial: serial.clone(),
+                    capability: Some(capability.r#type.clone()),
+                },
+                capability.config.name.clone(),
+            ))
+        })
+        .collect()
 }
 
 /// Which device or capability each saved link led to.
@@ -187,6 +212,7 @@ impl TargetHome for ControllerTarget {
             .collect();
 
         let mut anchors = BTreeMap::new();
+        let mut capability_names = BTreeMap::new();
         let mut serial_of = BTreeMap::new();
         for device in &devices {
             let Some(id) = &device.id else { continue };
@@ -202,13 +228,12 @@ impl TargetHome for ControllerTarget {
         for capability in &capabilities {
             let device_id = capability.device.trim_start_matches("/device/");
             if let Some(serial) = serial_of.get(device_id) {
-                anchors.insert(
-                    Anchor {
-                        serial: serial.clone(),
-                        capability: Some(capability.r#type.clone()),
-                    },
-                    format!("/capability/{}", capability.id),
-                );
+                let anchor = Anchor {
+                    serial: serial.clone(),
+                    capability: Some(capability.r#type.clone()),
+                };
+                capability_names.insert(anchor.clone(), capability.config.name.clone());
+                anchors.insert(anchor, format!("/capability/{}", capability.id));
             }
         }
         let serials = devices
@@ -219,6 +244,7 @@ impl TargetHome for ControllerTarget {
             rooms,
             serials,
             anchors,
+            capability_names,
             scenarios,
         })
     }
@@ -254,6 +280,16 @@ impl TargetHome for ControllerTarget {
             .map_err(|err| err.to_string())?;
         self.home.refresh_locations().await;
         Ok(())
+    }
+
+    async fn rename_capability(&self, link: &str, name: &str) -> Result<(), String> {
+        self.home
+            .rename_capability(
+                link.trim_start_matches("/capability/").to_owned(),
+                name.to_owned(),
+            )
+            .await
+            .map_err(|err| err.to_string())
     }
 
     async fn create_scenario(&self, body: &Value) -> Result<(), String> {

@@ -4,7 +4,9 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use async_trait::async_trait;
 use serde_json::Value;
 
-use crate::domain::{Blueprint, Plan, Room, Status, Target, Unresolved, remap, scenario_key};
+use crate::domain::{
+    Blueprint, Plan, Room, Status, Target, Unresolved, capability_renames, remap, scenario_key,
+};
 
 /// A device the controller found while searching, as it reported it: it is handed back unchanged when
 /// the device is saved.
@@ -35,6 +37,8 @@ pub trait TargetHome: Send + Sync {
         name: &str,
         room_id: Option<&str>,
     ) -> Result<(), String>;
+    /// Gives a capability (by its link on this controller) a display name.
+    async fn rename_capability(&self, link: &str, name: &str) -> Result<(), String>;
     /// Makes a scenario whose links already point at this controller.
     async fn create_scenario(&self, body: &Value) -> Result<(), String>;
 }
@@ -200,7 +204,10 @@ impl RestoreService {
         let Some((name, room_name)) = self.claim(&found.serial) else {
             return;
         };
-        let result = self.include(found, &name, room_name.as_deref()).await;
+        let result = match self.include(found, &name, room_name.as_deref()).await {
+            Ok(()) => self.restore_capability_names(&found.serial).await,
+            Err(message) => Err(message),
+        };
         let status = match result {
             Ok(()) => Status::Configured,
             Err(message) => Status::Failed(message),
@@ -209,6 +216,18 @@ impl RestoreService {
             session.plan.set_status(&found.serial, status);
         }
         self.restore_scenarios().await;
+    }
+
+    /// The device's functions had names of their own; the controller names them by default.
+    async fn restore_capability_names(&self, serial: &str) -> Result<(), String> {
+        let Some(blueprint) = self.blueprints.best().await? else {
+            return Ok(());
+        };
+        let target = self.target.state().await?;
+        for (link, name) in capability_renames(serial, &blueprint, &target) {
+            self.target.rename_capability(&link, &name).await?;
+        }
+        Ok(())
     }
 
     /// Makes every waiting scenario whose devices are all on the controller by now. A scenario that
@@ -337,6 +356,7 @@ mod tests {
     struct Calls {
         configured: Vec<(String, String, Option<String>)>,
         scenarios: Vec<Value>,
+        renamed: Vec<(String, String)>,
         rooms_created: Vec<(String, String)>,
         searching: Vec<bool>,
     }
@@ -388,6 +408,14 @@ mod tests {
                 name.into(),
                 room_id.map(Into::into),
             ));
+            Ok(())
+        }
+        async fn rename_capability(&self, link: &str, name: &str) -> Result<(), String> {
+            self.calls
+                .lock()
+                .await
+                .renamed
+                .push((link.into(), name.into()));
             Ok(())
         }
         async fn create_scenario(&self, body: &Value) -> Result<(), String> {
@@ -663,5 +691,33 @@ mod tests {
         let calls = fakes.calls.lock().await;
         assert_eq!(calls.scenarios.len(), 1);
         assert!(calls.searching.is_empty());
+    }
+
+    #[tokio::test]
+    async fn the_functions_of_a_found_device_get_their_old_names_too() {
+        let switch = Anchor {
+            serial: "S1".into(),
+            capability: Some("Switch".into()),
+        };
+        let mut saved = blueprint();
+        saved
+            .capability_names
+            .insert(switch.clone(), "Kaffee".to_string());
+        let mut home = fakes(Some(saved));
+        home.target = AsyncMutex::new(Target {
+            anchors: [(switch, "/capability/new".to_string())].into(),
+            ..Default::default()
+        });
+        let (fakes, service) = service(home);
+        service.start().await.unwrap();
+        service.on_found(&found("S1")).await;
+        assert_eq!(
+            fakes.calls.lock().await.renamed,
+            [("/capability/new".to_string(), "Kaffee".to_string())]
+        );
+        assert_eq!(
+            service.progress().unwrap().plan.entry("S1").unwrap().status,
+            Status::Configured
+        );
     }
 }
