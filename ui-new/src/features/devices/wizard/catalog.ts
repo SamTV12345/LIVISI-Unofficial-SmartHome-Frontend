@@ -83,3 +83,19 @@ export const driverState = (products: unknown, product: string | undefined): Dri
     }
     return found.provisioned === false ? "missing" : "installed";
 };
+
+/**
+ * The original app lists only devices whose driver the controller knows (installed or not yet provisioned);
+ * on a controller without the Medion driver there are no Medion devices in its list.
+ * While the product list is unknown nothing is hidden.
+ */
+export const offeredBy = (catalog: CatalogEntry[], products: unknown): CatalogEntry[] => {
+    if (!Array.isArray(products)) {
+        return catalog;
+    }
+    const known = new Set((products as ProductLike[]).map((entry) => entry.type));
+    return catalog.filter((entry) => {
+        const product = productOf(entry);
+        return !product || known.has(product);
+    });
+};

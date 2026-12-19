@@ -6,6 +6,7 @@ import {
     categoriesOf,
     deviceTypeOf,
     driverState,
+    offeredBy,
     productOf
 } from "@/features/devices/wizard/catalog";
 
@@ -60,5 +61,14 @@ describe("device catalog of the original app", () => {
     it("falls back to english for languages the plugins do not have", () => {
         expect(catalogLanguage("nl-NL")).toBe("en");
         expect(catalogLanguage("de-DE")).toBe("de");
+    });
+
+    it("offers only devices of drivers the controller knows, as the original app does", () => {
+        const products = [{type: "CosipDevices.RWE", provisioned: true}, {type: "VRCC.RWE", provisioned: true}];
+        const offered = offeredBy(entries, products);
+        expect(offered).toContain(pss);
+        expect(offered.some((entry) => entry.plugin === "BLEDevices.Medion")).toBe(false);
+        expect(offered.some((entry) => entry.plugin === "ENTR.Yale")).toBe(false);
+        expect(offeredBy(entries, undefined)).toHaveLength(entries.length);
     });
 });
