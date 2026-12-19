@@ -675,6 +675,17 @@
       "back_home": "Back to home",
       "not_found": "Page not found"
     },
+    "route_error": {
+      "central_unavailable": {
+        "title": "Controller unavailable",
+        "description": "The gateway cannot reach the controller right now. Check that it is switched on and connected to the network, then try again."
+      },
+      "unexpected": {
+        "title": "Something went wrong",
+        "description": "The page could not be loaded. Try again; if it keeps happening, check the gateway log."
+      },
+      "retry": "Try again"
+    },
     "rule_editor": {
       "action_label": "Action",
       "action_on_off": "Action on off",
