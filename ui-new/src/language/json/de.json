@@ -2689,7 +2689,8 @@
       "card_events": "Ereignisse",
       "card_general": "Allgemein",
       "card_restore": "Zentrale wiederherstellen",
-      "card_device_keys": "Geräteschlüssel"
+      "card_device_keys": "Geräteschlüssel",
+      "card_factory_reset": "Zentrale zurücksetzen"
     },
     "smoke_detector": {
       "alarm_off_title": "Kein Alarm",
@@ -2797,6 +2798,18 @@
       "save": "Speichern",
       "saved": "Gespeichert.",
       "failed": "Das Gerät konnte nicht gespeichert werden."
+    },
+    "factory_reset": {
+      "page_title": "Zentrale zurücksetzen",
+      "hero_subtitle": "Setzt die Zentrale in den Auslieferungszustand zurück.",
+      "warning_title": "Das lässt sich nicht rückgängig machen",
+      "warning_body": "Alle Geräte, Räume, Szenarien und Einstellungen werden von der Zentrale gelöscht, und jedes Gerät muss neu angelernt werden. Die gespeicherte Konfiguration dieses Gateways bleibt erhalten, damit kannst du die Geräte danach mit „Zentrale wiederherstellen“ zurückholen. Halte deine Geräteschlüssel bereit. Erreicht die Zentrale ihre Cloud nicht, lässt sie sich unter Umständen nicht neu einrichten.",
+      "confirm_title": "Bestätigen",
+      "confirm_word": "ZURÜCKSETZEN",
+      "confirm_label": "Tippe {{word}} zur Bestätigung",
+      "button": "Zentrale zurücksetzen",
+      "started": "Die Zentrale wird zurückgesetzt und startet neu. Das dauert einige Minuten.",
+      "failed": "Die Zentrale hat das Zurücksetzen nicht angenommen."
     },
     "general": {
       "page_title": "Allgemein",

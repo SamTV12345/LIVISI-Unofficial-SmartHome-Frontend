@@ -780,7 +780,8 @@
       "card_events": "Events",
       "card_general": "General",
       "card_restore": "Restore controller",
-      "card_device_keys": "Device keys"
+      "card_device_keys": "Device keys",
+      "card_factory_reset": "Reset controller"
     },
     "smoke_detector": {
       "alarm_off_title": "No Alarm",
@@ -944,6 +945,18 @@
       "save": "Save",
       "saved": "Saved.",
       "failed": "The device could not be saved."
+    },
+    "factory_reset": {
+      "page_title": "Reset controller",
+      "hero_subtitle": "Puts the controller back to its state at delivery.",
+      "warning_title": "This cannot be undone",
+      "warning_body": "All devices, rooms, scenarios and settings are deleted from the controller and every device has to be paired again. The saved configuration of this gateway stays, so you can bring the devices back with \"Restore controller\" afterwards. Keep your device keys at hand. If the controller cannot reach its cloud, it may not be possible to set it up again.",
+      "confirm_title": "Confirm",
+      "confirm_word": "RESET",
+      "confirm_label": "Type {{word}} to confirm",
+      "button": "Reset controller",
+      "started": "The controller is resetting and restarts. This takes a few minutes.",
+      "failed": "The controller did not accept the reset."
     },
     "general": {
       "page_title": "General",
