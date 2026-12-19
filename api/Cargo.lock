@@ -2225,6 +2225,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sunrise",
+ "tokio",
 ]
 
 [[package]]
