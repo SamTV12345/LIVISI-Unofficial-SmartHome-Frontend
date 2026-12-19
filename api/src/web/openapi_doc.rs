@@ -712,6 +712,11 @@ pub struct ExposureSelectionDoc {
     pub selected: bool,
 }
 
+#[derive(Serialize, Deserialize, ToSchema)]
+pub struct MatterPairingWindowDoc {
+    pub result: String,
+}
+
 #[utoipa::path(
     get,
     path = "/exposure/{protocol}",
@@ -722,6 +727,17 @@ pub struct ExposureSelectionDoc {
     )
 )]
 fn get_exposure_doc() {}
+
+#[utoipa::path(
+    post,
+    path = "/exposure/matter/pairing-window",
+    responses(
+        (status = 200, description = "A fresh commissioning window is open", body = MatterPairingWindowDoc),
+        (status = 409, description = "Matter is not switched on"),
+        (status = 502, description = "rs-matter refused to open the window")
+    )
+)]
+fn post_reopen_matter_pairing_window_doc() {}
 
 #[utoipa::path(
     put,
@@ -843,6 +859,7 @@ fn get_capability_history_doc() {}
         export_device_keys_doc,
         get_exposure_doc,
         put_exposure_doc,
+        post_reopen_matter_pairing_window_doc,
         put_sentry_settings_doc,
         post_sentry_test_doc,
         get_event_stats_doc,
@@ -864,6 +881,7 @@ fn get_capability_history_doc() {}
             ExposureDeviceDoc,
             ExposurePairingDoc,
             ExposureSelectionDoc,
+            MatterPairingWindowDoc,
             MessageTemplateDoc,
             MessageTemplatesDoc,
             DeviceStateEntryDoc,
