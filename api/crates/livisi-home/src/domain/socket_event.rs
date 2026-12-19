@@ -7,7 +7,8 @@ use std::collections::HashMap;
 pub struct SocketEvent {
     pub id: Option<String>,
     pub r#type: String,
-    pub namespace: String,
+    /// Optional: some events (e.g. a newly added device) omit this field.
+    pub namespace: Option<String>,
     /// Optional: the SHC Classic (HW1) omits this field on websocket events.
     pub desc: Option<String>,
     pub class: Option<String>,
@@ -240,4 +241,42 @@ pub struct OnState {
 #[serde(rename_all = "camelCase")]
 pub struct IsOpenState {
     pub is_open: bool,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The SHC sends some events, such as a newly discovered device, without a `namespace`
+    /// field; the websocket listener dropped the whole event when that field was required,
+    /// so the gateway never learned about the new device until the next full refresh.
+    #[test]
+    fn an_event_without_a_namespace_still_parses() {
+        let payload = r#"{
+            "type": "DeviceAdded",
+            "source": "/device/abc123",
+            "timestamp": "2026-12-19T20:39:10.000000Z",
+            "device": "/device/abc123"
+        }"#;
+
+        let event: SocketEvent = serde_json::from_str(payload).expect("should parse");
+
+        assert_eq!(event.namespace, None);
+        assert_eq!(event.r#type, "DeviceAdded");
+    }
+
+    #[test]
+    fn an_event_with_a_namespace_still_keeps_it() {
+        let payload = r#"{
+            "type": "StateChanged",
+            "namespace": "core.RWE",
+            "source": "/capability/cap-1",
+            "timestamp": "2026-12-19T20:39:10.000000Z",
+            "properties": {"isOpen": true}
+        }"#;
+
+        let event: SocketEvent = serde_json::from_str(payload).expect("should parse");
+
+        assert_eq!(event.namespace.as_deref(), Some("core.RWE"));
+    }
 }

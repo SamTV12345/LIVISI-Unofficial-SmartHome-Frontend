@@ -373,7 +373,7 @@ impl Home {
                             properties: props,
                             class: socket_event.class.clone(),
                             r#type: socket_event.r#type.clone(),
-                            namespace: Option::from(socket_event.namespace.clone()),
+                            namespace: socket_event.namespace.clone(),
                             tags: None,
                         })
                     }
