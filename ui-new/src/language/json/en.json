@@ -1009,7 +1009,8 @@
       "pairing_section_title": "Connect another assistant",
       "pairing_section_description": "Shows the pairing code and the instructions again.",
       "show_setup": "Show instructions",
-      "pairing_qr_label": "QR code for pairing"
+      "pairing_qr_label": "QR code for pairing",
+      "kind_thermostat": "Heating"
     },
     "restore": {
       "page_title": "Restore controller",

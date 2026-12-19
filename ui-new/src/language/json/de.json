@@ -2862,7 +2862,8 @@
       "pairing_section_title": "Weiteren Assistenten verbinden",
       "pairing_section_description": "Zeigt den Koppelcode und die Anleitung noch einmal.",
       "show_setup": "Anleitung anzeigen",
-      "pairing_qr_label": "QR-Code zum Koppeln"
+      "pairing_qr_label": "QR-Code zum Koppeln",
+      "kind_thermostat": "Heizung"
     },
     "restore": {
       "page_title": "Zentrale wiederherstellen",

@@ -4,16 +4,20 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use livisi_exposure::domain::Command;
+use livisi_exposure::domain::{Command, TARGET_MAX, TARGET_MIN};
 
 use rs_matter::dm::clusters::app::level_control::{
     LevelControlHooks, OutOfBandMessage as LevelMessage,
 };
 use rs_matter::dm::clusters::app::on_off::{EffectVariantEnum, OnOffHooks, OutOfBandMessage};
+use rs_matter::dm::clusters::app::thermostat::{
+    OutOfBandMessage as ThermostatMessage, SystemModeEnum, ThermostatHooks,
+};
 use rs_matter::dm::clusters::decl::boolean_state;
 use rs_matter::dm::clusters::decl::bridged_device_basic_information::{self, KeepActiveRequest};
 use rs_matter::dm::clusters::decl::level_control as level_cluster;
 use rs_matter::dm::clusters::decl::on_off as on_off_cluster;
+use rs_matter::dm::clusters::decl::thermostat as thermostat_cluster;
 use rs_matter::dm::{Cluster, Dataver, HandlerContext, InvokeContext, ReadContext};
 use rs_matter::error::Error;
 use rs_matter::tlv::{TLVBuilderParent, Utf8StrBuilder};
@@ -29,6 +33,17 @@ pub struct Reported {
     pub on: Option<bool>,
     /// The brightness of a dimmable light, in percent.
     pub percent: Option<u8>,
+    /// The room temperature a thermostat measures, in 0.01 °C.
+    pub temperature: Option<i16>,
+    /// The temperature a thermostat is set to, in 0.01 °C.
+    pub target: Option<i16>,
+}
+
+/// Matter's temperatures are whole hundredths of a degree.
+pub fn centi_degrees(celsius: f32) -> i16 {
+    (celsius * 100.0)
+        .round()
+        .clamp(f32::from(i16::MIN), f32::from(i16::MAX)) as i16
 }
 
 /// What the home last told about one device, shared between the feed and Matter's thread.
@@ -227,6 +242,87 @@ impl LevelControlHooks for LevelHooks {
     }
 }
 
+/// The Thermostat cluster of a room climate control: it heats, and the home knows one temperature to
+/// aim for. There is no "off": Matter's `Off` is the lowest temperature the home offers.
+pub struct ThermostatDevice {
+    shared: Arc<Shared>,
+    commands: UnboundedSender<Command>,
+}
+
+impl ThermostatDevice {
+    pub fn new(shared: Arc<Shared>, commands: UnboundedSender<Command>) -> Self {
+        Self { shared, commands }
+    }
+}
+
+impl ThermostatHooks for ThermostatDevice {
+    // A heating-only thermostat in the configuration `rs-matter` itself tests, without the
+    // provisional events.
+    const CLUSTER: Cluster<'static> = thermostat_cluster::FULL_CLUSTER
+        .with_revision(11)
+        .with_features(thermostat_cluster::Feature::HEATING.bits())
+        .with_attrs(with!(
+            required;
+            thermostat_cluster::AttributeId::AbsMinHeatSetpointLimit
+                | thermostat_cluster::AttributeId::AbsMaxHeatSetpointLimit
+                | thermostat_cluster::AttributeId::OccupiedHeatingSetpoint
+                | thermostat_cluster::AttributeId::MinHeatSetpointLimit
+                | thermostat_cluster::AttributeId::MaxHeatSetpointLimit
+                | thermostat_cluster::AttributeId::ThermostatRunningState
+                | thermostat_cluster::AttributeId::SetpointChangeSource
+                | thermostat_cluster::AttributeId::SetpointChangeAmount
+                | thermostat_cluster::AttributeId::SetpointChangeSourceTimestamp
+        ))
+        .with_cmds(with!(thermostat_cluster::CommandId::SetpointRaiseLower))
+        .with_events(with!());
+
+    const ABS_MIN_HEAT_SETPOINT: i16 = (TARGET_MIN * 100.0) as i16;
+    const ABS_MAX_HEAT_SETPOINT: i16 = (TARGET_MAX * 100.0) as i16;
+    const MIN_HEAT_SETPOINT_LIMIT: i16 = Self::ABS_MIN_HEAT_SETPOINT;
+    const MAX_HEAT_SETPOINT_LIMIT: i16 = Self::ABS_MAX_HEAT_SETPOINT;
+    // Until the home has said what it is set to; `run` then takes that over.
+    const OCCUPIED_HEATING_SETPOINT: i16 = 2000;
+    const SYSTEM_MODE: SystemModeEnum = SystemModeEnum::Heat;
+
+    fn local_temperature(&self) -> Option<i16> {
+        self.shared.reported().temperature
+    }
+
+    fn apply(&self, system_mode: SystemModeEnum, heating_setpoint: i16, _cooling_setpoint: i16) {
+        if !self.shared.is_armed() {
+            return;
+        }
+        let celsius = match system_mode {
+            SystemModeEnum::Off => TARGET_MIN,
+            _ => f32::from(heating_setpoint) / 100.0,
+        };
+        if let Ok(command) = Command::set_target(celsius) {
+            let _ = self.commands.send(command);
+        }
+    }
+
+    async fn run<F: Fn(ThermostatMessage) + MaybeSend>(&self, notify: F) {
+        // Matter calls `apply` with what it persisted when it starts. That must not overwrite the
+        // room, so requests only count once the home's own setpoint has been taken over.
+        let (mut temperature, mut target) = (None, None);
+        loop {
+            let reported = self.shared.reported();
+            if reported.temperature != temperature {
+                temperature = reported.temperature;
+                notify(ThermostatMessage::LocalTemperature);
+            }
+            if let Some(setpoint) = reported.target
+                && target != Some(setpoint)
+            {
+                target = Some(setpoint);
+                notify(ThermostatMessage::OccupiedHeatingSetpoint(setpoint));
+                self.shared.arm();
+            }
+            Timer::after(POLL).await;
+        }
+    }
+}
+
 /// A window or door contact as the Boolean State cluster of a contact sensor.
 #[derive(Clone)]
 pub struct ContactHandler {
@@ -383,6 +479,7 @@ mod tests {
         let reported = Reported {
             on: Some(true),
             percent: Some(40),
+            ..Default::default()
         };
         shared.update(reported, false);
         assert_eq!(shared.reported(), reported);
@@ -446,6 +543,7 @@ mod tests {
             Reported {
                 on: Some(true),
                 percent: None,
+                ..Default::default()
             },
             true,
         );
@@ -454,6 +552,7 @@ mod tests {
             Reported {
                 on: Some(false),
                 percent: None,
+                ..Default::default()
             },
             true,
         );
@@ -482,5 +581,50 @@ mod tests {
         let (commands, _inbox) = tokio::sync::mpsc::unbounded_channel();
         let plain = LightHooks::new(Arc::default(), commands, Command::SetLight);
         OnOffHandler::<_, NoLevelControl>::new_standalone(Dataver::new(4), 4, 0x1030, &plain);
+    }
+
+    #[test]
+    fn the_thermostat_reads_the_temperature_the_home_reported() {
+        let shared = Arc::new(Shared::default());
+        let (commands, _inbox) = tokio::sync::mpsc::unbounded_channel();
+        let hooks = ThermostatDevice::new(shared.clone(), commands);
+        assert_eq!(hooks.local_temperature(), None);
+        shared.update(
+            Reported {
+                temperature: Some(2075),
+                target: Some(2100),
+                ..Default::default()
+            },
+            true,
+        );
+        assert_eq!(hooks.local_temperature(), Some(2075));
+    }
+
+    #[test]
+    fn a_thermostat_request_reaches_the_home_only_once_the_home_setpoint_is_taken_over() {
+        let shared = Arc::new(Shared::default());
+        let (commands, mut inbox) = tokio::sync::mpsc::unbounded_channel();
+        let hooks = ThermostatDevice::new(shared.clone(), commands);
+
+        // What Matter persisted is replayed at startup: not a request.
+        hooks.apply(SystemModeEnum::Heat, 1800, 3200);
+        assert!(inbox.try_recv().is_err());
+
+        shared.arm();
+        hooks.apply(SystemModeEnum::Heat, 2150, 3200);
+        assert_eq!(inbox.try_recv().unwrap(), Command::SetTarget(21.5));
+        // "Off" is the lowest temperature the home offers.
+        hooks.apply(SystemModeEnum::Off, 2150, 3200);
+        assert_eq!(inbox.try_recv().unwrap(), Command::SetTarget(TARGET_MIN));
+        // Anything outside the range the home accepts is dropped, not clamped.
+        hooks.apply(SystemModeEnum::Heat, 3500, 3200);
+        assert!(inbox.try_recv().is_err());
+    }
+
+    #[test]
+    fn centi_degrees_round_to_the_hundredth() {
+        assert_eq!(centi_degrees(21.5), 2150);
+        assert_eq!(centi_degrees(20.254), 2025);
+        assert_eq!(centi_degrees(-3.0), -300);
     }
 }
