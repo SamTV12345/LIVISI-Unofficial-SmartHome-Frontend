@@ -2659,7 +2659,8 @@
       "system_actions_title": "Systemaktionen",
       "usb_connected": "USB verbunden",
       "card_events": "Ereignisse",
-      "card_general": "Allgemein"
+      "card_general": "Allgemein",
+      "card_restore": "Zentrale wiederherstellen"
     },
     "smoke_detector": {
       "alarm_off_title": "Kein Alarm",
@@ -2862,6 +2863,47 @@
       "pairing_section_description": "Zeigt den Koppelcode und die Anleitung noch einmal.",
       "show_setup": "Anleitung anzeigen",
       "pairing_qr_label": "QR-Code zum Koppeln"
+    },
+    "restore": {
+      "page_title": "Zentrale wiederherstellen",
+      "hero_subtitle": "Bringt die Geräte aus der letzten Sicherung auf eine neue oder leere Zentrale zurück – mit ihrem alten Namen im alten Raum.",
+      "badge_open": "{{count}} offen",
+      "badge_restored": "{{count}} zurück",
+      "nothing_saved_title": "Keine Sicherung mit Geräten",
+      "nothing_saved_body": "Das Gateway hat noch keine Konfiguration mit Geräten gesichert. Sie entsteht, sobald es die Zentrale einmal ausgelesen hat.",
+      "load_failed": "Der Stand konnte nicht geladen werden.",
+      "keys_title": "Geräteschlüssel zuerst",
+      "keys_body": "Die Zentrale kann ein Gerät nur einbinden, wenn sie dessen Schlüssel kennt. Die Schlüsseldatei (DevicesKeyStorage.csv) muss vorher wie von LIVISI vorgesehen per USB-Stick in die Zentrale. Das Gateway kann das nicht übernehmen und nicht prüfen.",
+      "plan_title": "Das kommt zurück",
+      "plan_description": "Alle Geräte der letzten Sicherung. Geräte, die schon auf der Zentrale sind, bleiben unberührt.",
+      "start": "Wiederherstellung starten",
+      "stop": "Beenden",
+      "nothing_to_restore": "Es ist nichts mehr wiederherzustellen: Alles ist schon auf der Zentrale oder muss von Hand eingebunden werden.",
+      "start_failed": "Die Wiederherstellung konnte nicht gestartet werden.",
+      "stop_failed": "Die Suche konnte nicht beendet werden.",
+      "running_title": "Die Zentrale sucht Geräte",
+      "running_description": "Setze die Geräte nacheinander zurück. Jedes gefundene Gerät bekommt automatisch seinen alten Namen und Raum. Nach 30 Minuten endet die Suche von selbst.",
+      "next_title": "Als Nächstes zurücksetzen",
+      "next_body": "Setze dieses Gerät auf Werkseinstellungen zurück, wie in seiner Anleitung beschrieben. Danach erscheint es hier von selbst.",
+      "failed_reason": "Zuletzt fehlgeschlagen: {{reason}}",
+      "nothing_left": "Alle Geräte sind zurück oder müssen von Hand eingebunden werden. Du kannst die Suche beenden.",
+      "progress_title": "Stand",
+      "no_room": "Ohne Raum",
+      "status_present": "schon da",
+      "status_waiting": "wartet",
+      "status_including": "wird eingebunden",
+      "status_configured": "zurück",
+      "status_failed": "fehlgeschlagen",
+      "status_manual": "von Hand",
+      "done_title": "Fertig",
+      "done_body": "Alle Geräte der Sicherung sind wieder auf der Zentrale.",
+      "done_body_manual": "Alle Geräte, die sich zurücksetzen lassen, sind wieder da. Die Geräte „von Hand“ (z. B. Hue, Netatmo, Kameras) bindest du in der LIVISI-App mit gleichem Namen und Raum ein.",
+      "scenarios_title": "Szenarien",
+      "scenarios_description": "Szenarien kommen von selbst zurück, sobald alle Geräte, die sie brauchen, wieder auf der Zentrale sind.",
+      "scenario_waiting": "wartet auf Geräte",
+      "scenario_including": "wird angelegt",
+      "scenario_configured": "zurück",
+      "scenario_failed": "fehlgeschlagen"
     }
   }
 }

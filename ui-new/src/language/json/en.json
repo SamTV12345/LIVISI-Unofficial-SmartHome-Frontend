@@ -750,7 +750,8 @@
       "system_actions_title": "System Actions",
       "usb_connected": "USB connected",
       "card_events": "Events",
-      "card_general": "General"
+      "card_general": "General",
+      "card_restore": "Restore controller"
     },
     "smoke_detector": {
       "alarm_off_title": "No Alarm",
@@ -1009,6 +1010,47 @@
       "pairing_section_description": "Shows the pairing code and the instructions again.",
       "show_setup": "Show instructions",
       "pairing_qr_label": "QR code for pairing"
+    },
+    "restore": {
+      "page_title": "Restore controller",
+      "hero_subtitle": "Brings the devices from the last backup back onto a new or empty controller, with their old name in their old room.",
+      "badge_open": "{{count}} open",
+      "badge_restored": "{{count}} back",
+      "nothing_saved_title": "No backup with devices",
+      "nothing_saved_body": "The gateway has not saved a configuration with devices yet. It does once it has read the controller.",
+      "load_failed": "The status could not be loaded.",
+      "keys_title": "Device keys first",
+      "keys_body": "The controller can only include a device if it knows its key. The key file (DevicesKeyStorage.csv) has to be put into the controller by USB stick first, as LIVISI describes. The gateway cannot do or check that.",
+      "plan_title": "What comes back",
+      "plan_description": "All devices of the last backup. Devices already on the controller are left alone.",
+      "start": "Start restore",
+      "stop": "Stop",
+      "nothing_to_restore": "There is nothing left to restore: everything is on the controller already or has to be added by hand.",
+      "start_failed": "The restore could not be started.",
+      "stop_failed": "The search could not be stopped.",
+      "running_title": "The controller is looking for devices",
+      "running_description": "Reset the devices one after the other. Every device that is found gets its old name and room automatically. The search ends by itself after 30 minutes.",
+      "next_title": "Reset next",
+      "next_body": "Reset this device to factory settings as its manual describes. It then shows up here by itself.",
+      "failed_reason": "Failed last time: {{reason}}",
+      "nothing_left": "All devices are back or have to be added by hand. You can stop the search.",
+      "progress_title": "Progress",
+      "no_room": "No room",
+      "status_present": "already there",
+      "status_waiting": "waiting",
+      "status_including": "being included",
+      "status_configured": "back",
+      "status_failed": "failed",
+      "status_manual": "by hand",
+      "done_title": "Done",
+      "done_body": "All devices of the backup are back on the controller.",
+      "done_body_manual": "All devices that can be reset are back. Add the ones marked \"by hand\" (e.g. Hue, Netatmo, cameras) in the LIVISI app with the same name and room.",
+      "scenarios_title": "Scenarios",
+      "scenarios_description": "Scenarios come back by themselves once every device they need is on the controller again.",
+      "scenario_waiting": "waiting for devices",
+      "scenario_including": "being made",
+      "scenario_configured": "back",
+      "scenario_failed": "failed"
     }
   }
 }

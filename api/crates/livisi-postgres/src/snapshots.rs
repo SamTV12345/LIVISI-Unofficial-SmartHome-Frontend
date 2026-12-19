@@ -59,6 +59,26 @@ impl PostgresSnapshotRepository {
             .map_err(|err| format!("Could not load config snapshot: {}", err))?;
         Ok(row.map(|row| row.get("config")))
     }
+
+    async fn load_richest_snapshot(&self) -> Result<Option<Value>, String> {
+        let row = self
+            .database
+            .client()
+            .await
+            .map_err(|err| format!("Could not load config snapshot: {}", err))?
+            .query_opt(
+                "select config from config_snapshots
+                 order by case when jsonb_typeof(config->'devices') = 'object'
+                               then (select count(*) from jsonb_object_keys(config->'devices'))
+                               else 0 end desc,
+                          id desc
+                 limit 1",
+                &[],
+            )
+            .await
+            .map_err(|err| format!("Could not load config snapshot: {}", err))?;
+        Ok(row.map(|row| row.get("config")))
+    }
 }
 
 #[async_trait]
@@ -69,5 +89,9 @@ impl SnapshotRepository for PostgresSnapshotRepository {
 
     async fn load_latest(&self) -> Result<Option<Value>, String> {
         self.load_latest_snapshot().await
+    }
+
+    async fn load_richest(&self) -> Result<Option<Value>, String> {
+        self.load_richest_snapshot().await
     }
 }

@@ -8,6 +8,7 @@ mod event_bus;
 mod exposure;
 mod ingest;
 mod logging;
+mod restore;
 mod web;
 #[cfg(test)]
 mod wiring_tests;

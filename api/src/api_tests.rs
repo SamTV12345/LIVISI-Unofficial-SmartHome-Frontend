@@ -200,6 +200,7 @@ pub(crate) fn assert_ok(result: (u16, Value)) -> Value {
 
 mod admin;
 mod auth;
+mod controller_restore;
 mod exposure;
 mod failures;
 mod realtime;
