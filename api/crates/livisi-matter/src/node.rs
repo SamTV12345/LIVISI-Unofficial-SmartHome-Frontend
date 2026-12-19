@@ -25,7 +25,7 @@ use rs_matter::dm::{
     Async, AttrChangeNotifier, AttrId, Cluster, ClusterId, DataModel, Dataver, EmptyHandler,
     Endpoint, EndptId, Node,
 };
-use rs_matter::error::Error;
+use rs_matter::error::{Error, ErrorCode};
 use rs_matter::pairing::DevCommData;
 use rs_matter::persist::{KvBlobStore, VENDOR_KEYS_START};
 use rs_matter::stack::MatterStack;
@@ -315,9 +315,13 @@ pub async fn run(
                 // A fresh crypto instance: it only wraps the fixed device private key and a
                 // (fresh) rng, nothing tied to the session the node already has running.
                 let crypto = default_crypto(rand::rng(), DAC_PRIVKEY);
-                let outcome = stack
-                    .open_basic_comm_window(crypto, &NoAttrChangeNotify)
-                    .map_err(|error| format!("{error:?}"));
+                let outcome = match stack.open_basic_comm_window(crypto, &NoAttrChangeNotify) {
+                    // A window is already open (e.g. still the one `startup` opened, or an
+                    // earlier reopen request): that is exactly the state the caller wants, not
+                    // a failure.
+                    Err(error) if error.code() == ErrorCode::Busy => Ok(()),
+                    other => other.map_err(|error| format!("{error:?}")),
+                };
                 let _ = reply.send(outcome);
             }
             Either::Second(None) => {
