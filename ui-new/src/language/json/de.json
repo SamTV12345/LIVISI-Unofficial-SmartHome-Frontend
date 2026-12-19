@@ -2584,6 +2584,17 @@
       "temperature": "Ist-Temperatur",
       "valve_position": "Ventilstellung"
     },
+    "route_error": {
+      "central_unavailable": {
+        "title": "Zentrale nicht erreichbar",
+        "description": "Das Gateway erreicht die Zentrale gerade nicht. Prüfe, ob sie eingeschaltet und mit dem Netzwerk verbunden ist, und versuche es dann erneut."
+      },
+      "unexpected": {
+        "title": "Etwas ist schiefgelaufen",
+        "description": "Die Seite konnte nicht geladen werden. Versuche es erneut; bleibt es so, hilft das Log des Gateways weiter."
+      },
+      "retry": "Erneut versuchen"
+    },
     "rule_editor": {
       "action_label": "Aktion",
       "action_on_off": "Ein/Aus schalten",

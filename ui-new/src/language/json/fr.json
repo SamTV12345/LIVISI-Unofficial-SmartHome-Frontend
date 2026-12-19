@@ -668,6 +668,17 @@
       "back_home": "Retour à l'accueil",
       "not_found": "Page introuvable"
     },
+    "route_error": {
+      "central_unavailable": {
+        "title": "Centrale injoignable",
+        "description": "La passerelle n'arrive pas à joindre la centrale. Vérifiez qu'elle est allumée et connectée au réseau, puis réessayez."
+      },
+      "unexpected": {
+        "title": "Une erreur s'est produite",
+        "description": "La page n'a pas pu être chargée. Réessayez ; si le problème persiste, consultez le journal de la passerelle."
+      },
+      "retry": "Réessayer"
+    },
     "rule_editor": {
       "action_label": "Action",
       "action_on_off": "Action marche arrêt",

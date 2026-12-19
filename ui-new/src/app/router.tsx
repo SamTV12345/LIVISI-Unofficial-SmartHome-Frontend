@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react'
 import { createBrowserRouter, type RouteObject } from 'react-router-dom'
 import { Root } from '@/app/Root'
+import { RouteErrorPage } from '@/app/RouteErrorPage'
 import { AuthWrapper } from '@/features/auth/AuthWrapper'
 
 /**
@@ -157,6 +158,7 @@ const scenarioRoutes: RouteObject[] = [
 export const routes: RouteObject[] = [
     {
         path: '/',
+        errorElement: <RouteErrorPage />,
         children: [
             {
                 path: '',
