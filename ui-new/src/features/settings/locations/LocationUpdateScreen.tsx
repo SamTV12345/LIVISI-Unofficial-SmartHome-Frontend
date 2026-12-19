@@ -5,10 +5,8 @@ import {PageBox} from "@/components/ui/PageBox";
 import {useParams} from "react-router-dom";
 import {Suspense, useState} from "react";
 import {LocationResponse} from "@/models/Location";
-import {Device} from "@/models/Device";
 import {patchAllThings, useAllThings} from "@/app/allThings";
 import { Input } from "@/components/ui/TextInput";
-import {TYPES} from "@/lib/FieldConstants";
 import {DeviceDecider} from "@/features/devices/DeviceDecider";
 import {PrimaryButton} from "@/components/ui/PrimaryButton";
 import {useTranslation} from "react-i18next";
@@ -16,6 +14,7 @@ import {apiQueryClient} from "@/lib/api/openapiClient";
 import {queryClient} from "@/app/queryClient";
 import {PageSkeleton} from "@/app/layout/PageSkeleton";
 import {useNavigate} from "react-router-dom";
+import {devicesOfLocation} from "@/features/devices/devicesOfLocation";
 
 const locationQueryKey = (id: string) =>
     apiQueryClient.queryOptions("get", "/location/{id}", {params: {path: {id}}}).queryKey;
@@ -30,9 +29,7 @@ const LocationForm = ({location}: {location: LocationResponse}) => {
     const [typeDraft, setType] = useState<string | undefined>(undefined);
     const type = typeDraft ?? (location.config as {type?: string}).type ?? DEFAULT_LOCATION_TYPE;
 
-    const devices = (location.devices ?? [])
-        .map((deviceId) => allThings.devices[deviceId])
-        .filter((device): device is Device => device !== undefined && TYPES.includes(device.type));
+    const devices = devicesOfLocation(allThings.devices, location.devices);
 
     const save = apiQueryClient.useMutation("put", "/location/{id}");
     const remove = apiQueryClient.useMutation("delete", "/location/{id}", {

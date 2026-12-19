@@ -2,7 +2,6 @@ import {PageComponent} from "@/components/ui/PageComponent";
 import {useAllThings} from "@/app/allThings";
 import {PageBox} from "@/components/ui/PageBox";
 import {LocationResponse} from "@/models/Location";
-import {TYPES} from "@/lib/FieldConstants";
 import {Plus} from "lucide-react";
 import {Suspense, useState} from "react";
 import {PortalDialog} from "@/components/ui/PortalDialog";
@@ -10,6 +9,7 @@ import {apiQueryClient} from "@/lib/api/openapiClient";
 import {PageSkeleton} from "@/app/layout/PageSkeleton";
 import {useTranslation} from "react-i18next";
 import {AddLocationForm} from "@/features/settings/locations/AddLocationForm";
+import {devicesOfLocation} from "@/features/devices/devicesOfLocation";
 
 const DeviceLocationsContent = () => {
     const allthings = useAllThings();
@@ -19,12 +19,7 @@ const DeviceLocationsContent = () => {
     const locations = (locationsResponse as LocationResponse[] | undefined) ?? [];
 
     const formatTitle = (locationResponse: LocationResponse) => {
-        let filteredDevices: string[] = []
-        if (locationResponse.devices !== undefined){
-            filteredDevices = locationResponse.devices?.filter(v=>{
-                return TYPES.includes(allthings?.devices[v].type!)
-            })
-        }
+        const filteredDevices = devicesOfLocation(allthings?.devices, locationResponse.devices)
         return `${locationResponse.config.name}  (${filteredDevices.length})`
     };
 

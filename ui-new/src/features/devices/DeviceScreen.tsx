@@ -3,6 +3,7 @@ import {useAllThings} from "@/app/allThings";
 import {Accordion, AccordionContent, AccordionItem, AccordionTrigger} from "@/components/ui/Accordion";
 import {BEWEGUNGSMELDER, BEWEGUNGSMELDER_OUTDOOR, LICHTSCHALTER, LICHTSCHALTER_2, TYPES, ZWISCHENSTECKER, ZWISCHENSTECKER_OUTDOOR} from "@/lib/FieldConstants";
 import {DeviceDecider} from "@/features/devices/DeviceDecider";
+import {devicesOfLocation} from "@/features/devices/devicesOfLocation";
 import {useTranslation} from "react-i18next";
 import {Device} from "@/models/Device";
 import {PageComponent} from "@/components/ui/PageComponent";
@@ -98,10 +99,7 @@ export const DeviceScreen = () => {
                 <ModernSection title={t("ui_new.devices.by_location_title")} description={t("ui_new.devices.by_location_description")}>
                     <Accordion type="multiple" className="space-y-2">
                         {allDevices?.locations?.map((location) => {
-                            const matchingDevices = (location.devices ?? [])
-                                .filter((deviceId) => TYPES.includes(allDevices?.devices[deviceId].type))
-                                .map((deviceId) => allDevices?.devices[deviceId])
-                                .filter((device): device is Device => Boolean(device));
+                            const matchingDevices = devicesOfLocation(allDevices?.devices, location.devices);
 
                             return <AccordionItem key={location.id} value={location.id} className="overflow-hidden rounded-lg border border-gray-200 bg-gray-50">
                                 <AccordionTrigger className="px-4 py-3 hover:no-underline">
