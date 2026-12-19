@@ -45,17 +45,59 @@ pub struct Config {
     pub port: u16,
 }
 
+/// Asks the currently running node, from outside the Matter thread, to open a fresh
+/// commissioning window on its existing pairing code.
+///
+/// This exists for pairing a *second* ecosystem (e.g. Apple Home) onto a bridge an ecosystem
+/// like Alexa already commissioned: Alexa's own multi-admin "share" UI is not offered for every
+/// device (it appears to depend on the device being recognised as a certified product, which
+/// this bridge is not), so there is otherwise no way to make the bridge commissionable again.
+#[derive(Clone)]
+pub struct MatterControl {
+    reopen: mpsc::Sender<node::ReopenReply>,
+}
+
+/// How long [`MatterControl::reopen_pairing_window`] waits for a running node to pick the
+/// request up and answer it, before giving up.
+const REOPEN_WINDOW_TIMEOUT: Duration = Duration::from_secs(10);
+
+impl MatterControl {
+    /// Opens a fresh commissioning window, valid for a few minutes, on the gateway's existing
+    /// pairing code (the same code or QR text [`pairing_info`] already returns).
+    ///
+    /// Fails if no node is currently running - nothing is selected for Matter yet, or one is
+    /// restarting for the selection having just changed - or if `rs-matter` itself refuses.
+    pub async fn reopen_pairing_window(&self) -> Result<(), String> {
+        let attempt = async {
+            let (reply, response) = oneshot::channel();
+            self.reopen
+                .send(reply)
+                .await
+                .map_err(|_| "Matter ist gerade nicht aktiv.".to_owned())?;
+            response
+                .await
+                .map_err(|_| "Der Matter-Knoten wurde währenddessen neu gestartet.".to_owned())?
+        };
+        tokio::time::timeout(REOPEN_WINDOW_TIMEOUT, attempt)
+            .await
+            .map_err(|_| "Matter hat nicht rechtzeitig geantwortet.".to_owned())?
+    }
+}
+
 /// Starts the adapter on a thread of its own; `runtime` is the gateway's, for the database and the home.
 pub fn spawn(
     service: Arc<ExposureService>,
     store: Arc<dyn ProtocolStore>,
     config: Config,
     runtime: Handle,
-) -> std::io::Result<std::thread::JoinHandle<()>> {
-    std::thread::Builder::new()
+) -> std::io::Result<(std::thread::JoinHandle<()>, MatterControl)> {
+    // Capacity 1: this is a rare, human-triggered action, not a queue to build up.
+    let (reopen_tx, reopen_rx) = mpsc::channel(1);
+    let handle = std::thread::Builder::new()
         .name("matter".to_owned())
         .stack_size(THREAD_STACK)
-        .spawn(move || supervise(&service, &store, &config, &runtime))
+        .spawn(move || supervise(&service, &store, &config, &runtime, reopen_rx))?;
+    Ok((handle, MatterControl { reopen: reopen_tx }))
 }
 
 fn protocol() -> Protocol {
@@ -128,13 +170,17 @@ fn supervise(
     store: &Arc<dyn ProtocolStore>,
     config: &Config,
     runtime: &Handle,
+    mut reopen: mpsc::Receiver<node::ReopenReply>,
 ) {
     loop {
         match runtime.block_on(selected_devices(service)) {
-            // Nothing selected: nothing is opened, nothing is announced.
+            // Nothing selected: nothing is opened, nothing is announced. A reopen request
+            // arriving while this is true waits here until devices are selected and a node
+            // actually starts; `MatterControl::reopen_pairing_window` times out rather than
+            // waiting on it forever.
             Ok(devices) if devices.is_empty() => {}
             Ok(devices) => {
-                if let Err(error) = serve(service, store, config, runtime, devices) {
+                if let Err(error) = serve(service, store, config, runtime, devices, &mut reopen) {
                     log::error!("The Matter node stopped: {error}");
                 }
             }
@@ -223,6 +269,7 @@ fn serve(
     config: &Config,
     runtime: &Handle,
     devices: Vec<ExposedDevice>,
+    reopen: &mut mpsc::Receiver<node::ReopenReply>,
 ) -> Result<(), String> {
     let ids: Vec<String> = devices.iter().map(|device| device.id.0.clone()).collect();
     let pairing = runtime.block_on(pairing(store.as_ref()))?;
@@ -288,7 +335,7 @@ fn serve(
 
     let kv = DatabaseKv::new(store.clone(), protocol(), runtime.clone());
     let outcome = futures_lite::future::block_on(futures_lite::future::or(
-        async { Some(node::run(pairing, config.port, &bridged, kv).await) },
+        async { Some(node::run(pairing, config.port, &bridged, kv, reopen).await) },
         async {
             let _ = selection_changed.await;
             None
@@ -520,6 +567,7 @@ mod tests {
             .collect();
         let kv = DatabaseKv::new(store, protocol(), Handle::current());
         let (stop, stopped) = oneshot::channel::<()>();
+        let (reopen_tx, mut reopen_rx) = mpsc::channel(1);
         std::thread::spawn(move || {
             std::thread::sleep(Duration::from_secs(3));
             let _ = stop.send(());
@@ -528,7 +576,7 @@ mod tests {
             .stack_size(THREAD_STACK)
             .spawn(move || {
                 futures_lite::future::block_on(futures_lite::future::or(
-                    async { Some(node::run(pairing, 25540, &bridged, kv).await) },
+                    async { Some(node::run(pairing, 25540, &bridged, kv, &mut reopen_rx).await) },
                     async {
                         let _ = stopped.await;
                         None
@@ -536,6 +584,19 @@ mod tests {
                 ))
             })
             .unwrap();
+
+        // Asking to reopen the commissioning window must not disturb the running node, and must
+        // be answered - this is what lets a second ecosystem be paired later on.
+        let (reply, response) = oneshot::channel();
+        reopen_tx
+            .send(reply)
+            .await
+            .expect("the node is still running, it should accept the request");
+        response
+            .await
+            .expect("the node is still running, it should answer")
+            .expect("rs-matter should accept reopening the window");
+
         // A panic in the node would show up here as an `Err`; a failure as `Some(Err(..))`.
         let outcome = tokio::task::spawn_blocking(move || node.join())
             .await

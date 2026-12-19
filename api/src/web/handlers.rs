@@ -503,6 +503,23 @@ async fn matter_pairing(state: &AppState) -> Option<Value> {
     }
 }
 
+/// Opens a fresh Matter commissioning window on the gateway's existing pairing code, so a
+/// second ecosystem (e.g. Apple Home) can pair even when the one that commissioned the bridge
+/// first (e.g. Alexa) does not offer to share it.
+pub(crate) async fn post_reopen_matter_pairing_window(State(state): State<AppState>) -> Response {
+    let Some(control) = &state.matter_control else {
+        return (
+            StatusCode::CONFLICT,
+            Json(json!({ "error": "Matter ist nicht aktiv." })),
+        )
+            .into_response();
+    };
+    match control.reopen_pairing_window().await {
+        Ok(()) => (StatusCode::OK, Json(json!({ "result": "opened" }))).into_response(),
+        Err(error) => (StatusCode::BAD_GATEWAY, Json(json!({ "error": error }))).into_response(),
+    }
+}
+
 /// Every device that can be offered to the protocol, and whether it is.
 pub(crate) async fn get_exposure(
     State(state): State<AppState>,
