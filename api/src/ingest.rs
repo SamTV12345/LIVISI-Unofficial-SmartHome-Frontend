@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 use livisi_home::application::{HomeEvents, HomeService};
 use livisi_home::domain::socket_event::{Properties, SocketData, SocketEvent};
+use livisi_restore::Found;
 use tokio::sync::mpsc;
 use tokio::task::JoinHandle;
 
@@ -20,6 +21,7 @@ pub fn spawn(
     published: Arc<dyn HomeEvents>,
     live: LiveFeed,
     exposure: ChangeBus,
+    finds: mpsc::UnboundedSender<Found>,
 ) -> JoinHandle<()> {
     tokio::spawn(async move {
         while let Some(mut event) = events.recv().await {
@@ -34,6 +36,11 @@ pub fn spawn(
 
             // The UI must not wait for the database.
             live.send(&event);
+
+            // A restore waits for devices the controller finds.
+            if let Some(found) = crate::restore::found_device(&event) {
+                let _ = finds.send(found);
+            }
 
             // Whoever exposes devices learns what the event meant for one.
             if let Some(id) = &event.device

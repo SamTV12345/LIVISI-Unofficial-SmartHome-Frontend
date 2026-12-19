@@ -404,6 +404,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_restore_doc"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/restore/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["start_restore_doc"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/restore/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["stop_restore_doc"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sentry/settings": {
         parameters: {
             query?: never;
@@ -697,6 +745,43 @@ export interface components {
             state?: unknown;
             type: string;
             version?: string | null;
+        };
+        RestoreDeviceDoc: {
+            name: string;
+            /** @description Why it failed, for `failed`. */
+            reason?: string | null;
+            room?: string | null;
+            serial: string;
+            /** @description `present`, `waiting`, `including`, `configured`, `failed` or `manual`. */
+            status: string;
+            type: string;
+        };
+        RestoreDoc: {
+            devices: components["schemas"]["RestoreDeviceDoc"][];
+            /**
+             * Format: int64
+             * @description The id of the restore; `null` for the plan before any restore.
+             */
+            id?: number | null;
+            /**
+             * Format: int32
+             * @description How many devices are still to be reset.
+             */
+            open: number;
+            running: boolean;
+            scenarios: components["schemas"]["RestoreScenarioDoc"][];
+        };
+        RestoreErrorDoc: {
+            /** @description `NOTHING_SAVED`, `NOTHING_TO_RESTORE`, `ALREADY_RUNNING`, `NOTHING_RUNNING` or `UPSTREAM_FAILED`. */
+            code: string;
+            error: string;
+        };
+        RestoreScenarioDoc: {
+            name: string;
+            /** @description Why it failed, for `failed`. */
+            reason?: string | null;
+            /** @description `present`, `waiting` (until its devices are back), `including`, `configured` or `failed`. */
+            status: string;
         };
         SentrySettingsDoc: {
             enabled: boolean;
@@ -1620,6 +1705,129 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HashDoc"];
+                };
+            };
+        };
+    };
+    get_restore_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The running restore or the last one; before any, what a restore would do */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestoreDoc"];
+                };
+            };
+            /** @description No saved configuration with devices */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestoreErrorDoc"];
+                };
+            };
+            /** @description The controller did not answer */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestoreErrorDoc"];
+                };
+            };
+        };
+    };
+    start_restore_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The controller looks for devices; each reset device gets its old name and room */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestoreDoc"];
+                };
+            };
+            /** @description No saved configuration with devices */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestoreErrorDoc"];
+                };
+            };
+            /** @description Already running, or nothing left to restore */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestoreErrorDoc"];
+                };
+            };
+            /** @description The controller did not answer */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestoreErrorDoc"];
+                };
+            };
+        };
+    };
+    stop_restore_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The search is off */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestoreDoc"];
+                };
+            };
+            /** @description No restore has run */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestoreErrorDoc"];
+                };
+            };
+            /** @description The controller did not answer */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestoreErrorDoc"];
                 };
             };
         };

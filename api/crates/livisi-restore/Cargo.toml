@@ -1,0 +1,12 @@
+[package]
+name = "livisi-restore"
+version = "0.1.0"
+edition = "2024"
+description = "Restore (supporting subdomain): bring the devices of a saved configuration back onto a new or empty controller, one reset device at a time. No I/O: the saved configuration, the controller and the device search are ports."
+
+[dependencies]
+async-trait = "0.1"
+serde_json = "1.0.150"
+
+[dev-dependencies]
+tokio = { version = "1.52.3", features = ["rt", "macros", "sync"] }

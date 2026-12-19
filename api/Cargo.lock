@@ -145,6 +145,7 @@ dependencies = [
  "livisi-matter",
  "livisi-notifiers",
  "livisi-postgres",
+ "livisi-restore",
  "livisi-sentry",
  "livisi-shc",
  "livisi-shc-mock",
@@ -2225,6 +2226,15 @@ dependencies = [
  "serde_json",
  "tokio",
  "tokio-postgres",
+]
+
+[[package]]
+name = "livisi-restore"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "serde_json",
+ "tokio",
 ]
 
 [[package]]

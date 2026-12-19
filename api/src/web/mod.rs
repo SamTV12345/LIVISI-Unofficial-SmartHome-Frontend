@@ -5,6 +5,7 @@ pub mod handlers;
 pub mod health;
 pub mod openapi_doc;
 pub mod plugin_texts;
+pub mod restore;
 pub mod router;
 pub mod sorting;
 pub mod ui;

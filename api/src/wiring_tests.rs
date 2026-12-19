@@ -148,6 +148,7 @@ async fn a_low_battery_reaches_the_webhook_even_after_a_failed_attempt() {
         published,
         live,
         crate::exposure::ChangeBus::new(),
+        mpsc::unbounded_channel().0,
     );
 
     let event: SocketEvent = serde_json::from_value(json!({
@@ -222,6 +223,35 @@ async fn a_refresh_is_snapshotted_and_can_be_restored() {
 }
 
 #[tokio::test]
+async fn the_richest_snapshot_is_the_one_with_most_devices_even_when_it_is_not_the_latest() {
+    use livisi_snapshots::SnapshotRepository;
+
+    let repository = PostgresSnapshotRepository::new(database_in_fresh_schema().await)
+        .await
+        .unwrap();
+    assert_eq!(repository.load_richest().await.unwrap(), None);
+
+    let full = json!({"devices": {"a": {}, "b": {}, "c": {}}});
+    repository
+        .save(&json!({"devices": {"a": {}}}))
+        .await
+        .unwrap();
+    repository.save(&full).await.unwrap();
+    // A controller being rebuilt saves smaller ones afterwards.
+    repository
+        .save(&json!({"devices": {"a": {}, "b": {}}}))
+        .await
+        .unwrap();
+    repository.save(&json!({"locations": []})).await.unwrap();
+
+    assert_eq!(repository.load_richest().await.unwrap(), Some(full));
+    assert_eq!(
+        repository.load_latest().await.unwrap(),
+        Some(json!({"locations": []}))
+    );
+}
+
+#[tokio::test]
 async fn an_event_of_the_shc_reaches_whoever_listens_for_exposed_devices() {
     use livisi_exposure::application::StateChanges;
     use livisi_exposure::domain::{Ability, StateChange};
@@ -231,7 +261,14 @@ async fn an_event_of_the_shc_reaches_whoever_listens_for_exposed_devices() {
     let published: Arc<dyn HomeEvents> = Arc::new(NoEvents);
     let changes = crate::exposure::ChangeBus::new();
     let mut stream = changes.subscribe();
-    crate::ingest::spawn(events_rx, home, published, LiveFeed::new(), changes);
+    crate::ingest::spawn(
+        events_rx,
+        home,
+        published,
+        LiveFeed::new(),
+        changes,
+        mpsc::unbounded_channel().0,
+    );
 
     let event: SocketEvent = serde_json::from_value(json!({
         "type": "StateChanged",

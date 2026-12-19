@@ -8,6 +8,7 @@ use crate::web::auth::{auth_middleware, get_api_config, login};
 use crate::web::handlers::*;
 use crate::web::health::{liveness_probe, readiness_probe};
 use crate::web::plugin_texts::get_message_templates;
+use crate::web::restore::{get_restore, start_restore, stop_restore};
 use crate::web::ui::{get_images, get_resources, get_ui_file, index, root_redirect, ui_redirect};
 use crate::web::ws::start_connection;
 
@@ -24,6 +25,9 @@ pub fn build(state: AppState) -> Router {
             get(get_sentry_settings).put(update_sentry_settings),
         )
         .route("/sentry/test", post(test_sentry_notification))
+        .route("/restore", get(get_restore))
+        .route("/restore/start", post(start_restore))
+        .route("/restore/stop", post(stop_restore))
         .route("/exposure/{protocol}", get(get_exposure))
         .route("/exposure/{protocol}/{device}", put(put_exposure))
         .route("/data/capability", get(get_capabilities_temperature))

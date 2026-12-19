@@ -12,7 +12,7 @@ use crate::application::state::HomeState;
 use crate::domain::Home;
 use crate::domain::action::{ActionPost, ActionPostResponse};
 use crate::domain::capability::{CapabilityResponse, CapabilityStateResponse, CapabilityTempData};
-use crate::domain::device::DeviceStateResponse;
+use crate::domain::device::{DeviceResponse, DeviceStateResponse};
 use crate::domain::email::{EmailAPI, EmailResponse};
 use crate::domain::events::{ConfigRefreshed, HomeEvent};
 use crate::domain::hash::HashResponse;
@@ -237,6 +237,27 @@ impl HomeService {
     }
 
     // --- Rooms ------------------------------------------------------------
+
+    /// The controller's rooms as they are now, not the cache.
+    pub async fn locations_now(&self) -> ControllerResult<Vec<LocationResponse>> {
+        self.controller.locations().await
+    }
+
+    /// The controller's devices as they are now, not the cache.
+    pub async fn devices_now(&self) -> ControllerResult<DeviceResponse> {
+        self.controller.devices().await
+    }
+
+    /// Takes over the controller's rooms, after rooms were made or devices moved.
+    pub async fn refresh_locations(&self) {
+        match self.controller.locations().await {
+            Ok(refreshed) => self.state.write(|home| home.set_locations(refreshed)),
+            Err(err) => log::error!(
+                "Changed a room but could not refresh the cached list: {}",
+                err
+            ),
+        }
+    }
 
     pub async fn location(&self, id: String) -> ControllerResult<LocationResponse> {
         self.controller.location(id).await

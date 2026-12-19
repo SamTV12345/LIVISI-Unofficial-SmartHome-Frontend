@@ -19,6 +19,9 @@ pub trait ConfigStore: Send + Sync {
 pub trait SnapshotRepository: Send + Sync {
     async fn save(&self, config: &Value) -> Result<(), String>;
     async fn load_latest(&self) -> Result<Option<Value>, String>;
+    /// The snapshot with the most devices (the latest of them). A controller that was emptied or is
+    /// being rebuilt saves smaller snapshots, and the full one is what a restore needs.
+    async fn load_richest(&self) -> Result<Option<Value>, String>;
 }
 
 #[derive(Clone)]
@@ -41,6 +44,11 @@ impl Snapshots {
         };
         self.repository.save(&config).await?;
         Ok(true)
+    }
+
+    /// The snapshot with the most devices, or `None` if nothing was saved yet.
+    pub async fn richest(&self) -> Result<Option<Value>, String> {
+        self.repository.load_richest().await
     }
 
     /// Loads the latest snapshot and replaces the current configuration.
@@ -71,6 +79,15 @@ mod tests {
         }
         async fn load_latest(&self) -> Result<Option<Value>, String> {
             Ok(self.0.lock().unwrap().last().cloned())
+        }
+        async fn load_richest(&self) -> Result<Option<Value>, String> {
+            let shelf = self.0.lock().unwrap();
+            let size = |config: &Value| config["devices"].as_object().map_or(0, |d| d.len());
+            Ok(shelf
+                .iter()
+                .rev()
+                .max_by_key(|config| size(config))
+                .cloned())
         }
     }
 

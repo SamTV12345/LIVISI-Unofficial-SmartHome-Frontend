@@ -20,6 +20,7 @@ use livisi_postgres::{
     PostgresAssetsRepository, PostgresExposureStore, PostgresPluginTextsRepository,
     PostgresSettingsRepository, PostgresSnapshotRepository,
 };
+use livisi_restore::RestoreService;
 use livisi_sentry::application::SentryService;
 use livisi_shc::{ShcClient, ShcController};
 use livisi_snapshots::{ConfigStore, Snapshots};
@@ -29,6 +30,7 @@ use tokio::sync::mpsc;
 use crate::cli::Args;
 use crate::event_bus::{BusHomeEvents, subscribe_sentry, subscribe_snapshots};
 use crate::exposure::{ChangeBus, ShcHomeAccess};
+use crate::restore::{ControllerDiscovery, ControllerTarget, SnapshotBlueprints, spawn_finds};
 use crate::web::auth::{AuthRuntime, Lookup, build_auth_runtime_from, process_env};
 use crate::web::health::shutdown_signal;
 use crate::web::plugin_texts::PluginTextStore;
@@ -44,6 +46,8 @@ pub(crate) struct AppState {
     pub sentry: Arc<SentryService>,
     pub live: LiveFeed,
     pub exposure: Arc<ExposureService>,
+    /// Brings devices back onto a new controller from the saved configuration.
+    pub restore: Arc<RestoreService>,
     /// Where the protocol adapters keep their state; the pairing code is read from here.
     pub protocol_store: Arc<dyn ProtocolStore>,
     /// Whether Matter was switched on for this run.
@@ -209,6 +213,13 @@ impl Application {
 
         // Who reacts to what. Every handler is registered before the first
         // event can be published.
+        let restore = Arc::new(RestoreService::new(
+            Arc::new(SnapshotBlueprints::new(snapshots.clone())),
+            Arc::new(ControllerTarget::new(home.clone())),
+            Arc::new(ControllerDiscovery::new(home.clone())),
+        ));
+        let (finds_tx, finds_rx) = mpsc::unbounded_channel();
+        spawn_finds(finds_rx, restore.clone());
         subscribe_sentry(&bus, sentry.clone());
         subscribe_snapshots(&bus, snapshots.clone());
         let processor = bus.spawn_processor();
@@ -236,6 +247,7 @@ impl Application {
                 published.clone(),
                 live.clone(),
                 changes.clone(),
+                finds_tx,
             );
             let classic = home.clone();
             livisi_shc::listener::spawn(
@@ -253,6 +265,7 @@ impl Application {
             sentry,
             live,
             exposure,
+            restore,
             protocol_store: exposure_store,
             matter_active: settings.matter_port.is_some(),
             assets,
