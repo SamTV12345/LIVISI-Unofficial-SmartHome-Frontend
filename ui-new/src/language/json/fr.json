@@ -743,7 +743,8 @@
       "system_actions_title": "Actions système",
       "usb_connected": "USB connecté",
       "card_events": "Événements",
-      "card_general": "Général"
+      "card_general": "Général",
+      "card_restore": "Restaurer la centrale"
     },
     "smoke_detector": {
       "alarm_off_title": "Pas d'alarme",
@@ -1009,6 +1010,41 @@
       "pairing_section_description": "Affiche à nouveau le code d'appairage et les instructions.",
       "show_setup": "Afficher les instructions",
       "pairing_qr_label": "Code QR pour l'appairage"
+    },
+    "restore": {
+      "page_title": "Restaurer la centrale",
+      "hero_subtitle": "Remet les appareils de la dernière sauvegarde sur une centrale neuve ou vide, avec leur ancien nom dans leur ancienne pièce.",
+      "badge_open": "{{count}} ouvert(s)",
+      "badge_restored": "{{count}} de retour",
+      "nothing_saved_title": "Aucune sauvegarde avec appareils",
+      "nothing_saved_body": "La passerelle n'a pas encore enregistré de configuration avec des appareils. Elle le fait après avoir lu la centrale.",
+      "load_failed": "L'état n'a pas pu être chargé.",
+      "keys_title": "D'abord les clés des appareils",
+      "keys_body": "La centrale ne peut intégrer un appareil que si elle connaît sa clé. Le fichier de clés (DevicesKeyStorage.csv) doit d'abord être transféré à la centrale par clé USB, comme LIVISI le décrit. La passerelle ne peut ni le faire ni le vérifier.",
+      "plan_title": "Ce qui revient",
+      "plan_description": "Tous les appareils de la dernière sauvegarde. Ceux qui sont déjà sur la centrale ne sont pas touchés.",
+      "start": "Démarrer la restauration",
+      "stop": "Arrêter",
+      "nothing_to_restore": "Il n'y a plus rien à restaurer : tout est déjà sur la centrale ou doit être ajouté à la main.",
+      "start_failed": "La restauration n'a pas pu démarrer.",
+      "stop_failed": "La recherche n'a pas pu être arrêtée.",
+      "running_title": "La centrale cherche des appareils",
+      "running_description": "Réinitialisez les appareils l'un après l'autre. Chaque appareil trouvé reçoit automatiquement son ancien nom et sa pièce. La recherche s'arrête d'elle-même après 30 minutes.",
+      "next_title": "À réinitialiser ensuite",
+      "next_body": "Réinitialisez cet appareil aux réglages d'usine comme l'explique son mode d'emploi. Il apparaîtra ensuite ici tout seul.",
+      "failed_reason": "Échec la dernière fois : {{reason}}",
+      "nothing_left": "Tous les appareils sont de retour ou doivent être ajoutés à la main. Vous pouvez arrêter la recherche.",
+      "progress_title": "Avancement",
+      "no_room": "Sans pièce",
+      "status_present": "déjà là",
+      "status_waiting": "en attente",
+      "status_including": "en cours d'intégration",
+      "status_configured": "de retour",
+      "status_failed": "échec",
+      "status_manual": "à la main",
+      "done_title": "Terminé",
+      "done_body": "Tous les appareils de la sauvegarde sont de retour sur la centrale.",
+      "done_body_manual": "Tous les appareils réinitialisables sont de retour. Ajoutez ceux marqués « à la main » (p. ex. Hue, Netatmo, caméras) dans l'application LIVISI avec le même nom et la même pièce."
     }
   }
 }

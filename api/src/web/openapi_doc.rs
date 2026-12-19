@@ -540,6 +540,70 @@ fn get_sentry_settings_doc() {}
 fn put_sentry_settings_doc() {}
 
 #[derive(Serialize, Deserialize, ToSchema)]
+pub struct RestoreDeviceDoc {
+    pub serial: String,
+    #[serde(rename = "type")]
+    pub kind: String,
+    pub name: String,
+    pub room: Option<String>,
+    /// `present`, `waiting`, `including`, `configured`, `failed` or `manual`.
+    pub status: String,
+    /// Why it failed, for `failed`.
+    pub reason: Option<String>,
+}
+
+#[derive(Serialize, Deserialize, ToSchema)]
+pub struct RestoreDoc {
+    /// The id of the restore; `null` for the plan before any restore.
+    pub id: Option<u64>,
+    pub running: bool,
+    /// How many devices are still to be reset.
+    pub open: u32,
+    pub devices: Vec<RestoreDeviceDoc>,
+}
+
+#[derive(Serialize, Deserialize, ToSchema)]
+pub struct RestoreErrorDoc {
+    pub error: String,
+    /// `NOTHING_SAVED`, `NOTHING_TO_RESTORE`, `ALREADY_RUNNING`, `NOTHING_RUNNING` or `UPSTREAM_FAILED`.
+    pub code: String,
+}
+
+#[utoipa::path(
+    get,
+    path = "/restore",
+    responses(
+        (status = 200, description = "The running restore or the last one; before any, what a restore would do", body = RestoreDoc),
+        (status = 404, description = "No saved configuration with devices", body = RestoreErrorDoc),
+        (status = 502, description = "The controller did not answer", body = RestoreErrorDoc)
+    )
+)]
+fn get_restore_doc() {}
+
+#[utoipa::path(
+    post,
+    path = "/restore/start",
+    responses(
+        (status = 200, description = "The controller looks for devices; each reset device gets its old name and room", body = RestoreDoc),
+        (status = 404, description = "No saved configuration with devices", body = RestoreErrorDoc),
+        (status = 409, description = "Already running, or nothing left to restore", body = RestoreErrorDoc),
+        (status = 502, description = "The controller did not answer", body = RestoreErrorDoc)
+    )
+)]
+fn start_restore_doc() {}
+
+#[utoipa::path(
+    post,
+    path = "/restore/stop",
+    responses(
+        (status = 200, description = "The search is off", body = RestoreDoc),
+        (status = 404, description = "No restore has run", body = RestoreErrorDoc),
+        (status = 502, description = "The controller did not answer", body = RestoreErrorDoc)
+    )
+)]
+fn stop_restore_doc() {}
+
+#[derive(Serialize, Deserialize, ToSchema)]
 pub struct ExposureDeviceDoc {
     pub id: String,
     pub name: String,
@@ -700,6 +764,9 @@ fn get_capability_history_doc() {}
         put_email_settings_doc,
         get_email_test_doc,
         get_sentry_settings_doc,
+        get_restore_doc,
+        start_restore_doc,
+        stop_restore_doc,
         get_exposure_doc,
         put_exposure_doc,
         put_sentry_settings_doc,
@@ -712,6 +779,9 @@ fn get_capability_history_doc() {}
     components(
         schemas(
             LoginRequestDoc,
+            RestoreDoc,
+            RestoreDeviceDoc,
+            RestoreErrorDoc,
             ExposureListDoc,
             ExposureDeviceDoc,
             ExposurePairingDoc,

@@ -1008,6 +1008,130 @@
         }
       }
     },
+    "/restore": {
+      "get": {
+        "tags": [],
+        "operationId": "get_restore_doc",
+        "responses": {
+          "200": {
+            "description": "The running restore or the last one; before any, what a restore would do",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestoreDoc"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No saved configuration with devices",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestoreErrorDoc"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The controller did not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestoreErrorDoc"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/restore/start": {
+      "post": {
+        "tags": [],
+        "operationId": "start_restore_doc",
+        "responses": {
+          "200": {
+            "description": "The controller looks for devices; each reset device gets its old name and room",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestoreDoc"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No saved configuration with devices",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestoreErrorDoc"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Already running, or nothing left to restore",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestoreErrorDoc"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The controller did not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestoreErrorDoc"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/restore/stop": {
+      "post": {
+        "tags": [],
+        "operationId": "stop_restore_doc",
+        "responses": {
+          "200": {
+            "description": "The search is off",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestoreDoc"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No restore has run",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestoreErrorDoc"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The controller did not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestoreErrorDoc"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/sentry/settings": {
       "get": {
         "tags": [],
@@ -1896,6 +2020,93 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "RestoreDeviceDoc": {
+        "type": "object",
+        "required": [
+          "serial",
+          "type",
+          "name",
+          "status"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why it failed, for `failed`."
+          },
+          "room": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "serial": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "description": "`present`, `waiting`, `including`, `configured`, `failed` or `manual`."
+          },
+          "type": {
+            "type": "string"
+          }
+        }
+      },
+      "RestoreDoc": {
+        "type": "object",
+        "required": [
+          "running",
+          "open",
+          "devices"
+        ],
+        "properties": {
+          "devices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RestoreDeviceDoc"
+            }
+          },
+          "id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "The id of the restore; `null` for the plan before any restore.",
+            "minimum": 0
+          },
+          "open": {
+            "type": "integer",
+            "format": "int32",
+            "description": "How many devices are still to be reset.",
+            "minimum": 0
+          },
+          "running": {
+            "type": "boolean"
+          }
+        }
+      },
+      "RestoreErrorDoc": {
+        "type": "object",
+        "required": [
+          "error",
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "`NOTHING_SAVED`, `NOTHING_TO_RESTORE`, `ALREADY_RUNNING`, `NOTHING_RUNNING` or `UPSTREAM_FAILED`."
+          },
+          "error": {
+            "type": "string"
           }
         }
       },

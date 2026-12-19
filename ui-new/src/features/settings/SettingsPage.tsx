@@ -3,7 +3,7 @@ import {useNavigate} from "react-router-dom";
 import {PageComponent} from "@/components/ui/PageComponent";
 import {PrimaryButton} from "@/components/ui/PrimaryButton";
 import {ModernHero, ModernSection} from "@/components/ui/ModernSurface";
-import {Activity, Blocks, Cpu, HardDrive, LogOut, Mail, MapPin, MemoryStick, Network, Router, Settings2, Shield, Wifi} from "lucide-react";
+import {Activity, Blocks, Cpu, DatabaseBackup, HardDrive, LogOut, Mail, MapPin, MemoryStick, Network, Router, Settings2, Shield, Wifi} from "lucide-react";
 import {apiQueryClient} from "@/lib/api/openapiClient";
 import {queryClient} from "@/app/queryClient";
 import {PageSkeleton} from "@/app/layout/PageSkeleton";
@@ -38,6 +38,7 @@ const SettingsPageContent = () => {
         {title: t("ui_new.wlan.title"), to: "/settings/wlan", icon: <Wifi size={18}/>},
         {title: t("ui_new.settings.card_email"), to: "/settings/email", icon: <Mail size={18}/>},
         {title: t("ui_new.settings.card_matter"), to: "/settings/matter", icon: <Blocks size={18}/>},
+        {title: t("ui_new.settings.card_restore"), to: "/settings/restore", icon: <DatabaseBackup size={18}/>},
         {title: t("ui_new.settings.card_sentry"), to: "/settings/sentry", icon: <BellRing size={18}/>},
         {title: t("ui_new.settings.card_events"), to: "/settings/events", icon: <ListChecks size={18}/>},
         {title: t("ui_new.settings.card_imprint"), to: "/settings/imprint", icon: <Shield size={18}/>}
