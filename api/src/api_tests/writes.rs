@@ -299,6 +299,17 @@ async fn a_device_found_by_the_search_is_added_with_post_and_shows_up_in_the_cac
 }
 
 #[tokio::test]
+async fn installing_a_driver_goes_to_the_shc_as_the_original_app_does() {
+    let gateway = Gateway::start().await;
+    assert_ok(
+        gateway
+            .post("/product/CosipDevices.RWE/install", json!({}))
+            .await,
+    );
+    gateway.mock.assert_clean();
+}
+
+#[tokio::test]
 async fn a_deleted_device_is_gone_from_the_shc_and_the_cache_and_the_others_stay() {
     let gateway = Gateway::start().await;
     let shc_before = gateway.mock.devices().as_array().unwrap().len();

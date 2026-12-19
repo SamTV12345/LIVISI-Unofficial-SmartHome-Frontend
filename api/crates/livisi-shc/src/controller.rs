@@ -73,6 +73,14 @@ impl Controller for ShcController {
         self.api.hash.get_hash().await.map_err(failed)
     }
 
+    async fn install_product(&self, product_type: String) -> ControllerResult<Value> {
+        self.api
+            .product
+            .install_product(&product_type)
+            .await
+            .map_err(failed)
+    }
+
     async fn products(&self) -> ControllerResult<Value> {
         self.api.product.get_products().await.map_err(failed)
     }

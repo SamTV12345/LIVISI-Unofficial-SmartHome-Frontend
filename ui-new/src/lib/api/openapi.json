@@ -1105,6 +1105,33 @@
         }
       }
     },
+    "/product/{product_type}/install": {
+      "post": {
+        "tags": [],
+        "operationId": "install_product_doc",
+        "parameters": [
+          {
+            "name": "product_type",
+            "in": "path",
+            "description": "Product type, e.g. CosipDevices.RWE",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Driver installed on the controller",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
     "/restore": {
       "get": {
         "tags": [],

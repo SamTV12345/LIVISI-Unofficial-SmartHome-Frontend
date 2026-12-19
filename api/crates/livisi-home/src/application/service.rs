@@ -156,6 +156,11 @@ impl HomeService {
         self.controller.hash().await
     }
 
+    /// Installs the driver of a product, as the original app does before a device of it is added.
+    pub async fn install_product(&self, product_type: String) -> ControllerResult<Value> {
+        self.controller.install_product(product_type).await
+    }
+
     pub async fn products(&self) -> ControllerResult<Value> {
         self.controller.products().await
     }

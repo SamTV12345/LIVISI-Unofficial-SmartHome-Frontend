@@ -460,6 +460,7 @@ fn known_route(method: &Method, segments: &[&str]) -> bool {
             | ["interaction"]
             | ["product"]
             | ["product", "hash"]
+            | ["product", "add", _]
             | ["userstorage"]
             | ["email", "settings"]
             | ["email", "test"]
@@ -743,6 +744,7 @@ fn route(
         (&M::GET, ["data", "capability", ..]) => json_response(200, inner.store.history.clone()),
         (&M::GET, ["userstorage"]) => json_response(200, inner.store.userstorage.clone()),
         (&M::GET, ["product"]) => json_response(200, inner.store.product.clone()),
+        (&M::GET, ["product", "add", _]) => json_response(200, json!({})),
         (&M::GET, ["product", "hash"]) => json_response(200, inner.store.hash.clone()),
         (&M::GET, ["home", "setup"]) => json_response(200, inner.store.home_setup.clone()),
         (&M::PUT, ["home", "setup"]) => {

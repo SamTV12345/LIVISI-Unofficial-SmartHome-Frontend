@@ -81,6 +81,13 @@ pub(crate) async fn get_openapi_json() -> impl IntoResponse {
     Json(openapi_doc::ApiDoc::openapi())
 }
 
+pub(crate) async fn install_product(
+    State(state): State<AppState>,
+    Path(product_type): Path<String>,
+) -> Response {
+    upstream(state.home.install_product(product_type).await)
+}
+
 pub(crate) async fn get_products(State(state): State<AppState>) -> Response {
     upstream(state.home.products().await)
 }

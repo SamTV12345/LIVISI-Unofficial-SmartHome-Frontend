@@ -904,6 +904,25 @@
       "position_save_failed": "Impossible de régler la position.",
       "stop": "Arrêt"
     },
+    "device_wizard": {
+      "page_title": "Sélectionner un appareil",
+      "select_category": "Sélectionner un appareil",
+      "select_category_hint": "Sélectionnez la catégorie d'appareil.",
+      "select_device": "Sélectionner un appareil",
+      "what_type": "Quel type d'appareil souhaitez-vous ajouter ?",
+      "search_without_selection": "Rechercher des appareils sans en choisir un",
+      "unknown_device": "Cet appareil ne figure pas dans la liste.",
+      "driver_needed": "L'installation du driver est indispensable pour intégrer cet appareil.",
+      "driver_install": "Installer le driver",
+      "driver_installing": "Installation du driver …",
+      "driver_installed": "Installation du driver terminée.",
+      "driver_failed": "Le driver n'a pas pu être installé. La centrale a peut-être besoin d'une connexion Internet.",
+      "add_now": "Ajouter maintenant",
+      "integrate": "Intégrer {{device}}",
+      "step_of": "Étape {{step}} sur {{count}}",
+      "next": "Suivant",
+      "custom_step": "Cette étape ({{page}}) est une page du plugin du fabricant que la passerelle n'a pas. Utilisez l'application d'origine pour cet appareil."
+    },
     "add_device": {
       "page_title": "Ajouter un appareil",
       "hero_title": "Ajouter un nouvel appareil",

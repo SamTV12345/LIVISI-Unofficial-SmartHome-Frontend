@@ -52,6 +52,8 @@ pub trait Controller: Send + Sync {
     async fn device_states(&self) -> ControllerResult<DeviceStateResponse>;
     async fn hash(&self) -> ControllerResult<HashResponse>;
     async fn products(&self) -> ControllerResult<Value>;
+    /// Installs the driver of a product on the controller.
+    async fn install_product(&self, product_type: String) -> ControllerResult<Value>;
     async fn relationships(&self) -> ControllerResult<Vec<RelationshipResponse>>;
     async fn home_setup(&self) -> ControllerResult<HomeSetupResponse>;
 

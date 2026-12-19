@@ -2757,6 +2757,25 @@
       "status_failed": "Fehlgeschlagen",
       "status_dead": "Gescheitert"
     },
+    "device_wizard": {
+      "page_title": "Gerät auswählen",
+      "select_category": "Gerät auswählen",
+      "select_category_hint": "Wählen Sie die Gerätekategorie.",
+      "select_device": "Gerät auswählen",
+      "what_type": "Welchen Gerätetyp möchten Sie hinzufügen?",
+      "search_without_selection": "Nach Geräten suchen, ohne eines auszuwählen",
+      "unknown_device": "Dieses Gerät steht nicht in der Liste.",
+      "driver_needed": "Um dieses Gerät einzubinden, ist die Installation des Treibers notwendig.",
+      "driver_install": "Treiber installieren",
+      "driver_installing": "Treiber wird installiert …",
+      "driver_installed": "Treiber erfolgreich installiert.",
+      "driver_failed": "Der Treiber konnte nicht installiert werden. Die Zentrale braucht dafür möglicherweise eine Internetverbindung.",
+      "add_now": "Jetzt hinzufügen",
+      "integrate": "{{device}} einbinden",
+      "step_of": "Schritt {{step}} von {{count}}",
+      "next": "Weiter",
+      "custom_step": "Dieser Schritt ({{page}}) ist eine Seite aus dem Plugin des Herstellers, die das Gateway nicht hat. Nutze für dieses Gerät die Original-App."
+    },
     "add_device": {
       "page_title": "Gerät hinzufügen",
       "hero_title": "Neues Gerät hinzufügen",

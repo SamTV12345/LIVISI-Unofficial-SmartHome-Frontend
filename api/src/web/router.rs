@@ -43,6 +43,7 @@ pub fn build(state: AppState) -> Router {
         )
         .route("/device/states", get(get_device_states))
         .route("/product", get(get_products))
+        .route("/product/{product_type}/install", post(install_product))
         .route("/product/hash", get(get_hash))
         .route("/message", get(get_messages))
         .route(
