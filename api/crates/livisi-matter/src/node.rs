@@ -4,6 +4,7 @@
 use core::pin::pin;
 use std::sync::Arc;
 
+use embassy_futures::select::{Either, select};
 use rs_matter::Matter;
 use rs_matter::crypto::{Crypto, default_crypto};
 use rs_matter::dm::clusters::app::level_control::{self, LevelControlHandler, LevelControlHooks};
@@ -20,7 +21,10 @@ use rs_matter::dm::devices::{
 use rs_matter::dm::endpoints::ROOT_ENDPOINT_ID;
 use rs_matter::dm::networks::SysNetifs;
 use rs_matter::dm::networks::eth::EthNetwork;
-use rs_matter::dm::{Async, Cluster, DataModel, Dataver, EmptyHandler, Endpoint, Node};
+use rs_matter::dm::{
+    Async, AttrChangeNotifier, AttrId, Cluster, ClusterId, DataModel, Dataver, EmptyHandler,
+    Endpoint, EndptId, Node,
+};
 use rs_matter::error::Error;
 use rs_matter::pairing::DevCommData;
 use rs_matter::persist::{KvBlobStore, VENDOR_KEYS_START};
@@ -30,12 +34,37 @@ use rs_matter::stack::net::std::StdNetStack;
 use rs_matter::transport::network::mdns::builtin::BuiltinMdns;
 use rs_matter::utils::init::InitMaybeUninit;
 use rs_matter::{clusters, devices, root_endpoint};
+use tokio::sync::{mpsc, oneshot};
 
 use crate::bridge::{Endpoints, Kind, Slot};
 use crate::device::{
     BridgedHandler, ContactHandler, LevelHooks, LightHooks, Shared, SwitchHooks, ThermostatDevice,
 };
 use crate::pairing::Pairing;
+
+/// A reply to a request to reopen the pairing window: `Ok` once the window is open again,
+/// an error describing why `rs-matter` refused.
+pub type ReopenReply = oneshot::Sender<Result<(), String>>;
+
+/// Does nothing with an attribute-change notification.
+///
+/// Reopening the commissioning window does not need to tell existing subscribers (e.g. a
+/// controller already paired) anything for a *new* controller to be able to join: the window
+/// being open is a fact of the protocol, not an attribute a running subscription depends on for
+/// this bridge. `rs-matter` itself uses the same kind of no-op notifier for the very first
+/// window, opened before anything is paired at all (see `MatterStack::startup`).
+struct NoAttrChangeNotify;
+
+impl AttrChangeNotifier for NoAttrChangeNotify {
+    fn notify_attr_changed(&self, _endpoint_id: EndptId, _cluster_id: ClusterId, _attr_id: AttrId) {
+    }
+
+    fn notify_cluster_changed(&self, _endpoint_id: EndptId, _cluster_id: ClusterId) {}
+
+    fn notify_endpoint_changed(&self, _endpoint_id: EndptId) {}
+
+    fn notify_all_changed(&self) {}
+}
 
 const BUMP_SIZE: usize = 32 * 1024;
 /// The endpoint that lists the bridged devices.
@@ -139,11 +168,17 @@ fn thermostat_key(endpoint: u16) -> u16 {
 ///
 /// The stack is leaked: `rs-matter` wants it to live for the whole program and offers no way to
 /// take it apart. A restart (the selection changed) costs a few hundred kilobytes; it is rare.
+///
+/// `reopen` carries requests, from outside this node, to open a fresh commissioning window on
+/// the gateway's existing pairing code - e.g. so a second ecosystem can be paired once an
+/// already-commissioned one (Alexa) does not offer to share the device itself. Each request is
+/// serviced as it arrives, without interrupting the node.
 pub async fn run(
     pairing: Pairing,
     port: u16,
     devices: &[Bridged],
     mut store: impl KvBlobStore + rs_matter::utils::sync::MaybeSend,
+    reopen: &mut mpsc::Receiver<ReopenReply>,
 ) -> Result<(), Error> {
     let comm = DevCommData::Passcode(pairing.comm_data());
     let slot: &'static mut _ = Box::leak(Box::new(core::mem::MaybeUninit::<
@@ -265,14 +300,31 @@ pub async fn run(
     endpoints.extend(devices.iter().map(Bridged::endpoint_definition));
     let node = Node::new(&endpoints);
 
-    let matter = pin!(stack.run_eth(
+    let mut matter = pin!(stack.run_eth(
         PreexistingEthernet::new(StdNetStack::new(), SysNetifs, &(), BuiltinMdns::new()),
         &crypto,
         data_model(stack.matter(), rand, node, &endpoints_handler),
         kv,
         (),
     ));
-    matter.await
+
+    loop {
+        match select(matter.as_mut(), reopen.recv()).await {
+            Either::First(result) => return result,
+            Either::Second(Some(reply)) => {
+                // A fresh crypto instance: it only wraps the fixed device private key and a
+                // (fresh) rng, nothing tied to the session the node already has running.
+                let crypto = default_crypto(rand::rng(), DAC_PRIVKEY);
+                let outcome = stack
+                    .open_basic_comm_window(crypto, &NoAttrChangeNotify)
+                    .map_err(|error| format!("{error:?}"));
+                let _ = reply.send(outcome);
+            }
+            Either::Second(None) => {
+                // Nobody can ask again on this channel, but the node itself is unaffected.
+            }
+        }
+    }
 }
 
 fn data_model<'a>(

@@ -53,6 +53,9 @@ pub(crate) struct AppState {
     pub protocol_store: Arc<dyn ProtocolStore>,
     /// Whether Matter was switched on for this run.
     pub matter_active: bool,
+    /// Lets the web layer ask the running Matter node to reopen its commissioning window.
+    /// `None` when Matter is off.
+    pub matter_control: Option<livisi_matter::MatterControl>,
     pub assets: Arc<dyn AssetStore>,
     pub resource_base_url: String,
     pub plugin_texts: Arc<dyn PluginTextStore>,
@@ -140,18 +143,18 @@ fn start_matter(
     port: Option<u16>,
     exposure: &Arc<ExposureService>,
     store: Arc<dyn ProtocolStore>,
-) -> Result<(), String> {
+) -> Result<Option<livisi_matter::MatterControl>, String> {
     let Some(port) = port else {
-        return Ok(());
+        return Ok(None);
     };
-    livisi_matter::spawn(
+    let (_handle, control) = livisi_matter::spawn(
         exposure.clone(),
         store,
         livisi_matter::Config { port },
         tokio::runtime::Handle::current(),
     )
     .map_err(|err| format!("Could not start Matter: {err}"))?;
-    Ok(())
+    Ok(Some(control))
 }
 
 pub(crate) struct Application {
@@ -209,7 +212,7 @@ impl Application {
             Arc::new(changes.clone()),
             exposure_store.clone(),
         ));
-        start_matter(settings.matter_port, &exposure, exposure_store.clone())?;
+        let matter_control = start_matter(settings.matter_port, &exposure, exposure_store.clone())?;
         let snapshots = Snapshots::new(
             Arc::new(PostgresSnapshotRepository::new(database).await?),
             Arc::new(HomeConfig(state)),
@@ -272,6 +275,7 @@ impl Application {
             restore,
             protocol_store: exposure_store,
             matter_active: settings.matter_port.is_some(),
+            matter_control,
             assets,
             resource_base_url: base_url.replace(":8080", ""),
             plugin_texts,
