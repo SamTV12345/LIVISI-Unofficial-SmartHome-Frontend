@@ -112,6 +112,17 @@ async fn sun_times_reject_a_geo_location_that_cannot_be_read() {
 }
 
 #[tokio::test]
+async fn sun_times_of_a_reset_controller_without_a_location_are_a_clear_400_not_a_decode_error() {
+    let gateway = Gateway::start().await;
+    let setup = json!({"id": "x", "config": {"country": null, "geoLocation": "", "householdType": null,
+        "livingArea": null, "name": null, "numberOfFloors": null, "numberOfPersons": null, "postCode": null}});
+    gateway.mock.fail("GET", "/home/setup", 200, setup, None);
+    let (status, body) = gateway.get("/service/sun-times").await;
+    assert_eq!(status, 400, "{body}");
+    assert_eq!(body["error"], "Invalid geoLocation in home setup");
+}
+
+#[tokio::test]
 async fn sun_times_accept_longitude_before_latitude() {
     let gateway = Gateway::start().await;
     let mut setup = serde_json::from_str::<Value>(include_str!(
