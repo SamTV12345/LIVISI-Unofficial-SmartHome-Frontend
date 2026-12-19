@@ -18,8 +18,12 @@ use tokio::sync::broadcast;
 
 /// Plug sockets and in-wall switches: they have an `onState`.
 const SWITCH_TYPES: [&str; 4] = ["PSS", "PSSO", "ISS", "ISS2"];
-/// The room climate control holds the setpoint; a single radiator thermostat is read only.
+/// The room climate control holds the setpoint in `setpointTemperature`.
 const THERMOSTAT_TYPE: &str = "VRCC";
+/// A radiator thermostat with a thermostat actuator keeps its own setpoint in `pointTemperature`
+/// (checked against a real one). One without it only reports and is left out.
+const RADIATOR_TYPE: &str = "RST";
+const RADIATOR_SETPOINT: &str = "pointTemperature";
 const CONTACT_TYPE: &str = "WDS";
 /// The in-wall dimmer: a `dimLevel` from 0 to 100.
 const DIMMER_TYPE: &str = "ISD2";
@@ -109,6 +113,13 @@ pub(crate) fn expose(id: &str, device: &DeviceStore) -> Option<ExposedDevice> {
             }
             Ability::Thermostat { current, target }
         }
+        RADIATOR_TYPE => {
+            let target = number(device, RADIATOR_SETPOINT)?;
+            Ability::Thermostat {
+                current: number(device, "temperature"),
+                target: Some(target),
+            }
+        }
         CONTACT_TYPE => Ability::Contact {
             open: boolean(device, "isOpen")?,
         },
@@ -150,7 +161,11 @@ fn change_for(
     Ok(match command {
         Command::SetSwitch(on) => ("onState", FieldValue::BooleanValue(on), own()),
         Command::SetTarget(target) => (
-            "setpointTemperature",
+            if device.r#type == RADIATOR_TYPE {
+                RADIATOR_SETPOINT
+            } else {
+                "setpointTemperature"
+            },
             FieldValue::FloatValue(target),
             format!("core.{}", device.manufacturer),
         ),

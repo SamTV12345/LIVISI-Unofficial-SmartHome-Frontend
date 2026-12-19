@@ -18,8 +18,10 @@ async fn the_gateway_offers_what_the_home_can_expose_and_selects_nothing_by_itse
     let plug = device(&list, PLUG).expect("the plug is offered");
     assert_eq!(plug["abilities"], json!(["switch"]));
     assert_eq!(plug["selected"], false);
-    // A single radiator thermostat is read only, so there is nothing to offer.
-    assert!(device(&list, RADIATOR).is_none());
+    // A radiator thermostat with a setpoint of its own is offered as a thermostat.
+    let radiator = device(&list, RADIATOR).expect("the radiator thermostat is offered");
+    assert_eq!(radiator["abilities"], json!(["thermostat"]));
+    assert_eq!(radiator["selected"], false);
     assert!(
         list["devices"]
             .as_array()

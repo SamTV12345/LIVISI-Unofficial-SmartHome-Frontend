@@ -39,22 +39,40 @@ fn a_plug_is_a_switch_with_its_state() {
 }
 
 #[test]
-fn a_room_climate_control_is_a_thermostat_but_a_radiator_thermostat_is_not() {
+fn a_room_climate_control_is_a_thermostat() {
     let home = home_with(
-        json!([
-            device("VRCC", "d1", "c1", "Living room"),
-            device("RST", "d2", "c2", "Radiator")
-        ]),
-        json!([
-            state("c1", "setpointTemperature", json!(21.5)),
-            state("c2", "temperature", json!(20.0))
-        ]),
+        json!([device("VRCC", "d1", "c1", "Living room")]),
+        json!([state("c1", "setpointTemperature", json!(21.5))]),
     );
     assert_eq!(
         expose("d1", &home.devices["d1"]).unwrap().abilities,
         vec![Ability::Thermostat {
             current: None,
             target: Some(21.5)
+        }]
+    );
+}
+
+#[test]
+fn a_radiator_thermostat_with_a_setpoint_is_a_thermostat_and_one_without_is_left_out() {
+    let home = home_with(
+        json!([
+            device("RST", "d1", "c1", "Radiator"),
+            device("RST", "d2", "c2", "Old radiator")
+        ]),
+        json!([
+            json!({ "id": "c1", "state": {
+                "pointTemperature": { "value": 21, "lastChanged": "2024-01-01T00:00:00Z" },
+                "temperature": { "value": 23.3, "lastChanged": "2024-01-01T00:00:00Z" }
+            } }),
+            state("c2", "temperature", json!(20.0))
+        ]),
+    );
+    assert_eq!(
+        expose("d1", &home.devices["d1"]).unwrap().abilities,
+        vec![Ability::Thermostat {
+            current: Some(23.3),
+            target: Some(21.0)
         }]
     );
     assert!(expose("d2", &home.devices["d2"]).is_none());
@@ -114,6 +132,21 @@ fn a_target_temperature_goes_to_the_setpoint_capability_in_the_core_namespace() 
     assert_eq!(
         serde_json::to_value(&action).unwrap()["params"],
         json!({ "setpointTemperature": { "type": "Constant", "value": 22.5 } })
+    );
+}
+
+#[test]
+fn a_radiator_thermostat_gets_its_target_in_point_temperature() {
+    let home = home_with(
+        json!([device("RST", "d1", "c1", "Radiator")]),
+        json!([state("c1", "pointTemperature", json!(21))]),
+    );
+    let action = action_for(&home.devices["d1"], Command::SetTarget(22.0)).unwrap();
+    assert_eq!(action.namespace, "core.RWE");
+    assert_eq!(action.target, "/capability/c1");
+    assert_eq!(
+        serde_json::to_value(&action).unwrap()["params"],
+        json!({ "pointTemperature": { "type": "Constant", "value": 22.0 } })
     );
 }
 
