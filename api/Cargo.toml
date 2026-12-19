@@ -13,6 +13,7 @@ members = [
     "crates/livisi-postgres",
     "crates/livisi-notifiers",
     "crates/livisi-shc-mock",
+    "crates/livisi-homekit",
 ]
 resolver = "3"
 

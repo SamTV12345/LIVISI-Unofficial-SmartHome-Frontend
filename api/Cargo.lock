@@ -2229,6 +2229,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "livisi-homekit"
+version = "0.1.0"
+dependencies = [
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "livisi-infrastructure"
 version = "0.1.0"
 dependencies = [

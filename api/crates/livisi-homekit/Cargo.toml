@@ -1,0 +1,8 @@
+[package]
+name = "livisi-homekit"
+version = "0.1.0"
+edition = "2024"
+description = "Adapter: offers the devices selected for `homekit` to Apple Home over the classic HomeKit Accessory Protocol (HAP), which (unlike Matter) needs no Home Hub to pair"
+
+[dependencies]
+thiserror = "2.0.21"
