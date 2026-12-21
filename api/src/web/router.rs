@@ -3,7 +3,9 @@ use axum::middleware;
 use axum::routing::{get, post, put};
 
 use crate::application::AppState;
-use crate::web::admin::{get_event_deliveries, get_event_stats, retry_event_delivery};
+use crate::web::admin::{
+    get_event_deliveries, get_event_stats, get_unrecognized_events, retry_event_delivery,
+};
 use crate::web::auth::{auth_middleware, get_api_config, login};
 use crate::web::device_keys::{export_device_keys, get_device_keys, put_device_keys};
 use crate::web::handlers::*;
@@ -87,6 +89,7 @@ pub fn build(state: AppState) -> Router {
         .route("/usb_storage", get(get_usb_status))
         .route("/events/stats", get(get_event_stats))
         .route("/events/deliveries", get(get_event_deliveries))
+        .route("/events/unrecognized", get(get_unrecognized_events))
         .route(
             "/events/deliveries/{event_seq}/{handler}/retry",
             post(retry_event_delivery),

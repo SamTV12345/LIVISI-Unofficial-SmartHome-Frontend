@@ -849,6 +849,20 @@
       "status_failed": "Failed",
       "status_dead": "Dead"
     },
+    "unrecognized_events": {
+      "title": "Unknown events",
+      "description": "Events of the controller the gateway has no type for, with the content as it arrived. The newest 20 of each kind are kept. To get them supported, export them and pass them on.",
+      "none": "No unknown event has arrived so far.",
+      "load_failed": "The unknown events could not be loaded.",
+      "export": "Export",
+      "export_failed": "The export failed.",
+      "reason": "Reason",
+      "source": "Source",
+      "no_type": "Without a type",
+      "reason_malformed": "Not a valid event",
+      "reason_unknown_properties": "Unknown properties",
+      "reason_unknown_data": "Unknown data"
+    },
     "device_status": {
       "battery_low": "Battery low",
       "unreachable": "Unreachable"

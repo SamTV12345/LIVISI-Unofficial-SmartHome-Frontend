@@ -190,3 +190,47 @@ async fn a_file_start_does_not_listen_to_the_shc() {
     assert_eq!(gateway.mock.sockets_open(), 0);
     let _ = std::fs::remove_file(exported);
 }
+
+#[tokio::test]
+async fn events_without_a_type_can_be_looked_at_and_the_rare_ones_stay() {
+    let gateway = Gateway::start().await;
+    wait_for_socket(&gateway).await;
+    assert_eq!(
+        assert_ok(gateway.get("/events/unrecognized").await),
+        json!([])
+    );
+
+    // A rare one, then nonsense, then a chatty device, and one we know.
+    let rare = device_event(DEVICE, json!({"tilted": true}));
+    gateway.mock.push_event(rare.clone());
+    gateway.mock.push_raw("not json");
+    for count in 0..25 {
+        gateway
+            .mock
+            .push_event(device_event(DEVICE, json!({"motionDetectedCount": count})));
+    }
+    gateway
+        .mock
+        .push_event(device_event(DEVICE, json!({"isReachable": false})));
+
+    let newest = json!({"motionDetectedCount": 24});
+    let events = gateway
+        .eventually("/events/unrecognized", |events| {
+            events[0]["payload"]["properties"] == newest
+        })
+        .await;
+    let events = events.as_array().unwrap();
+    assert_eq!(
+        events.len(),
+        22,
+        "20 of the chatty device, the nonsense, the rare one"
+    );
+
+    assert_eq!(events[20]["reason"], "malformed");
+    assert_eq!(events[20]["payload"], "not json");
+    assert_eq!(events[20]["eventType"], Value::Null);
+    assert_eq!(events[21]["reason"], "unknown_properties");
+    assert_eq!(events[21]["eventType"], "StateChanged");
+    assert_eq!(events[21]["source"], format!("/device/{DEVICE}"));
+    assert_eq!(events[21]["payload"], rare);
+}

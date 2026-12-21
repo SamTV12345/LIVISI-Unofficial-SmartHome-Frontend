@@ -46,6 +46,7 @@ describe("EventsPage", () => {
   beforeEach(async () => {
     await i18next.changeLanguage("en");
     queryClient.clear();
+    worker.use(http.get("/events/unrecognized", () => HttpResponse.json([])));
   });
 
   afterEach(() => {

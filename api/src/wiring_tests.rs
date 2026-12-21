@@ -8,7 +8,7 @@ use livisi_events::{EventBus, EventBusConfig};
 use livisi_home::application::{Controller, HomeEvents, HomeService, HomeState};
 use livisi_home::domain::capability::CapabilityStateResponse;
 use livisi_home::domain::device::DeviceResponse;
-use livisi_home::domain::socket_event::SocketEvent;
+use livisi_home::domain::unrecognized::Received;
 use livisi_infrastructure::Database;
 use livisi_notifiers::HttpNotifier;
 use livisi_postgres::{PostgresSettingsRepository, PostgresSnapshotRepository};
@@ -149,17 +149,20 @@ async fn a_low_battery_reaches_the_webhook_even_after_a_failed_attempt() {
         live,
         crate::exposure::ChangeBus::new(),
         mpsc::unbounded_channel().0,
+        mpsc::channel(1).0,
     );
 
-    let event: SocketEvent = serde_json::from_value(json!({
-        "type": "StateChanged",
-        "namespace": "core.RWE",
-        "desc": "/desc",
-        "source": "/device/device-1",
-        "timestamp": "2024-01-02T00:00:00Z",
-        "properties": { "isBatteryLow": true }
-    }))
-    .unwrap();
+    let event = Received::read(
+        &json!({
+            "type": "StateChanged",
+            "namespace": "core.RWE",
+            "desc": "/desc",
+            "source": "/device/device-1",
+            "timestamp": "2024-01-02T00:00:00Z",
+            "properties": { "isBatteryLow": true }
+        })
+        .to_string(),
+    );
     events_tx.send(event).await.unwrap();
 
     let request = tokio::time::timeout(Duration::from_secs(10), webhook.recv())
@@ -268,17 +271,20 @@ async fn an_event_of_the_shc_reaches_whoever_listens_for_exposed_devices() {
         LiveFeed::new(),
         changes,
         mpsc::unbounded_channel().0,
+        mpsc::channel(1).0,
     );
 
-    let event: SocketEvent = serde_json::from_value(json!({
-        "type": "StateChanged",
-        "namespace": "core.RWE",
-        "desc": "/desc",
-        "source": "/capability/cap-1",
-        "timestamp": "2024-01-02T00:00:00Z",
-        "properties": { "isOpen": true }
-    }))
-    .unwrap();
+    let event = Received::read(
+        &json!({
+            "type": "StateChanged",
+            "namespace": "core.RWE",
+            "desc": "/desc",
+            "source": "/capability/cap-1",
+            "timestamp": "2024-01-02T00:00:00Z",
+            "properties": { "isOpen": true }
+        })
+        .to_string(),
+    );
     events_tx.send(event).await.unwrap();
 
     let change = tokio::time::timeout(Duration::from_secs(5), stream.next())

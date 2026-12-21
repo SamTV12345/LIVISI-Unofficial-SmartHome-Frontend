@@ -842,6 +842,20 @@
       "status_failed": "Échoué",
       "status_dead": "Abandonné"
     },
+    "unrecognized_events": {
+      "title": "Événements inconnus",
+      "description": "Événements de la centrale pour lesquels la passerelle n'a pas de type, avec leur contenu tel que reçu. Les 20 plus récents de chaque sorte sont conservés. Pour les faire prendre en charge, exportez-les et transmettez-les.",
+      "none": "Aucun événement inconnu n'est arrivé jusqu'à présent.",
+      "load_failed": "Les événements inconnus n'ont pas pu être chargés.",
+      "export": "Exporter",
+      "export_failed": "L'exportation a échoué.",
+      "reason": "Raison",
+      "source": "Source",
+      "no_type": "Sans type",
+      "reason_malformed": "Événement non valide",
+      "reason_unknown_properties": "Propriétés inconnues",
+      "reason_unknown_data": "Données inconnues"
+    },
     "controller": {
       "cpu": "CPU",
       "description": "Charge système du contrôleur SmartHome",

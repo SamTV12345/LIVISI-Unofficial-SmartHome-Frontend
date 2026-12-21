@@ -3,7 +3,7 @@
 
 use std::time::Duration;
 
-use livisi_shc::{ShcClient, SocketEvent, listener};
+use livisi_shc::{Received, ShcClient, SocketEvent, listener};
 use livisi_shc_mock::{MockShc, PASSWORD, USERNAME};
 use serde_json::json;
 use tokio::sync::mpsc;
@@ -26,7 +26,18 @@ fn event(source: &str) -> serde_json::Value {
     })
 }
 
-async fn started() -> (MockShc, mpsc::Receiver<SocketEvent>) {
+async fn next(rx: &mut mpsc::Receiver<Received>) -> Received {
+    timeout(Duration::from_secs(5), rx.recv())
+        .await
+        .unwrap()
+        .unwrap()
+}
+
+fn event_of(received: Received) -> SocketEvent {
+    received.event.expect("an event")
+}
+
+async fn started() -> (MockShc, mpsc::Receiver<Received>) {
     credentials();
     let mock = MockShc::start().await;
     let client = ShcClient::new(mock.base_url()).with_events_port(mock.addr().port());
@@ -47,10 +58,7 @@ async fn started() -> (MockShc, mpsc::Receiver<SocketEvent>) {
 async fn events_arrive_parsed_and_the_socket_authenticates_with_a_fresh_token() {
     let (mock, mut rx) = started().await;
     mock.push_event(event("/capability/abc"));
-    let got = timeout(Duration::from_secs(5), rx.recv())
-        .await
-        .unwrap()
-        .unwrap();
+    let got = event_of(next(&mut rx).await);
     assert_eq!(got.source, "/capability/abc");
     assert_eq!(got.r#type, "StateChanged");
     assert_eq!(mock.socket_tokens(), vec!["token-1".to_string()]);
@@ -58,14 +66,14 @@ async fn events_arrive_parsed_and_the_socket_authenticates_with_a_fresh_token() 
 }
 
 #[tokio::test]
-async fn malformed_payloads_are_skipped_without_closing_the_socket() {
+async fn malformed_payloads_are_reported_without_closing_the_socket() {
     let (mock, mut rx) = started().await;
     mock.push_raw("this is not json");
     mock.push_event(event("/device/x"));
-    let got = timeout(Duration::from_secs(5), rx.recv())
-        .await
-        .unwrap()
-        .unwrap();
+    let garbage = next(&mut rx).await;
+    assert!(garbage.event.is_none());
+    assert_eq!(garbage.unrecognized.unwrap().payload, "this is not json");
+    let got = event_of(next(&mut rx).await);
     assert_eq!(got.source, "/device/x");
 }
 
@@ -90,10 +98,7 @@ async fn a_dropped_connection_is_reestablished_with_a_new_token() {
         tokio::time::sleep(Duration::from_millis(20)).await;
     }
     mock.push_event(event("/capability/after"));
-    let got = timeout(Duration::from_secs(5), rx.recv())
-        .await
-        .unwrap()
-        .unwrap();
+    let got = event_of(next(&mut rx).await);
     assert_eq!(got.source, "/capability/after");
     mock.assert_clean();
 }

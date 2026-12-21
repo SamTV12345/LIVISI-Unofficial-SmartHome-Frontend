@@ -485,6 +485,27 @@
         }
       }
     },
+    "/events/unrecognized": {
+      "get": {
+        "tags": [],
+        "operationId": "get_unrecognized_events_doc",
+        "responses": {
+          "200": {
+            "description": "Events of the controller the gateway has no type for, newest first; the newest 20 of each kind are kept",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UnrecognizedEventDoc"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/exposure/matter/pairing-window": {
       "post": {
         "tags": [],
@@ -2457,6 +2478,44 @@
               "null"
             ],
             "format": "int64"
+          }
+        }
+      },
+      "UnrecognizedEventDoc": {
+        "type": "object",
+        "description": "An event of the controller the gateway has no type for.",
+        "required": [
+          "id",
+          "receivedAt",
+          "reason",
+          "payload"
+        ],
+        "properties": {
+          "eventType": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "payload": {
+            "description": "The event as the controller sent it; a text when it was no JSON."
+          },
+          "reason": {
+            "type": "string",
+            "description": "`malformed`, `unknown_properties` or `unknown_data`."
+          },
+          "receivedAt": {
+            "type": "string"
+          },
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },

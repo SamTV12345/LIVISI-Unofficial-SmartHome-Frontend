@@ -19,6 +19,7 @@ use livisi_notifiers::HttpNotifier;
 use livisi_postgres::{
     PostgresAssetsRepository, PostgresDeviceKeysRepository, PostgresExposureStore,
     PostgresPluginTextsRepository, PostgresSettingsRepository, PostgresSnapshotRepository,
+    PostgresUnrecognizedEvents,
 };
 use livisi_restore::RestoreService;
 use livisi_sentry::application::SentryService;
@@ -63,6 +64,7 @@ pub(crate) struct AppState {
     pub plugin_texts: Arc<dyn PluginTextStore>,
     /// The device keys the user keeps here so they cannot get lost.
     pub device_keys: Arc<dyn DeviceKeyStore>,
+    pub unrecognized_events: PostgresUnrecognizedEvents,
     pub auth_runtime: AuthRuntime,
 }
 
@@ -242,6 +244,7 @@ impl Application {
         let assets = Arc::new(PostgresAssetsRepository::new(database.clone()).await?);
         let plugin_texts = Arc::new(PostgresPluginTextsRepository::new(database.clone()).await?);
         let device_keys = Arc::new(PostgresDeviceKeysRepository::new(database.clone()).await?);
+        let unrecognized_events = PostgresUnrecognizedEvents::new(database.clone()).await?;
         let changes = ChangeBus::new();
         let exposure_store = Arc::new(PostgresExposureStore::new(database.clone()).await?);
         let exposure = Arc::new(ExposureService::new(
@@ -294,6 +297,7 @@ impl Application {
                 live.clone(),
                 changes.clone(),
                 finds_tx,
+                ingest::spawn_recorder(unrecognized_events.clone()),
             );
             let classic = home.clone();
             livisi_shc::listener::spawn(
@@ -320,6 +324,7 @@ impl Application {
             resource_base_url: base_url.replace(":8080", ""),
             plugin_texts,
             device_keys,
+            unrecognized_events,
             auth_runtime: match settings.auth {
                 AuthSettings::Environment => {
                     let lookup: Lookup = &process_env;
