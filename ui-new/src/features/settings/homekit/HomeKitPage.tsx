@@ -42,7 +42,6 @@ const HomeKitPageContent = () => {
         body: {selected}
     });
     const count = selectedCount(data.devices);
-    const pairing = data.pairing ? {manualCode: data.pairing.manualCode} : data.pairing;
 
     return <PageComponent title={t("ui_new.homekit.page_title")} to="/settings">
         <div className="space-y-5 p-4 md:p-6">
@@ -70,7 +69,7 @@ const HomeKitPageContent = () => {
                     devices={data.devices}
                     onToggle={toggle}
                     busy={select.isPending}
-                    pairing={pairing}
+                    pairing={data.pairing}
                     failed={failed}
                 />
             )}

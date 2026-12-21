@@ -17,6 +17,7 @@ pub mod model;
 pub mod numbering;
 pub mod pairing;
 pub mod server;
+pub mod setup;
 pub mod srp;
 pub mod store;
 pub mod tlv;
@@ -46,6 +47,9 @@ pub const DEFAULT_PORT: u16 = 5541;
 const RETRY: Duration = Duration::from_secs(5);
 const SELECTION_CHECK: Duration = Duration::from_secs(5);
 const BRIDGE_NAME: &str = "LIVISI Bridge";
+/// Always a bridge, however many devices it offers: the QR code carries the category too, and it
+/// must not change with the selection.
+const CATEGORY: Category = Category::Bridge;
 
 #[derive(Debug, Clone)]
 pub struct Config {
@@ -72,15 +76,6 @@ fn kind_of(device: &ExposedDevice) -> Option<Kind> {
 /// Whether HAP can carry the device. What it cannot carry is not offered to select.
 pub fn supports(device: &ExposedDevice) -> bool {
     kind_of(device).is_some()
-}
-
-fn category_of(kind: Kind) -> Category {
-    match kind {
-        Kind::Switch => Category::Outlet,
-        Kind::Lamp | Kind::DimmableLight => Category::Lightbulb,
-        Kind::Contact => Category::Sensor,
-        Kind::Thermostat => Category::Thermostat,
-    }
 }
 
 fn reported_of(device: &ExposedDevice) -> Reported {
@@ -114,22 +109,36 @@ async fn selected_devices(service: &ExposureService) -> Result<Vec<ExposedDevice
 }
 
 /// What a person needs to pair a controller with this bridge, once it has made its identity -
-/// made the first time any device is offered to HomeKit. No QR code: HAP's QR payload is a
-/// tightly bit-packed format of its own, and the manual 8-digit code alone is sufficient for
-/// Apple Home's "Enter Code Manually" pairing flow.
+/// made the first time any device is offered to HomeKit.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PairingInfo {
     /// The code to type in, formatted as HAP shows it: `XXX-XX-XXX`.
     pub manual_code: String,
+    /// The text of the QR code, `X-HM://...`.
+    pub qr_text: String,
+    /// The side length of the QR code in modules.
+    pub qr_size: u32,
+    /// The modules of the QR code, row by row; `true` is dark.
+    pub qr_modules: Vec<bool>,
 }
 
 /// The bridge's current pairing code, or `None` before it has made an identity (nothing has ever
 /// been selected for HomeKit yet). Never makes one on its own - that only happens once the
 /// server actually has a device to serve.
 pub async fn pairing_info(store: &dyn ProtocolStore) -> Result<Option<PairingInfo>, String> {
-    Ok(store::setup_code(store, &protocol())
-        .await?
-        .map(|manual_code| PairingInfo { manual_code }))
+    let Some((device_id, manual_code)) = store::setup_data(store, &protocol()).await? else {
+        return Ok(None);
+    };
+    let qr_text = setup::setup_uri(&manual_code, CATEGORY, &setup::setup_id(&device_id))
+        .ok_or("the kept setup code is not one")?;
+    let (qr_size, qr_modules) =
+        setup::qr_modules(&qr_text).ok_or("the setup code does not fit a QR code")?;
+    Ok(Some(PairingInfo {
+        manual_code,
+        qr_text,
+        qr_size,
+        qr_modules,
+    }))
 }
 
 /// Starts the adapter on the given runtime; returns a handle that keeps running (and restarting
@@ -262,14 +271,8 @@ async fn serve(
     let mut tasks = Vec::new();
     let mut entries = Vec::new();
     let mut described = Vec::new();
-    let mut main_category = Category::Bridge;
     for device in &devices {
         let kind = kind_of(device).ok_or("a selected device is not supported")?;
-        if devices.len() == 1 {
-            // A bridge with exactly one accessory may advertise that accessory's own category,
-            // which is what HAP-NodeJS itself does and what gives the best icon in Apple Home.
-            main_category = category_of(kind);
-        }
         let shared = Arc::new(Shared::default());
         shared.update(reported_of(device), device.reachable);
         let (commands, mut inbox) = mpsc::unbounded_channel();
@@ -317,7 +320,7 @@ async fn serve(
         config_number,
         device_id: String::from_utf8_lossy(&identity.username).into_owned(),
         model: "LIVISI-Bridge-1".to_owned(),
-        category: main_category,
+        category: CATEGORY,
         paired,
     };
     let now_paired = *paired.borrow_and_update();

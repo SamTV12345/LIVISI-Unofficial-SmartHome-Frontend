@@ -119,13 +119,13 @@ pub async fn load_or_create_identity(
     Ok(identity)
 }
 
-/// The accessory's current setup code (`XXX-XX-XXX`), if an identity has already been made -
+/// The accessory's device id and its current setup code (`XXX-XX-XXX`), if an identity has already been made -
 /// without making one. Used to show the pairing code in the UI even when HomeKit itself is not
 /// currently running (no device selected yet).
-pub async fn setup_code(
+pub async fn setup_data(
     store: &dyn ProtocolStore,
     protocol: &Protocol,
-) -> Result<Option<String>, String> {
+) -> Result<Option<(String, String)>, String> {
     let kept = store
         .load(protocol, IDENTITY_KEY)
         .await
@@ -133,7 +133,7 @@ pub async fn setup_code(
     Ok(kept
         .as_deref()
         .and_then(decode_identity)
-        .map(|(_username, setup_code, _key)| format_setup_code(&setup_code)))
+        .map(|(username, setup_code, _key)| (username, format_setup_code(&setup_code))))
 }
 
 /// The `aid` of each device in `wanted`, made the first time a device is offered and then kept.
@@ -416,7 +416,8 @@ mod tests {
         for _ in 0..2 {
             // Made the first time, read back the second.
             let identity = load_or_create_identity(&store, &protocol()).await.unwrap();
-            let shown = setup_code(&store, &protocol()).await.unwrap().unwrap();
+            let (device_id, shown) = setup_data(&store, &protocol()).await.unwrap().unwrap();
+            assert_eq!(identity.username, device_id.as_bytes());
             assert_eq!(identity.setup_code, shown.as_bytes());
             assert_eq!(shown.matches('-').count(), 2);
         }
