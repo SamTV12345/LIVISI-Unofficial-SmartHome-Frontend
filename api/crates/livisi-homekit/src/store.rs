@@ -8,11 +8,18 @@ use std::sync::{Arc, Mutex, PoisonError};
 use livisi_exposure::application::ProtocolStore;
 use livisi_exposure::domain::Protocol;
 use rand::Rng;
+use tokio::sync::watch;
 
-use crate::pairing::{AccessoryIdentity, PairingStore};
+use crate::numbering::{self, Configuration};
+use crate::pairing::{AccessoryIdentity, Pairing, PairingStore, forget};
 
 const IDENTITY_KEY: &str = "identity";
 const PAIRINGS_KEY: &str = "pairings";
+const AIDS_KEY: &str = "aids";
+const CONFIGURATION_KEY: &str = "configuration";
+
+/// Set in the length of a kept pairing's name when that controller is not an admin.
+const NOT_ADMIN: u16 = 0x8000;
 
 /// Digit strings HAP forbids as setup codes because they are trivially guessable (the same kind
 /// of list Matter's own pairing passcodes are checked against).
@@ -94,7 +101,7 @@ pub async fn load_or_create_identity(
     if let Some((username, setup_code, signing_key)) = kept.as_deref().and_then(decode_identity) {
         return Ok(AccessoryIdentity::from_signing_key_bytes(
             username.into_bytes(),
-            setup_code.into_bytes(),
+            format_setup_code(&setup_code).into_bytes(),
             signing_key,
         ));
     }
@@ -102,7 +109,7 @@ pub async fn load_or_create_identity(
     let setup_code = generate_setup_code();
     let identity = AccessoryIdentity::generate(
         username.clone().into_bytes(),
-        setup_code.clone().into_bytes(),
+        format_setup_code(&setup_code).into_bytes(),
     );
     let encoded = encode_identity(&username, &setup_code, &identity.signing_key_bytes());
     store
@@ -129,21 +136,67 @@ pub async fn setup_code(
         .map(|(_username, setup_code, _key)| format_setup_code(&setup_code)))
 }
 
-fn encode_pairings(pairings: &HashMap<Vec<u8>, [u8; 32]>) -> Vec<u8> {
+/// The `aid` of each device in `wanted`, made the first time a device is offered and then kept.
+pub async fn aids_for(
+    store: &dyn ProtocolStore,
+    protocol: &Protocol,
+    wanted: impl Iterator<Item = &str>,
+) -> Result<numbering::Assigned, String> {
+    let kept = store
+        .load(protocol, AIDS_KEY)
+        .await
+        .map_err(|error| error.0)?
+        .map(|bytes| numbering::decode_aids(&bytes))
+        .unwrap_or_default();
+    let assigned = numbering::assign(kept.clone(), wanted);
+    if assigned != kept {
+        store
+            .store(protocol, AIDS_KEY, &numbering::encode_aids(&assigned))
+            .await
+            .map_err(|error| error.0)?;
+    }
+    Ok(assigned)
+}
+
+/// The configuration number for accessories with this fingerprint; it grows when they changed
+/// since the last run.
+pub async fn config_number(
+    store: &dyn ProtocolStore,
+    protocol: &Protocol,
+    fingerprint: &str,
+) -> Result<u32, String> {
+    let kept = store
+        .load(protocol, CONFIGURATION_KEY)
+        .await
+        .map_err(|error| error.0)?
+        .and_then(|bytes| Configuration::decode(&bytes));
+    let current = Configuration::following(kept.clone(), fingerprint);
+    if kept.as_ref() != Some(&current) {
+        store
+            .store(protocol, CONFIGURATION_KEY, &current.encode())
+            .await
+            .map_err(|error| error.0)?;
+    }
+    Ok(current.number)
+}
+
+fn encode_pairings(pairings: &HashMap<Vec<u8>, Pairing>) -> Vec<u8> {
     let mut out = Vec::new();
-    for (username, public_key) in pairings {
-        out.extend_from_slice(&(username.len() as u16).to_le_bytes());
+    for (username, pairing) in pairings {
+        let flag = if pairing.admin { 0 } else { NOT_ADMIN };
+        out.extend_from_slice(&(username.len() as u16 | flag).to_le_bytes());
         out.extend_from_slice(username);
-        out.extend_from_slice(public_key);
+        out.extend_from_slice(&pairing.public_key);
     }
     out
 }
 
-fn decode_pairings(bytes: &[u8]) -> HashMap<Vec<u8>, [u8; 32]> {
+fn decode_pairings(bytes: &[u8]) -> HashMap<Vec<u8>, Pairing> {
     let mut pairings = HashMap::new();
     let mut offset = 0usize;
     while offset + 2 <= bytes.len() {
-        let len = u16::from_le_bytes([bytes[offset], bytes[offset + 1]]) as usize;
+        let head = u16::from_le_bytes([bytes[offset], bytes[offset + 1]]);
+        let len = (head & !NOT_ADMIN) as usize;
         offset += 2;
         let Some(username_end) = offset.checked_add(len) else {
             break;
@@ -159,7 +212,13 @@ fn decode_pairings(bytes: &[u8]) -> HashMap<Vec<u8>, [u8; 32]> {
         };
         let mut public_key = [0u8; 32];
         public_key.copy_from_slice(key_bytes);
-        pairings.insert(username.to_vec(), public_key);
+        pairings.insert(
+            username.to_vec(),
+            Pairing {
+                public_key,
+                admin: head & NOT_ADMIN == 0,
+            },
+        );
         offset = key_end;
     }
     pairings
@@ -171,7 +230,8 @@ fn decode_pairings(bytes: &[u8]) -> HashMap<Vec<u8>, [u8; 32]> {
 /// crash in the narrow window before that background save completes could lose the very latest
 /// pairing - acceptable here since pairings change rarely and HomeKit retries on failure.
 pub struct PersistentPairingStore {
-    pairings: Mutex<HashMap<Vec<u8>, [u8; 32]>>,
+    pairings: Mutex<HashMap<Vec<u8>, Pairing>>,
+    paired: watch::Sender<bool>,
     store: Arc<dyn ProtocolStore>,
     protocol: Protocol,
 }
@@ -184,13 +244,23 @@ impl PersistentPairingStore {
             .map_err(|error| error.0)?;
         let pairings = kept.as_deref().map(decode_pairings).unwrap_or_default();
         Ok(Self {
+            paired: watch::Sender::new(!pairings.is_empty()),
             pairings: Mutex::new(pairings),
             store,
             protocol,
         })
     }
 
-    fn persist(&self, snapshot: HashMap<Vec<u8>, [u8; 32]>) {
+    /// Whether anybody is paired, now and whenever that changes.
+    pub fn paired(&self) -> watch::Receiver<bool> {
+        self.paired.subscribe()
+    }
+
+    fn persist(&self, snapshot: HashMap<Vec<u8>, Pairing>) {
+        self.paired.send_if_modified(|paired| {
+            let now = !snapshot.is_empty();
+            std::mem::replace(paired, now) != now
+        });
         let store = self.store.clone();
         let protocol = self.protocol.clone();
         tokio::spawn(async move {
@@ -203,13 +273,13 @@ impl PersistentPairingStore {
 }
 
 impl PairingStore for PersistentPairingStore {
-    fn add_pairing(&mut self, controller_username: Vec<u8>, controller_public_key: [u8; 32]) {
+    fn add_pairing(&mut self, controller_username: Vec<u8>, pairing: Pairing) {
         let mut pairings = self.pairings.lock().unwrap_or_else(PoisonError::into_inner);
-        pairings.insert(controller_username, controller_public_key);
+        pairings.insert(controller_username, pairing);
         self.persist(pairings.clone());
     }
 
-    fn get_pairing(&self, controller_username: &[u8]) -> Option<[u8; 32]> {
+    fn get_pairing(&self, controller_username: &[u8]) -> Option<Pairing> {
         self.pairings
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
@@ -219,8 +289,17 @@ impl PairingStore for PersistentPairingStore {
 
     fn remove_pairing(&mut self, controller_username: &[u8]) {
         let mut pairings = self.pairings.lock().unwrap_or_else(PoisonError::into_inner);
-        pairings.remove(controller_username);
+        forget(&mut pairings, controller_username);
         self.persist(pairings.clone());
+    }
+
+    fn pairings(&self) -> Vec<(Vec<u8>, Pairing)> {
+        self.pairings
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .iter()
+            .map(|(name, pairing)| (name.clone(), *pairing))
+            .collect()
     }
 
     fn is_paired(&self) -> bool {
@@ -239,6 +318,13 @@ mod tests {
 
     fn protocol() -> Protocol {
         Protocol::new("homekit").unwrap()
+    }
+
+    fn pairing(key: u8, admin: bool) -> Pairing {
+        Pairing {
+            public_key: [key; 32],
+            admin,
+        }
     }
 
     #[test]
@@ -292,8 +378,8 @@ mod tests {
     #[test]
     fn pairings_encoding_round_trips_several_entries() {
         let mut pairings = HashMap::new();
-        pairings.insert(b"controller-1".to_vec(), [1u8; 32]);
-        pairings.insert(b"controller-2".to_vec(), [2u8; 32]);
+        pairings.insert(b"controller-1".to_vec(), pairing(1, true));
+        pairings.insert(b"controller-2".to_vec(), pairing(2, false));
         let encoded = encode_pairings(&pairings);
         assert_eq!(decode_pairings(&encoded), pairings);
     }
@@ -305,8 +391,11 @@ mod tests {
             .await
             .unwrap();
         assert!(!pairing_store.is_paired());
-        pairing_store.add_pairing(b"controller-1".to_vec(), [9u8; 32]);
-        assert_eq!(pairing_store.get_pairing(b"controller-1"), Some([9u8; 32]));
+        pairing_store.add_pairing(b"controller-1".to_vec(), pairing(9, true));
+        assert_eq!(
+            pairing_store.get_pairing(b"controller-1"),
+            Some(pairing(9, true))
+        );
 
         // The background persist task needs a moment to run.
         tokio::task::yield_now().await;
@@ -315,6 +404,38 @@ mod tests {
         let reloaded = PersistentPairingStore::load(store, protocol())
             .await
             .unwrap();
-        assert_eq!(reloaded.get_pairing(b"controller-1"), Some([9u8; 32]));
+        assert_eq!(
+            reloaded.get_pairing(b"controller-1"),
+            Some(pairing(9, true))
+        );
+    }
+
+    #[tokio::test]
+    async fn the_code_to_pair_with_is_the_one_shown_dashes_included() {
+        let store = Memory::default();
+        for _ in 0..2 {
+            // Made the first time, read back the second.
+            let identity = load_or_create_identity(&store, &protocol()).await.unwrap();
+            let shown = setup_code(&store, &protocol()).await.unwrap().unwrap();
+            assert_eq!(identity.setup_code, shown.as_bytes());
+            assert_eq!(shown.matches('-').count(), 2);
+        }
+    }
+
+    #[tokio::test]
+    async fn everybody_is_forgotten_with_the_last_admin_and_that_is_announced() {
+        let store: Arc<dyn ProtocolStore> = Arc::new(Memory::default());
+        let mut pairings = PersistentPairingStore::load(store, protocol())
+            .await
+            .unwrap();
+        let mut paired = pairings.paired();
+        pairings.add_pairing(b"admin".to_vec(), pairing(1, true));
+        pairings.add_pairing(b"guest".to_vec(), pairing(2, false));
+        assert!(*paired.borrow_and_update());
+
+        pairings.remove_pairing(b"admin");
+        assert!(!pairings.is_paired());
+        assert!(paired.has_changed().unwrap());
+        assert!(!*paired.borrow_and_update());
     }
 }

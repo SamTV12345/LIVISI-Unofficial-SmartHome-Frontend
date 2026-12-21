@@ -111,8 +111,7 @@ pub enum MdnsError {
 ///
 /// HAP requires re-announcing the service (a fresh `ServiceInfo` with the same instance name)
 /// whenever `config_number` or `paired` changes, since both are carried in the TXT record set
-/// that controllers cache; [`HapAdvertiser::update`] does this by unregistering the previous
-/// announcement and registering a new one.
+/// that controllers cache; [`HapAdvertiser::update`] does this by registering it again.
 ///
 /// Live registration talks to the network and is not exercised by this crate's unit tests (see
 /// the tests module below): it needs a real mDNS responder and is deferred to
@@ -143,12 +142,6 @@ impl HapAdvertiser {
         host_name: &str,
         addrs: &[std::net::IpAddr],
     ) -> Result<(), MdnsError> {
-        if let Some(fullname) = self.fullname.take() {
-            // Best-effort: if the previous announcement is already gone, there is nothing to
-            // undo before publishing the new one.
-            let _ = self.daemon.unregister(&fullname);
-        }
-
         let ip_strings: Vec<String> = addrs.iter().map(std::net::IpAddr::to_string).collect();
         let info = ServiceInfo::new(
             HAP_SERVICE_TYPE,
@@ -160,7 +153,15 @@ impl HapAdvertiser {
         )
         .map_err(MdnsError::ServiceInfo)?;
 
-        self.fullname = Some(info.get_fullname().to_owned());
+        // The daemon re-announces a service it knows already. Unregistering that one first would
+        // tell the controllers it went away, in the middle of their pairing.
+        let fullname = info.get_fullname().to_owned();
+        if let Some(previous) = self.fullname.replace(fullname.clone())
+            && previous != fullname
+        {
+            // Best-effort: if it is gone already, there is nothing to undo.
+            let _ = self.daemon.unregister(&previous);
+        }
         self.daemon.register(info).map_err(MdnsError::Register)
     }
 

@@ -1,0 +1,2 @@
+# The HomeKit controller Home Assistant uses; client_tests.rs drives the bridge with it.
+aiohomekit==4.0.1

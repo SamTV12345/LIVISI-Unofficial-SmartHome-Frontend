@@ -145,6 +145,7 @@ fn verify_ed25519(public_key: &[u8], message: &[u8], signature: &[u8]) -> bool {
 /// or [`AccessoryIdentity::generate`] a fresh one for a never-before-paired accessory.
 pub struct AccessoryIdentity {
     pub username: Vec<u8>,
+    /// With its dashes, `XXX-XX-XXX`: that is the form HAP feeds into SRP on both sides.
     pub setup_code: Vec<u8>,
     signing_key: SigningKey,
 }
@@ -182,31 +183,59 @@ impl AccessoryIdentity {
     }
 }
 
+/// What is remembered about a controller.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Pairing {
+    /// Its long-term Ed25519 public key.
+    pub public_key: [u8; 32],
+    /// Whether it may add, list and remove pairings. The one that did Pair-Setup may.
+    pub admin: bool,
+}
+
+/// Removes a controller, and all the others once no admin is left.
+pub(crate) fn forget(pairings: &mut HashMap<Vec<u8>, Pairing>, controller_username: &[u8]) {
+    pairings.remove(controller_username);
+    if !pairings.values().any(|pairing| pairing.admin) {
+        pairings.clear();
+    }
+}
+
 /// Where completed pairings (a controller's username and long-term public key) live. A real
 /// accessory needs this backed by durable storage (see the `ProtocolStore` pattern
 /// `livisi-matter` uses) so pairings survive a restart - wiring that in is a later integration
 /// step; [`InMemoryPairingStore`] is enough to develop and test the handshakes against.
 pub trait PairingStore: Send + Sync {
-    fn add_pairing(&mut self, controller_username: Vec<u8>, controller_public_key: [u8; 32]);
-    fn get_pairing(&self, controller_username: &[u8]) -> Option<[u8; 32]>;
+    /// Remembers a controller, or changes whether it is an admin if it is known already.
+    fn add_pairing(&mut self, controller_username: Vec<u8>, pairing: Pairing);
+    fn get_pairing(&self, controller_username: &[u8]) -> Option<Pairing>;
+    /// Forgets a controller. When the last admin goes, everybody else goes with it: nobody would
+    /// be left who may manage the pairings, and the accessory could never be set up again.
     fn remove_pairing(&mut self, controller_username: &[u8]);
+    fn pairings(&self) -> Vec<(Vec<u8>, Pairing)>;
     fn is_paired(&self) -> bool;
 }
 
 #[derive(Default)]
-pub struct InMemoryPairingStore(HashMap<Vec<u8>, [u8; 32]>);
+pub struct InMemoryPairingStore(HashMap<Vec<u8>, Pairing>);
 
 impl PairingStore for InMemoryPairingStore {
-    fn add_pairing(&mut self, controller_username: Vec<u8>, controller_public_key: [u8; 32]) {
-        self.0.insert(controller_username, controller_public_key);
+    fn add_pairing(&mut self, controller_username: Vec<u8>, pairing: Pairing) {
+        self.0.insert(controller_username, pairing);
     }
 
-    fn get_pairing(&self, controller_username: &[u8]) -> Option<[u8; 32]> {
+    fn get_pairing(&self, controller_username: &[u8]) -> Option<Pairing> {
         self.0.get(controller_username).copied()
     }
 
     fn remove_pairing(&mut self, controller_username: &[u8]) {
-        self.0.remove(controller_username);
+        forget(&mut self.0, controller_username);
+    }
+
+    fn pairings(&self) -> Vec<(Vec<u8>, Pairing)> {
+        self.0
+            .iter()
+            .map(|(name, pairing)| (name.clone(), *pairing))
+            .collect()
     }
 
     fn is_paired(&self) -> bool {
@@ -260,9 +289,9 @@ impl PairSetup {
         };
 
         match sequence {
-            states::M1 if matches!(self.state, PairSetupState::AwaitingM1) => {
-                self.handle_m1(identity)
-            }
+            // M1 always starts over: after a mistyped code the controller tries again on the same
+            // connection.
+            states::M1 => self.handle_m1(identity),
             states::M3 if matches!(self.state, PairSetupState::AwaitingM3(_)) => {
                 self.handle_m3(&fields)
             }
@@ -407,7 +436,13 @@ impl PairSetup {
 
         let mut client_key = [0u8; 32];
         client_key.copy_from_slice(client_ltpk);
-        store.add_pairing(client_username.clone(), client_key);
+        store.add_pairing(
+            client_username.clone(),
+            Pairing {
+                public_key: client_key,
+                admin: true,
+            },
+        );
 
         tlv::encode(&[
             (wire::STATE, states::M6.into()),
@@ -597,14 +632,14 @@ impl PairVerify {
 
         // We only verify controllers we remember from a completed Pair-Setup (or a later
         // /pairings addition) - if we disagree that we are paired, there is nothing to verify.
-        let Some(controller_public_key) = store.get_pairing(controller_username) else {
+        let Some(controller) = store.get_pairing(controller_username) else {
             return PairVerifyOutcome::failed(error_response(states::M4, errors::AUTHENTICATION));
         };
 
         let mut material = client_public_key.to_vec();
         material.extend_from_slice(controller_username);
         material.extend_from_slice(&accessory_public_key);
-        if !verify_ed25519(&controller_public_key, &material, proof) {
+        if !verify_ed25519(&controller.public_key, &material, proof) {
             return PairVerifyOutcome::failed(error_response(states::M4, errors::AUTHENTICATION));
         }
 
@@ -741,6 +776,13 @@ mod tests {
         }
     }
 
+    fn admin(public_key: [u8; 32]) -> Pairing {
+        Pairing {
+            public_key,
+            admin: true,
+        }
+    }
+
     fn setup_identity() -> AccessoryIdentity {
         AccessoryIdentity::generate(b"11:22:33:44:55:66".to_vec(), b"123-45-678".to_vec())
     }
@@ -799,7 +841,7 @@ mod tests {
     fn pair_setup_refuses_a_second_pairing() {
         let identity = setup_identity();
         let mut store = InMemoryPairingStore::default();
-        store.add_pairing(b"someone".to_vec(), [1u8; 32]);
+        store.add_pairing(b"someone".to_vec(), admin([1u8; 32]));
         let mut session = PairSetup::new();
 
         let m1_request = tlv::encode(&[(wire::STATE, states::M1.into())]);
@@ -870,7 +912,7 @@ mod tests {
 
         assert_eq!(
             store.get_pairing(&controller_username),
-            Some(controller_public_key)
+            Some(admin(controller_public_key))
         );
     }
 
@@ -884,7 +926,7 @@ mod tests {
         let controller_username = b"controller-1".to_vec();
         store.add_pairing(
             controller_username.clone(),
-            controller_key.verifying_key().to_bytes(),
+            admin(controller_key.verifying_key().to_bytes()),
         );
 
         let controller_secret = EphemeralSecret::random_from_rng(OsRng);
