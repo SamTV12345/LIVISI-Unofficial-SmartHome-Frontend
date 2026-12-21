@@ -232,7 +232,10 @@ async fn serve(
             // aid 1 is the bridge's own accessory (see `device::build_bridge_accessory`).
             aid: (index as u64) + 2,
             id: device.id.clone(),
-            name: device.name.clone(),
+            // The room, so devices of the same name in different rooms (a "Raumklima" in
+            // every room, say) are not shown as one device: HomeKit has no room grouping of
+            // its own for a bridged accessory's name to lean on.
+            name: device.friendly_name(),
             kind,
             shared,
             commands,

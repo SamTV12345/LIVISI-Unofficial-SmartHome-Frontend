@@ -319,7 +319,10 @@ fn serve(
             endpoint: endpoints::endpoint_of(&assigned, &device.id.0)
                 .ok_or("a selected device has no endpoint")?,
             unique_id: format!("livisi-{}", device.id.0),
-            name: device.name.clone(),
+            // The room, so devices of the same name in different rooms (a "Raumklima" in
+            // every room, say) are not shown as one device: Matter has no room grouping of
+            // its own for a bridged node's name to lean on.
+            name: device.friendly_name(),
             hooks,
             shared,
         });

@@ -84,6 +84,52 @@ impl ExposedDevice {
     pub fn can(&self, kind: AbilityKind) -> bool {
         self.abilities.iter().any(|ability| ability.kind() == kind)
     }
+
+    /// The name to show in a bridge to another ecosystem (Matter, HomeKit), where several rooms
+    /// can otherwise have a same-named device (a "Raumklima" or "Heizkörperthermostat" in every
+    /// room, say) that the other ecosystem has no room grouping to tell apart: the room appended
+    /// in parentheses, unless the device's own name already names it.
+    pub fn friendly_name(&self) -> String {
+        match &self.room {
+            Some(room) if !self.name.to_lowercase().contains(&room.to_lowercase()) => {
+                format!("{} ({room})", self.name)
+            }
+            _ => self.name.clone(),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn device(name: &str, room: Option<&str>) -> ExposedDevice {
+        ExposedDevice {
+            id: DeviceId("device-1".to_owned()),
+            name: name.to_owned(),
+            room: room.map(ToOwned::to_owned),
+            abilities: vec![],
+            reachable: true,
+        }
+    }
+
+    #[test]
+    fn friendly_name_appends_the_room_when_the_device_does_not_already_name_it() {
+        let it = device("Raumklima", Some("Büro"));
+        assert_eq!(it.friendly_name(), "Raumklima (Büro)");
+    }
+
+    #[test]
+    fn friendly_name_does_not_duplicate_a_room_the_device_name_already_has() {
+        let it = device("Heizkörperthermostat Küche", Some("Küche"));
+        assert_eq!(it.friendly_name(), "Heizkörperthermostat Küche");
+    }
+
+    #[test]
+    fn friendly_name_is_unchanged_without_a_room() {
+        let it = device("Aussenkamera", None);
+        assert_eq!(it.friendly_name(), "Aussenkamera");
+    }
 }
 
 /// What a listener of a protocol is told.
