@@ -11,6 +11,7 @@ pub mod mdns;
 mod memory;
 pub mod model;
 pub mod pairing;
+pub mod server;
 pub mod srp;
 pub mod store;
 pub mod tlv;

@@ -41,6 +41,7 @@ const LENGTH_PREFIX_LEN: usize = 2;
 ///
 /// This module only consumes these keys to frame and (de)encrypt traffic; deriving them
 /// (HKDF over the shared secret) is the Pair-Verify module's job.
+#[derive(Clone, Copy)]
 pub struct SessionKeys {
     pub accessory_to_controller_key: [u8; 32],
     pub controller_to_accessory_key: [u8; 32],

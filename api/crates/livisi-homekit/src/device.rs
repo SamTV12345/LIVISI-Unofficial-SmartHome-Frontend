@@ -149,7 +149,7 @@ fn accessory_information(aid: u64, name: &str, kind: Kind) -> model::Service {
 }
 
 /// The current value of one characteristic, as HAP's JSON wants it.
-fn read_value(trait_: Trait, reported: &Reported) -> Value {
+pub(crate) fn read_value(trait_: Trait, reported: &Reported) -> Value {
     match trait_ {
         Trait::On => json!(reported.on.unwrap_or(false)),
         Trait::Brightness => json!(reported.percent.unwrap_or(0)),
@@ -263,6 +263,39 @@ pub fn build_accessory(aid: u64, name: &str, kind: Kind, reported: &Reported) ->
     model::Accessory::new(aid)
         .add_service(accessory_information(aid, name, kind))
         .add_service(main)
+}
+
+/// Builds the bridge's own accessory (`aid` 1): just the accessory information service, like a
+/// real HAP bridge's main accessory - the devices themselves are the ones with a main service.
+pub fn build_bridge_accessory(aid: u64, name: &str) -> model::Accessory {
+    model::Accessory::new(aid).add_service(
+        model::Service::new(1, uuids::service::ACCESSORY_INFORMATION)
+            .add_characteristic(
+                Characteristic::new(2, uuids::characteristic::IDENTIFY, Format::Bool)
+                    .with_perms(vec![Perm::PairedWrite]),
+            )
+            .add_characteristic(string_characteristic(
+                3,
+                uuids::characteristic::MANUFACTURER,
+                "LIVISI (inoffiziell)",
+            ))
+            .add_characteristic(string_characteristic(
+                4,
+                uuids::characteristic::MODEL,
+                "LIVISI Bridge",
+            ))
+            .add_characteristic(string_characteristic(5, uuids::characteristic::NAME, name))
+            .add_characteristic(string_characteristic(
+                6,
+                uuids::characteristic::SERIAL_NUMBER,
+                "livisi-bridge",
+            ))
+            .add_characteristic(string_characteristic(
+                7,
+                uuids::characteristic::FIRMWARE_REVISION,
+                "1.0.0",
+            )),
+    )
 }
 
 /// The [`Trait`] a given iid of a given kind's accessory is, if any (iids 1-7 are the accessory
