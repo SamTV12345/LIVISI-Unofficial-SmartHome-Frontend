@@ -680,6 +680,8 @@
       "delete": "Delete message"
     },
     "on_off": {
+      "off_upper": "Off upper",
+      "on_upper": "On upper",
       "switch_failed": "Switch failed",
       "switch_off": "Switch off",
       "switch_on": "Switch on",

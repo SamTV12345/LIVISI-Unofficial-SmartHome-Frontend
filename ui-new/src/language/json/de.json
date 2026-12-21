@@ -2584,6 +2584,8 @@
     },
     "on_off": {
       "energy_month": "Verbrauch (Monat)",
+      "off_upper": "Ausgeschaltet",
+      "on_upper": "Eingeschaltet",
       "power": "Leistung",
       "switch_failed": "Schaltvorgang fehlgeschlagen.",
       "switch_off": "Schalter aus",
