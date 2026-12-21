@@ -31,7 +31,7 @@ const CATEGORY_LABELS: Record<string, string> = {
     ClimateId: "Klima",
     EntertainmentId: "Unterhaltung",
     SecurityId: "Sicherheit",
-    StatesId: "Zustaende",
+    StatesId: "Zustände",
     DoorsId: "Tueren & Fenster",
     OutsideId: "Aussen",
     EnergyId: "Energie",
@@ -41,15 +41,15 @@ const CATEGORY_LABELS: Record<string, string> = {
 
 const EVENT_TYPE_LABELS: Record<string, string> = {
     ButtonPressed: "Tastendruck",
-    StateChanged: "Statusaenderung"
+    StateChanged: "Statusänderung"
 };
 
 const ACTION_TYPE_LABELS: Record<string, string> = {
     SwitchOnWithOffTimer: "Einschalten mit Abschalttimer",
     SetState: "Status setzen",
     SendNotification: "Benachrichtigung senden",
-    SetTrigger: "Ausloeser setzen",
-    Execute: "Ausfuehren"
+    SetTrigger: "Auslöser setzen",
+    Execute: "Ausführen"
 };
 
 const readStringValue = (value: unknown): string | undefined => {
@@ -359,7 +359,7 @@ export const buildAutomationPresentationLookup = (allThings?: AllThingsResponse)
 
 const summarizeTriggerChips = (trigger: unknown, lookup?: AutomationPresentationLookup): string[] => {
     if (!trigger || typeof trigger !== "object") {
-        return ["Ausloeser"];
+        return ["Auslöser"];
     }
 
     const triggerObject = trigger as Record<string, unknown>;
@@ -411,7 +411,7 @@ const summarizeTriggerChips = (trigger: unknown, lookup?: AutomationPresentation
         return [humanizeIdentifier(triggerType)];
     }
 
-    return ["Ausloeser"];
+    return ["Auslöser"];
 };
 
 const summarizeActionChips = (action: InteractionAction, lookup?: AutomationPresentationLookup): string[] => {

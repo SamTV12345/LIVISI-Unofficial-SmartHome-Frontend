@@ -255,34 +255,34 @@ describe("validateAutomationRuleDrafts", () => {
 
     it("names the rule that is wrong", () => {
         const broken = {...valid(), trigger: {kind: "button", source: "", namespace: "x", buttonIndex: 1} as never};
-        expect(validateAutomationRuleDrafts([valid(), broken])).toBe("Regel 2: Kein Ausloeser-Geraet gewaehlt.");
+        expect(validateAutomationRuleDrafts([valid(), broken])).toBe("Regel 2: Kein Auslöser-Gerät gewählt.");
     });
 
     it("checks the button range", () => {
         for (const buttonIndex of [0, 9]) {
             const draft = {...valid(), trigger: {kind: "button", source: "a", namespace: "x", buttonIndex} as never};
-            expect(validateAutomationRuleDrafts([draft])).toBe("Regel 1: Ungueltige Taste.");
+            expect(validateAutomationRuleDrafts([draft])).toBe("Regel 1: Ungültige Taste.");
         }
     });
 
     it("checks the weekly trigger", () => {
         const weekly = (patch: object) => ({...valid(), trigger: {kind: "weekly", source: "a", namespace: "x", startTime: "06:00", dayOfWeek: 1, recurrenceInterval: 1, ...patch} as never});
-        expect(validateAutomationRuleDrafts([weekly({source: ""})])).toBe("Regel 1: Kein Zeit-Ausloeser gewaehlt.");
+        expect(validateAutomationRuleDrafts([weekly({source: ""})])).toBe("Regel 1: Kein Zeit-Auslöser gewählt.");
         for (const startTime of ["6:00", "24:00", "12:60", "", "12:00:00"]) {
-            expect(validateAutomationRuleDrafts([weekly({startTime})])).toBe("Regel 1: Zeitformat ungueltig.");
+            expect(validateAutomationRuleDrafts([weekly({startTime})])).toBe("Regel 1: Zeitformat ungültig.");
         }
         expect(validateAutomationRuleDrafts([weekly({startTime: "23:59"})])).toBeUndefined();
     });
 
     it("checks every action kind", () => {
         const withAction = (action: object) => ({...valid(), action: action as never});
-        expect(validateAutomationRuleDrafts([withAction({kind: "switchTimer", target: "", delaySeconds: 1})])).toBe("Regel 1: Kein Zielgeraet gewaehlt.");
+        expect(validateAutomationRuleDrafts([withAction({kind: "switchTimer", target: "", delaySeconds: 1})])).toBe("Regel 1: Kein Zielgerät gewählt.");
         expect(validateAutomationRuleDrafts([withAction({kind: "switchTimer", target: "a", delaySeconds: -1})])).toBe("Regel 1: Timer darf nicht negativ sein.");
-        expect(validateAutomationRuleDrafts([withAction({kind: "onState", target: "", value: true})])).toBe("Regel 1: Kein Zielgeraet gewaehlt.");
-        expect(validateAutomationRuleDrafts([withAction({kind: "setpoint", target: "", temperature: 20})])).toBe("Regel 1: Kein Zielgeraet gewaehlt.");
+        expect(validateAutomationRuleDrafts([withAction({kind: "onState", target: "", value: true})])).toBe("Regel 1: Kein Zielgerät gewählt.");
+        expect(validateAutomationRuleDrafts([withAction({kind: "setpoint", target: "", temperature: 20})])).toBe("Regel 1: Kein Zielgerät gewählt.");
         expect(validateAutomationRuleDrafts([withAction({kind: "setpoint", target: "a", temperature: 5.5})])).toBe("Regel 1: Solltemperatur ausserhalb 6-30 °C.");
         expect(validateAutomationRuleDrafts([withAction({kind: "setpoint", target: "a", temperature: 31})])).toBe("Regel 1: Solltemperatur ausserhalb 6-30 °C.");
-        expect(validateAutomationRuleDrafts([withAction({kind: "notify", target: "", params: {}})])).toBe("Regel 1: Kein Benachrichtigungsziel gewaehlt.");
+        expect(validateAutomationRuleDrafts([withAction({kind: "notify", target: "", params: {}})])).toBe("Regel 1: Kein Benachrichtigungsziel gewählt.");
         expect(validateAutomationRuleDrafts([withAction({kind: "setpoint", target: "a", temperature: 6})])).toBeUndefined();
     });
 

@@ -204,7 +204,7 @@ describe("HomeScreen", () => {
 
     await userEvent.click(page.getByRole("button", { name: /show histories/i }));
 
-    await expect.element(page.getByText("No history 24h")).toBeInTheDocument();
+    await expect.element(page.getByText("No values from the last 24 hours")).toBeInTheDocument();
   });
 
   it("shows 'No climate devices' when there are no VRCC devices", async () => {
@@ -256,7 +256,7 @@ describe("HomeScreen", () => {
     await userEvent.click(page.getByRole("button", { name: /show histories/i }));
 
     await expect.element(page.getByRole("button", { name: /^kitchen$/i })).toBeInTheDocument();
-    await expect.element(page.getByText("No history 24h")).not.toBeInTheDocument();
+    await expect.element(page.getByText("No values from the last 24 hours")).not.toBeInTheDocument();
   });
 
   it("rolls back switch state and shows an error when action call fails", async () => {
@@ -276,7 +276,7 @@ describe("HomeScreen", () => {
     const toggle = page.getByRole("button", { name: /switch on/i });
     await userEvent.click(toggle);
 
-    await expect.element(page.getByText("Switch failed")).toBeInTheDocument();
+    await expect.element(page.getByText("Switching failed.")).toBeInTheDocument();
     await expect.element(page.getByRole("button", { name: /switch on/i })).toBeInTheDocument();
   });
 });

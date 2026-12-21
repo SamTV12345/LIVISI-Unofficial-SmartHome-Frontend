@@ -110,36 +110,36 @@ export const validateAutomationRuleDrafts = (drafts: AutomationRuleDraft[]): str
         if (!draft.editable) continue;
 
         if (draft.trigger.kind === "button") {
-            if (!draft.trigger.source) return `Regel ${index + 1}: Kein Ausloeser-Geraet gewaehlt.`;
-            if (draft.trigger.buttonIndex < 1 || draft.trigger.buttonIndex > 8) return `Regel ${index + 1}: Ungueltige Taste.`;
+            if (!draft.trigger.source) return `Regel ${index + 1}: Kein Auslöser-Gerät gewählt.`;
+            if (draft.trigger.buttonIndex < 1 || draft.trigger.buttonIndex > 8) return `Regel ${index + 1}: Ungültige Taste.`;
         }
         if (draft.trigger.kind === "sun") {
             if (!draft.trigger.source) return `Regel ${index + 1}: Kein Sonnenstand-Dienst vorhanden.`;
             if (draft.trigger.offsetMinutes < SUN_OFFSET.min || draft.trigger.offsetMinutes > SUN_OFFSET.max) return `Regel ${index + 1}: Versatz ausserhalb ${SUN_OFFSET.min} bis ${SUN_OFFSET.max} Minuten.`;
         }
         if (draft.trigger.kind === "weekly") {
-            if (!draft.trigger.source) return `Regel ${index + 1}: Kein Zeit-Ausloeser gewaehlt.`;
-            if (!validTime(draft.trigger.startTime)) return `Regel ${index + 1}: Zeitformat ungueltig.`;
+            if (!draft.trigger.source) return `Regel ${index + 1}: Kein Zeit-Auslöser gewählt.`;
+            if (!validTime(draft.trigger.startTime)) return `Regel ${index + 1}: Zeitformat ungültig.`;
         }
 
         if (draft.action.kind === "switchTimer") {
-            if (!draft.action.target) return `Regel ${index + 1}: Kein Zielgeraet gewaehlt.`;
+            if (!draft.action.target) return `Regel ${index + 1}: Kein Zielgerät gewählt.`;
             if (draft.action.delaySeconds < 0) return `Regel ${index + 1}: Timer darf nicht negativ sein.`;
         }
         if (draft.action.kind === "onState") {
-            if (!draft.action.target) return `Regel ${index + 1}: Kein Zielgeraet gewaehlt.`;
+            if (!draft.action.target) return `Regel ${index + 1}: Kein Zielgerät gewählt.`;
         }
         if (draft.action.kind === "setpoint") {
-            if (!draft.action.target) return `Regel ${index + 1}: Kein Zielgeraet gewaehlt.`;
+            if (!draft.action.target) return `Regel ${index + 1}: Kein Zielgerät gewählt.`;
             if (draft.action.temperature < 6 || draft.action.temperature > 30) return `Regel ${index + 1}: Solltemperatur ausserhalb 6-30 °C.`;
         }
         if (draft.action.kind === "level") {
-            if (!draft.action.target) return `Regel ${index + 1}: Kein Zielgeraet gewaehlt.`;
+            if (!draft.action.target) return `Regel ${index + 1}: Kein Zielgerät gewählt.`;
             const {min, max} = LEVEL_RANGES[draft.action.property];
             if (draft.action.value < min || draft.action.value > max) return `Regel ${index + 1}: Wert ausserhalb ${min}-${max}.`;
         }
         if (draft.action.kind === "notify") {
-            if (!draft.action.target) return `Regel ${index + 1}: Kein Benachrichtigungsziel gewaehlt.`;
+            if (!draft.action.target) return `Regel ${index + 1}: Kein Benachrichtigungsziel gewählt.`;
         }
     }
 
