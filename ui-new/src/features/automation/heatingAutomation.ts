@@ -408,7 +408,7 @@ export const validateHeatingPeriods = (periods: HeatingPeriod[]): string | undef
     for (let index = 0; index < normalized.length; index++) {
         const period = normalized[index];
         if (period.startMinutes < 0 || period.endMinutes > MINUTES_PER_DAY || period.startMinutes >= period.endMinutes) {
-            return `Ungueltiger Zeitraum ${index + 1}.`;
+            return `Ungültiger Zeitraum ${index + 1}.`;
         }
     }
 

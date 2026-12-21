@@ -44,7 +44,7 @@ describe("ServicesScreen", () => {
 
     await renderServicesScreen();
 
-    await expect.element(page.getByText("No sun times")).toBeInTheDocument();
+    await expect.element(page.getByText("No sun times available.")).toBeInTheDocument();
   });
 
   it("shows fallback text, not a crashed page, when no geo-location is set yet", async () => {
@@ -58,7 +58,7 @@ describe("ServicesScreen", () => {
 
     await renderServicesScreen();
 
-    await expect.element(page.getByText("No sun times")).toBeInTheDocument();
+    await expect.element(page.getByText("No sun times available.")).toBeInTheDocument();
     // The rest of the page must still be usable - this used to throw into
     // the app's root error boundary and take the whole page down with it.
     await expect.element(page.getByRole("button", { name: /mobile access/i })).toBeInTheDocument();
@@ -75,8 +75,8 @@ describe("ServicesScreen", () => {
 
     await renderServicesScreen();
 
-    await expect.element(page.getByText("Next sunrise")).toBeInTheDocument();
-    await expect.element(page.getByText("Next sunset")).toBeInTheDocument();
+    await expect.element(page.getByText(/^Next sunrise: /)).toBeInTheDocument();
+    await expect.element(page.getByText(/^Next sunset: /)).toBeInTheDocument();
   });
 });
 

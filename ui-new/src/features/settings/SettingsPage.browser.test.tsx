@@ -96,7 +96,7 @@ describe("SettingsPage", () => {
 
     await renderSettingsPage();
 
-    await userEvent.click(page.getByRole("button", { name: /logout/i }));
+    await userEvent.click(page.getByRole("button", { name: /log out/i }));
 
     await expect.element(page.getByText("Login Route")).toBeInTheDocument();
     expect(localStorage.getItem("auth")).toBeNull();

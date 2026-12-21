@@ -116,7 +116,7 @@ describe("summarizeRule", () => {
 
     it("has generic chips for what it cannot read", () => {
         const preview = summarizeRule({triggers: ["text", {}], actions: [{namespace: "x", params: {}}]});
-        expect(preview.whenChips).toEqual(["Ausloeser"]);
+        expect(preview.whenChips).toEqual(["Auslöser"]);
         expect(preview.thenChips).toEqual(["Aktion"]);
         expect(preview.triggerCount).toBe(2);
     });
@@ -127,7 +127,7 @@ describe("summarizeRule", () => {
             constraints: [{eventType: "StateChanged", source: "/capability/lamp-1"}],
             actions: []
         }, lookup);
-        expect(preview.whenChips).toEqual(["Statusaenderung", "Lampe"]);
+        expect(preview.whenChips).toEqual(["Statusänderung", "Lampe"]);
         expect(preview.triggerCount).toBe(2);
     });
 

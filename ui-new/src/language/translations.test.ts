@@ -34,4 +34,24 @@ describe("translations of the UI", () => {
     });
     expect(empty).toEqual([]);
   });
+
+  const textAt = (translations: { ui_new: unknown }, key: string) =>
+    String(key.split(".").reduce<unknown>((node, part) => (node as Record<string, unknown>)[part], translations.ui_new));
+  const placeholders = (text: string) => (text.match(/\{\{\w+\}\}/g) ?? []).sort().join();
+
+  it.each([
+    ["English", en],
+    ["French", fr]
+  ])("%s uses the same placeholders as German", (_language, translations) => {
+    const different = german.filter((key) => placeholders(textAt(de, key)) !== placeholders(textAt(translations, key)));
+    expect(different).toEqual([]);
+  });
+
+  it.each([
+    ["German", de],
+    ["English", en],
+    ["French", fr]
+  ])("%s has no malformed placeholders", (_language, translations) => {
+    expect(german.filter((key) => /(^|[^{])\{[^{]/.test(textAt(translations, key)))).toEqual([]);
+  });
 });
