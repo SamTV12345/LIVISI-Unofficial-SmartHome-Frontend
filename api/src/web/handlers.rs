@@ -488,22 +488,31 @@ fn ability_name(ability: &Ability) -> &'static str {
     }
 }
 
+/// What a person needs to pair the gateway: a QR code to scan and the code to type in.
+fn pairing_json(manual_code: &str, qr_text: &str, qr_size: u32, qr_modules: &[bool]) -> Value {
+    // One character per module, row by row: small, and the page needs no QR library.
+    let modules: String = qr_modules
+        .iter()
+        .map(|dark| if *dark { '1' } else { '0' })
+        .collect();
+    json!({
+        "manualCode": manual_code,
+        "qrText": qr_text,
+        "qrSize": qr_size,
+        "qrModules": modules,
+    })
+}
+
 /// What a person needs to pair the gateway with Matter, once there is something.
 async fn matter_pairing(state: &AppState) -> Option<Value> {
     match livisi_matter::pairing_info(state.protocol_store.as_ref()).await {
         Ok(info) => info.map(|info| {
-            // One character per module, row by row: small, and the page needs no QR library.
-            let modules: String = info
-                .qr_modules
-                .iter()
-                .map(|dark| if *dark { '1' } else { '0' })
-                .collect();
-            json!({
-                "manualCode": info.manual_code,
-                "qrText": info.qr_text,
-                "qrSize": info.qr_size,
-                "qrModules": modules,
-            })
+            pairing_json(
+                &info.manual_code,
+                &info.qr_text,
+                info.qr_size,
+                &info.qr_modules,
+            )
         }),
         Err(error) => {
             log::warn!("Could not read the Matter pairing: {error}");
@@ -512,12 +521,17 @@ async fn matter_pairing(state: &AppState) -> Option<Value> {
     }
 }
 
-/// What a person needs to pair the gateway with HomeKit, once there is something: a setup code
-/// to type into Apple Home's "Enter Code Manually" flow. No QR code (see `livisi-homekit`'s own
-/// docs for why): the manual code alone is enough.
+/// What a person needs to pair the gateway with HomeKit, once there is something.
 async fn homekit_pairing(state: &AppState) -> Option<Value> {
     match livisi_homekit::pairing_info(state.protocol_store.as_ref()).await {
-        Ok(info) => info.map(|info| json!({ "manualCode": info.manual_code })),
+        Ok(info) => info.map(|info| {
+            pairing_json(
+                &info.manual_code,
+                &info.qr_text,
+                info.qr_size,
+                &info.qr_modules,
+            )
+        }),
         Err(error) => {
             log::warn!("Could not read the HomeKit pairing: {error}");
             None

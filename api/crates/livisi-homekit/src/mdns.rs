@@ -4,6 +4,7 @@
 //! HAP-NodeJS's `src/lib/Advertiser.ts` (`CiaoAdvertiser::createTxt`, the `StatusFlag` and
 //! `PairingFeatureFlag` enums) and `src/lib/Accessory.ts` (the `Categories` enum).
 
+use crate::setup::{setup_hash, setup_id};
 use std::collections::HashMap;
 
 use mdns_sd::{ServiceDaemon, ServiceInfo};
@@ -90,6 +91,10 @@ impl HapServiceRecord {
         txt.insert("s#".to_owned(), "1".to_owned());
         txt.insert("sf".to_owned(), status_flags.to_string());
         txt.insert("ci".to_owned(), (self.category as u16).to_string());
+        txt.insert(
+            "sh".to_owned(),
+            setup_hash(&setup_id(&self.device_id), &self.device_id),
+        );
         txt
     }
 }
@@ -205,6 +210,8 @@ mod tests {
         assert_eq!(txt.get("s#"), Some(&"1".to_owned()));
         assert_eq!(txt.get("sf"), Some(&"1".to_owned())); // NOT_PAIRED bit set
         assert_eq!(txt.get("ci"), Some(&"1".to_owned())); // Category::Other
+        let id = setup_id("11:22:33:44:55:66");
+        assert_eq!(txt.get("sh"), Some(&setup_hash(&id, "11:22:33:44:55:66")));
     }
 
     #[test]
