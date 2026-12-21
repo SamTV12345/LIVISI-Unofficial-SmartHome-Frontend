@@ -43,7 +43,13 @@ async fn it_logs_in_once_and_uses_that_token_for_the_initial_requests() {
         (first.method.as_str(), first.path.as_str()),
         ("POST", "/auth/token")
     );
-    for call in requests.iter().skip(1).filter(|r| r.path != "/events") {
+    // The event socket has a login of its own, which may already be among these.
+    let of_the_socket = ["/auth/token", "/events"];
+    for call in requests
+        .iter()
+        .skip(1)
+        .filter(|r| !of_the_socket.contains(&r.path.as_str()))
+    {
         assert_eq!(
             call.bearer(),
             Some("token-1"),
