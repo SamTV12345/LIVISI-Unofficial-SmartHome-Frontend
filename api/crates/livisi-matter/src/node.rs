@@ -151,6 +151,17 @@ impl Bridged {
     }
 }
 
+/// The endpoints of the node, in ascending order. `rs-matter` walks through them by number and
+/// relies on that: out of order it starts again and again, and a controller that subscribes is
+/// sent reports without end. Devices are ordered by their id, not by the endpoint they were once
+/// given.
+fn endpoint_definitions(devices: &[Bridged]) -> Vec<Endpoint<'static>> {
+    let mut endpoints = vec![ROOT, AGGREGATOR];
+    endpoints.extend(devices.iter().map(Bridged::endpoint_definition));
+    endpoints.sort_by_key(|endpoint| endpoint.id);
+    endpoints
+}
+
 /// Where in Postgres the handlers of an endpoint keep their attributes. Distinct per handler kind.
 fn on_off_key(endpoint: u16) -> u16 {
     VENDOR_KEYS_START + 0x10 + endpoint
@@ -296,8 +307,7 @@ pub async fn run(
     }
     let endpoints_handler = Endpoints { slots };
 
-    let mut endpoints = vec![ROOT, AGGREGATOR];
-    endpoints.extend(devices.iter().map(Bridged::endpoint_definition));
+    let endpoints = endpoint_definitions(devices);
     let node = Node::new(&endpoints);
 
     let mut matter = pin!(stack.run_eth(
@@ -357,4 +367,30 @@ fn data_model<'a>(
                 Async(devices),
             ),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Out of order, Alexa was sent the first report of its subscription without end (a debug
+    /// build of `rs-matter` panics instead).
+    #[test]
+    fn endpoints_ascend_whatever_order_the_devices_come_in() {
+        let devices: Vec<Bridged> = [9, 3, 16, 2]
+            .into_iter()
+            .map(|endpoint| Bridged {
+                endpoint,
+                unique_id: format!("livisi-{endpoint}"),
+                name: "Fenster".to_owned(),
+                shared: Arc::default(),
+                hooks: Hooks::Contact,
+            })
+            .collect();
+        let ids: Vec<u16> = endpoint_definitions(&devices)
+            .iter()
+            .map(|endpoint| endpoint.id)
+            .collect();
+        assert_eq!(ids, [0, 1, 2, 3, 9, 16]);
+    }
 }
