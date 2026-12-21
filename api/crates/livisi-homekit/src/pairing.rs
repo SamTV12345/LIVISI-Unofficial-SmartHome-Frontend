@@ -17,6 +17,7 @@
 //! and `src/internal-types.ts` (`TLVValues`, `PairingStates`, `TLVErrorCode`).
 
 use std::collections::{BTreeMap, HashMap};
+use std::sync::atomic::{AtomicU32, Ordering};
 
 use chacha20poly1305::aead::{Aead, KeyInit, Payload};
 use chacha20poly1305::{ChaCha20Poly1305, Key, Nonce};
@@ -58,8 +59,12 @@ mod states {
 mod errors {
     pub const UNKNOWN: u8 = 0x01;
     pub const AUTHENTICATION: u8 = 0x02;
+    pub const MAX_TRIES: u8 = 0x05;
     pub const UNAVAILABLE: u8 = 0x06;
 }
+
+/// So many wrong setup codes HAP allows. After that nobody can pair until the bridge starts anew.
+const MAX_FAILED_SETUPS: u32 = 100;
 
 fn error_response(state: u8, error: u8) -> Vec<u8> {
     tlv::encode(&[
@@ -148,6 +153,8 @@ pub struct AccessoryIdentity {
     /// With its dashes, `XXX-XX-XXX`: that is the form HAP feeds into SRP on both sides.
     pub setup_code: Vec<u8>,
     signing_key: SigningKey,
+    /// Wrong setup codes since the start, over all connections.
+    failed_setups: AtomicU32,
 }
 
 impl AccessoryIdentity {
@@ -158,6 +165,7 @@ impl AccessoryIdentity {
             username: username.into(),
             setup_code: setup_code.into(),
             signing_key: SigningKey::generate(&mut OsRng),
+            failed_setups: AtomicU32::new(0),
         }
     }
 
@@ -171,11 +179,26 @@ impl AccessoryIdentity {
             username: username.into(),
             setup_code: setup_code.into(),
             signing_key: SigningKey::from_bytes(&signing_key_bytes),
+            failed_setups: AtomicU32::new(0),
         }
     }
 
     pub fn public_key(&self) -> [u8; 32] {
         self.signing_key.verifying_key().to_bytes()
+    }
+
+    /// Counts one more try as wrong until it turns out right, so that tries at the same moment
+    /// cannot slip past the limit together. `false` when there have been too many.
+    fn may_try_setup(&self) -> bool {
+        self.failed_setups
+            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |failed| {
+                (failed < MAX_FAILED_SETUPS).then_some(failed + 1)
+            })
+            .is_ok()
+    }
+
+    fn setup_succeeded(&self) {
+        self.failed_setups.store(0, Ordering::Release);
     }
 
     pub fn signing_key_bytes(&self) -> [u8; 32] {
@@ -293,7 +316,7 @@ impl PairSetup {
             // connection.
             states::M1 => self.handle_m1(identity),
             states::M3 if matches!(self.state, PairSetupState::AwaitingM3(_)) => {
-                self.handle_m3(&fields)
+                self.handle_m3(identity, &fields)
             }
             states::M5 if matches!(self.state, PairSetupState::AwaitingM5(_)) => {
                 self.handle_m5(identity, store, &fields)
@@ -326,7 +349,11 @@ impl PairSetup {
         }
     }
 
-    fn handle_m3(&mut self, fields: &BTreeMap<u8, Vec<u8>>) -> Vec<u8> {
+    fn handle_m3(
+        &mut self,
+        identity: &AccessoryIdentity,
+        fields: &BTreeMap<u8, Vec<u8>>,
+    ) -> Vec<u8> {
         let PairSetupState::AwaitingM3(mut srp) =
             std::mem::replace(&mut self.state, PairSetupState::Done)
         else {
@@ -342,9 +369,14 @@ impl PairSetup {
         if srp.set_a(a).is_err() {
             return error_response(states::M4, errors::UNKNOWN);
         }
+        if !identity.may_try_setup() {
+            log::warn!("HomeKit refuses to pair: too many wrong setup codes since the start.");
+            return error_response(states::M4, errors::MAX_TRIES);
+        }
         if srp.check_m1(client_m1).is_err() {
             return error_response(states::M4, errors::AUTHENTICATION);
         }
+        identity.setup_succeeded();
 
         let m2 = srp
             .compute_m2()
@@ -835,6 +867,37 @@ mod tests {
         let m4_fields = tlv::decode(&m4).unwrap();
         assert_eq!(m4_fields[&wire::STATE], vec![states::M4]);
         assert_eq!(m4_fields[&wire::ERROR_CODE], vec![errors::AUTHENTICATION]);
+    }
+
+    #[test]
+    fn after_too_many_wrong_codes_even_the_right_one_is_refused() {
+        let identity = setup_identity();
+        let mut store = InMemoryPairingStore::default();
+        // A new connection for each try: the limit is for all of them together.
+        let mut attempt = |code: &[u8]| {
+            let mut session = PairSetup::new();
+            let m1 = tlv::encode(&[(wire::STATE, states::M1.into())]);
+            let m2 = tlv::decode(&session.handle(&identity, &mut store, &m1)).unwrap();
+            let m3 = test_controller::pair_setup_m3(
+                b"Pair-Setup",
+                code,
+                &m2[&wire::SALT],
+                &m2[&wire::PUBLIC_KEY],
+            );
+            let m4 = tlv::decode(&session.handle(&identity, &mut store, &m3)).unwrap();
+            m4.get(&wire::ERROR_CODE).map(|error| error[0])
+        };
+
+        assert_eq!(attempt(b"000-00-000"), Some(errors::AUTHENTICATION));
+        assert_eq!(attempt(&identity.setup_code), None);
+        // The right one started the count anew.
+        assert_eq!(identity.failed_setups.load(Ordering::Acquire), 0);
+
+        identity
+            .failed_setups
+            .store(MAX_FAILED_SETUPS - 1, Ordering::Release);
+        assert_eq!(attempt(b"000-00-000"), Some(errors::AUTHENTICATION));
+        assert_eq!(attempt(&identity.setup_code), Some(errors::MAX_TRIES));
     }
 
     #[test]

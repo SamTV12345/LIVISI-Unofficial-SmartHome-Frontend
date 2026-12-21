@@ -695,6 +695,10 @@ fn dispatch(
     }
 }
 
+/// No controller sends more, headers included; whoever does is cut off instead of filling the
+/// memory.
+const MAX_REQUEST: usize = 64 * 1024;
+
 struct ParsedRequest {
     method: String,
     path: String,
@@ -720,8 +724,14 @@ impl RequestReader {
         let status = request.parse(&self.leftover).map_err(|error| {
             std::io::Error::new(std::io::ErrorKind::InvalidData, error.to_string())
         })?;
+        let too_large =
+            || std::io::Error::new(std::io::ErrorKind::InvalidData, "the request is too large");
         let httparse::Status::Complete(header_len) = status else {
-            return Ok(None);
+            return if self.leftover.len() > MAX_REQUEST {
+                Err(too_large())
+            } else {
+                Ok(None)
+            };
         };
         let content_length = request
             .headers
@@ -730,7 +740,10 @@ impl RequestReader {
             .and_then(|header| std::str::from_utf8(header.value).ok())
             .and_then(|value| value.trim().parse::<usize>().ok())
             .unwrap_or(0);
-        let total = header_len + content_length;
+        let total = header_len
+            .checked_add(content_length)
+            .filter(|total| *total <= MAX_REQUEST)
+            .ok_or_else(too_large)?;
         if self.leftover.len() < total {
             return Ok(None);
         }
@@ -917,6 +930,32 @@ mod tests {
 
     fn identity() -> AccessoryIdentity {
         AccessoryIdentity::generate(b"11:22:33:44:55:66".to_vec(), b"123-45-678".to_vec())
+    }
+
+    #[tokio::test]
+    async fn a_request_that_is_too_large_is_cut_off() {
+        let endless_header = [b"GET / HTTP/1.1\r\nX: ".to_vec(), vec![b'a'; MAX_REQUEST]].concat();
+        let huge_body = format!(
+            "POST /pair-setup HTTP/1.1\r\nContent-Length: {}\r\n\r\n",
+            usize::MAX
+        );
+        for request in [endless_header, huge_body.into_bytes()] {
+            let error = RequestReader::new()
+                .next(&mut std::io::Cursor::new(request))
+                .await
+                .err()
+                .expect("refused");
+            assert_eq!(error.to_string(), "the request is too large");
+        }
+
+        let largest = format!("POST / HTTP/1.1\r\nContent-Length: {}\r\n\r\n", 60_000);
+        let request = [largest.into_bytes(), vec![b'a'; 60_000]].concat();
+        let parsed = RequestReader::new()
+            .next(&mut std::io::Cursor::new(request))
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(parsed.body.len(), 60_000);
     }
 
     #[tokio::test]
