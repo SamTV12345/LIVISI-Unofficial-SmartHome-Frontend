@@ -191,7 +191,7 @@ impl AccessoryIdentity {
     /// cannot slip past the limit together. `false` when there have been too many.
     fn may_try_setup(&self) -> bool {
         self.failed_setups
-            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |failed| {
+            .try_update(Ordering::AcqRel, Ordering::Acquire, |failed| {
                 (failed < MAX_FAILED_SETUPS).then_some(failed + 1)
             })
             .is_ok()
