@@ -307,6 +307,24 @@ impl Home {
                                                                 );
                                                             }
                                                         }
+                                                        // Every property the SHC can report has a
+                                                        // typed variant above only when we bothered
+                                                        // to model it; a capability we have not (a
+                                                        // Hue light's `onOff`/`brightness`/`hue`/
+                                                        // `saturation`/`colorTemperature`, reported
+                                                        // under `BrightnessOnOff`/`Brightness`/...,
+                                                        // never under `onState`) falls through to
+                                                        // the untagged catch-all `Value`. Without
+                                                        // this, such a capability's cached state
+                                                        // would never change between full refreshes
+                                                        // (once at boot, once a day), even though
+                                                        // the SHC pushes the change right away.
+                                                        Properties::Value(raw) => {
+                                                            merge_raw_capability_properties(
+                                                                &mut cap_s.state,
+                                                                raw,
+                                                            );
+                                                        }
                                                         _ => {}
                                                     }
                                                 }
@@ -526,6 +544,38 @@ fn upsert_capability_value(
     }
 }
 
+/// Merges a capability-change event's raw properties into its cached state,
+/// for property names none of the typed `Properties` variants cover (a Hue
+/// light's `onOff`, `brightness`, `hue`, `saturation`, `colorTemperature`;
+/// anything else the SHC might report that we have not modelled). The SHC
+/// sends each property either as a bare primitive (`{"onOff": true}`, as the
+/// typed variants above also assume) or wrapped (`{"onOff": {"value": true,
+/// "lastChanged": "..."}}`, the shape the REST snapshot already uses); both
+/// are accepted. An entry we cannot read as a primitive is left alone rather
+/// than guessed at.
+fn merge_raw_capability_properties(
+    state: &mut Option<HashMap<String, crate::domain::capability::CapValueType>>,
+    raw: &Value,
+) {
+    let Some(object) = raw.as_object() else {
+        return;
+    };
+    state.get_or_insert_with(HashMap::new);
+    for (key, value) in object {
+        let primitive = if value.is_object() {
+            value.get("value")
+        } else {
+            Some(value)
+        };
+        let Some(field_value) = primitive.cloned().and_then(|primitive| {
+            serde_json::from_value::<interaction::FieldValue>(primitive).ok()
+        }) else {
+            continue;
+        };
+        upsert_capability_value(state, key, field_value);
+    }
+}
+
 fn extract_boolean_capability_value(
     capability_value: &crate::domain::capability::CapValueType,
 ) -> Option<bool> {
@@ -665,6 +715,73 @@ mod tests {
         assert!(events.is_empty());
         let value = cached_value(&data, "device-1", "isOpen").unwrap();
         assert_eq!(extract_boolean_capability_value(value), Some(false));
+    }
+
+    /// A Philips-Hue on/off light (`BrightnessOnOff`/`Switch` capability):
+    /// the SHC reports its state under `onOff`, not under the `onState` key
+    /// native `SwitchActuator`/`OnState` devices use.
+    fn hue_on_off_device_data() -> Home {
+        let mut data = Home::default();
+        let devices: DeviceResponse = serde_json::from_value(json!([
+            {
+                "manufacturer": "Philips",
+                "type": "OnOffLight",
+                "version": "2.0",
+                "product": "Hue.Philips",
+                "serialNumber": "serial-1",
+                "id": "device-1",
+                "capabilities": ["/capability/cap-1"],
+                "config": { "name": "Carport" }
+            }
+        ]))
+        .unwrap();
+        data.set_devices(devices);
+
+        let states: CapabilityStateResponse = serde_json::from_value(json!([
+            {
+                "id": "cap-1",
+                "state": {
+                    "onOff": { "value": false, "lastChanged": "2024-01-01T00:00:00Z" }
+                }
+            }
+        ]))
+        .unwrap();
+        data.set_capabilities_state(states);
+        data
+    }
+
+    #[test]
+    fn a_hue_light_turning_on_updates_the_cached_on_off_state() {
+        let mut data = hue_on_off_device_data();
+        let mut event = capability_event(json!({ "onOff": true }));
+
+        let _ = data.handle_socket_event(&mut event);
+
+        let value = cached_value(&data, "device-1", "onOff")
+            .expect("onOff should still be cached after the event");
+        assert_eq!(
+            extract_boolean_capability_value(value),
+            Some(true),
+            "a Hue light's onOff change has no dedicated Properties variant and must fall back \
+             to the generic merge, or the cache goes stale until the next full refresh"
+        );
+    }
+
+    #[test]
+    fn a_hue_light_brightness_change_is_cached_under_its_own_key() {
+        let mut data = hue_on_off_device_data();
+        let mut event = capability_event(json!({ "brightness": 42 }));
+
+        let _ = data.handle_socket_event(&mut event);
+
+        let value = cached_value(&data, "device-1", "brightness").expect("brightness cached");
+        match value {
+            CapValueType::CapValueItem(item) => match item.value.as_ref().unwrap() {
+                interaction::FieldValue::IntegerValue(v) => assert_eq!(*v, 42),
+                other => panic!("unexpected value variant: {:?}", other),
+            },
+            other => panic!("unexpected cap value variant: {:?}", other),
+        }
     }
 
     #[test]
