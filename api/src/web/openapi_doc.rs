@@ -696,15 +696,17 @@ pub struct ExposurePairingDoc {
     /// The code a person types into a controller, e.g. `3497-011-2332`.
     #[serde(rename = "manualCode")]
     pub manual_code: String,
-    /// The text of the QR code a controller scans, `MT:...`.
+    /// The text of the QR code a controller scans, `MT:...`. Matter only: HomeKit's pairing has
+    /// no QR code of its own, so this is absent for the `homekit` protocol.
     #[serde(rename = "qrText")]
-    pub qr_text: String,
-    /// The side length of the QR code in modules.
+    pub qr_text: Option<String>,
+    /// The side length of the QR code in modules. Matter only, see `qrText`.
     #[serde(rename = "qrSize")]
-    pub qr_size: u32,
-    /// The modules of the QR code row by row, one character each: `1` dark, `0` light.
+    pub qr_size: Option<u32>,
+    /// The modules of the QR code row by row, one character each: `1` dark, `0` light. Matter
+    /// only, see `qrText`.
     #[serde(rename = "qrModules")]
-    pub qr_modules: String,
+    pub qr_modules: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, ToSchema)]

@@ -112,6 +112,10 @@ const matterPage = page(
     () => import('@/features/settings/matter/MatterPage'),
     (module) => module.MatterPage,
 )
+const homekitPage = page(
+    () => import('@/features/settings/homekit/HomeKitPage'),
+    (module) => module.HomeKitPage,
+)
 const deviceKeysPage = page(
     () => import('@/features/settings/keys/DeviceKeysPage'),
     (module) => module.DeviceKeysPage,
@@ -233,6 +237,7 @@ export const routes: RouteObject[] = [
                             { path: 'general', lazy: generalPage },
                             { path: 'email', lazy: emailPage },
                             { path: 'matter', lazy: matterPage },
+                            { path: 'homekit', lazy: homekitPage },
                             { path: 'restore', lazy: restorePage },
                             { path: 'keys', lazy: deviceKeysPage },
                             { path: 'factory-reset', lazy: factoryResetPage },

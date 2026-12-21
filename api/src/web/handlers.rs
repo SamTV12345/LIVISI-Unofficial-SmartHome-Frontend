@@ -438,7 +438,16 @@ fn map_livisi_error(err: ErrorConstruct) -> Response {
 }
 
 /// The protocols a device can be offered to. A new adapter adds its name here.
-const EXPOSURE_PROTOCOLS: [&str; 1] = ["matter"];
+const EXPOSURE_PROTOCOLS: [&str; 2] = ["matter", "homekit"];
+
+/// Whether `protocol` can carry `device` at all - what it cannot carry is not offered to select.
+fn protocol_supports(protocol: &str, device: &livisi_exposure::domain::ExposedDevice) -> bool {
+    match protocol {
+        "matter" => livisi_matter::supports(device),
+        "homekit" => livisi_homekit::supports(device),
+        _ => false,
+    }
+}
 
 fn exposure_protocol(name: &str) -> Option<Protocol> {
     if EXPOSURE_PROTOCOLS.contains(&name) {
@@ -503,6 +512,19 @@ async fn matter_pairing(state: &AppState) -> Option<Value> {
     }
 }
 
+/// What a person needs to pair the gateway with HomeKit, once there is something: a setup code
+/// to type into Apple Home's "Enter Code Manually" flow. No QR code (see `livisi-homekit`'s own
+/// docs for why): the manual code alone is enough.
+async fn homekit_pairing(state: &AppState) -> Option<Value> {
+    match livisi_homekit::pairing_info(state.protocol_store.as_ref()).await {
+        Ok(info) => info.map(|info| json!({ "manualCode": info.manual_code })),
+        Err(error) => {
+            log::warn!("Could not read the HomeKit pairing: {error}");
+            None
+        }
+    }
+}
+
 /// Opens a fresh Matter commissioning window on the gateway's existing pairing code, so a
 /// second ecosystem (e.g. Apple Home) can pair even when the one that commissioned the bridge
 /// first (e.g. Alexa) does not offer to share it.
@@ -535,8 +557,9 @@ pub(crate) async fn get_exposure(
         Ok(both) => both,
         Err(error) => return exposure_error(error),
     };
-    // Only what Matter can carry is offered; a device it cannot carry would be selected for nothing.
-    candidates.retain(livisi_matter::supports);
+    // Only what this protocol can carry is offered; a device it cannot carry would be selected
+    // for nothing.
+    candidates.retain(|device| protocol_supports(&name, device));
     let devices: Vec<Value> = candidates
         .iter()
         .map(|device| {
@@ -550,14 +573,23 @@ pub(crate) async fn get_exposure(
             })
         })
         .collect();
-    let pairing = if state.matter_active {
-        matter_pairing(&state).await
+    let active = match name.as_str() {
+        "matter" => state.matter_active,
+        "homekit" => state.homekit_active,
+        _ => false,
+    };
+    let pairing = if active {
+        match name.as_str() {
+            "matter" => matter_pairing(&state).await,
+            "homekit" => homekit_pairing(&state).await,
+            _ => None,
+        }
     } else {
         None
     };
     Json(json!({
         "devices": devices,
-        "active": state.matter_active,
+        "active": active,
         "pairing": pairing,
     }))
     .into_response()
@@ -585,7 +617,7 @@ pub(crate) async fn put_exposure(
         };
         if !known
             .iter()
-            .any(|candidate| candidate.id == device && livisi_matter::supports(candidate))
+            .any(|candidate| candidate.id == device && protocol_supports(&name, candidate))
         {
             return exposure_error(ExposureError::UnknownDevice);
         }

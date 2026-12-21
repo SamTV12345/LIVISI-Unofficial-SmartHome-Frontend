@@ -103,6 +103,7 @@ impl Gateway {
             database_url: Some(url_in(&schema)),
             events_port: Some(mock.addr().port()),
             matter_port: None,
+            homekit_port: None,
             auth: AuthSettings::Variables(options.auth),
         };
         let application = Application::build_with(options.args, settings)

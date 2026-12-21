@@ -485,6 +485,30 @@
         }
       }
     },
+    "/exposure/matter/pairing-window": {
+      "post": {
+        "tags": [],
+        "operationId": "post_reopen_matter_pairing_window_doc",
+        "responses": {
+          "200": {
+            "description": "A fresh commissioning window is open",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatterPairingWindowDoc"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Matter is not switched on"
+          },
+          "502": {
+            "description": "rs-matter refused to open the window"
+          }
+        }
+      }
+    },
     "/exposure/{protocol}": {
       "get": {
         "tags": [],
@@ -1740,10 +1764,7 @@
       "ExposurePairingDoc": {
         "type": "object",
         "required": [
-          "manualCode",
-          "qrText",
-          "qrSize",
-          "qrModules"
+          "manualCode"
         ],
         "properties": {
           "manualCode": {
@@ -1751,18 +1772,27 @@
             "description": "The code a person types into a controller, e.g. `3497-011-2332`."
           },
           "qrModules": {
-            "type": "string",
-            "description": "The modules of the QR code row by row, one character each: `1` dark, `0` light."
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The modules of the QR code row by row, one character each: `1` dark, `0` light. Matter\nonly, see `qrText`."
           },
           "qrSize": {
-            "type": "integer",
+            "type": [
+              "integer",
+              "null"
+            ],
             "format": "int32",
-            "description": "The side length of the QR code in modules.",
+            "description": "The side length of the QR code in modules. Matter only, see `qrText`.",
             "minimum": 0
           },
           "qrText": {
-            "type": "string",
-            "description": "The text of the QR code a controller scans, `MT:...`."
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The text of the QR code a controller scans, `MT:...`. Matter only: HomeKit's pairing has\nno QR code of its own, so this is absent for the `homekit` protocol."
           }
         }
       },
@@ -1881,6 +1911,17 @@
             "type": "string"
           },
           "username": {
+            "type": "string"
+          }
+        }
+      },
+      "MatterPairingWindowDoc": {
+        "type": "object",
+        "required": [
+          "result"
+        ],
+        "properties": {
+          "result": {
             "type": "string"
           }
         }
