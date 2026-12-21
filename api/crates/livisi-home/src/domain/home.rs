@@ -427,8 +427,20 @@ impl Home {
         self.devices.remove(id);
     }
 
+    /// Takes over the controller's device list. The list has neither the states of the capabilities
+    /// nor the rooms in it, so a device that is already known keeps the ones it has.
     pub fn set_devices(&mut self, devices: DeviceResponse) {
         devices.0.into_iter().for_each(|device| {
+            let known = device.id.as_ref().and_then(|id| self.devices.remove(id));
+            let (location_data, capability_state) = match known {
+                Some(known) => (
+                    known
+                        .location_data
+                        .filter(|_| known.location == device.location),
+                    known.capability_state,
+                ),
+                None => (None, None),
+            };
             let device_store = DeviceStore {
                 manufacturer: device.manufacturer.clone(),
                 r#type: device.r#type.clone(),
@@ -441,8 +453,8 @@ impl Home {
                 volatile: device.volatile.clone(),
                 capabilities: device.capabilities.clone(),
                 tags: device.tags.clone(),
-                location_data: None,
-                capability_state: None,
+                location_data,
+                capability_state,
                 state: None,
             };
             self.devices
@@ -643,6 +655,55 @@ mod tests {
         .unwrap();
         data.set_capabilities_state(states);
         data
+    }
+
+    fn device_list(location: &str) -> DeviceResponse {
+        serde_json::from_value(json!([{
+            "manufacturer": "RWE",
+            "type": "WDS",
+            "version": "1.0",
+            "product": "SHC.RWE",
+            "serialNumber": "serial-1",
+            "id": "device-1",
+            "location": location,
+            "capabilities": ["/capability/cap-1"],
+            "config": { "name": "Renamed Door" }
+        }]))
+        .unwrap()
+    }
+
+    fn rooms() -> Vec<LocationResponse> {
+        serde_json::from_value(json!([
+            { "id": "loc-1", "config": { "name": "Hall", "type": "Hall" } }
+        ]))
+        .unwrap()
+    }
+
+    /// The controller's device list has no states in it. Losing the known ones made every device
+    /// disappear from Matter and HomeKit until the next daily refresh.
+    #[test]
+    fn a_new_device_list_keeps_the_state_and_room_of_a_known_device() {
+        let mut data = wds_device_data();
+        data.set_locations(rooms());
+
+        data.set_devices(device_list("/location/loc-1"));
+
+        let device = &data.devices["device-1"];
+        let name = device.config.as_ref().and_then(|c| c.name.clone());
+        assert_eq!(name.as_deref(), Some("Renamed Door"));
+        let states = device.capability_state.as_ref().expect("state lost");
+        assert_eq!(states.0[0].id, "cap-1");
+        assert_eq!(device.location_data.as_ref().unwrap().id, "loc-1");
+    }
+
+    #[test]
+    fn a_device_that_moved_does_not_keep_its_old_room() {
+        let mut data = wds_device_data();
+        data.set_locations(rooms());
+
+        data.set_devices(device_list("/location/loc-2"));
+
+        assert!(data.devices["device-1"].location_data.is_none());
     }
 
     fn capability_event(properties: serde_json::Value) -> SocketEvent {
