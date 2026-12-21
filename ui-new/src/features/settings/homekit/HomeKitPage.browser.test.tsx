@@ -30,7 +30,7 @@ const gateway = (state: Gateway) => {
     http.get("/exposure/homekit", () =>
       HttpResponse.json({
         active: state.active,
-        pairing: state.code ? { manualCode: state.code } : null,
+        pairing: state.code ? { manualCode: state.code, qrText: "X-HM://TEST", qrSize: 3, qrModules: "101010101" } : null,
         devices: state.devices
       })
     ),
@@ -97,15 +97,15 @@ describe("HomeKitPage", () => {
     await expect.element(page.getByRole("button", { name: "I have connected it" })).toBeDisabled();
   });
 
-  it("shows the code in the pairing step and ends in the overview, with no QR code", async () => {
+  it("shows the code in the pairing step and ends in the overview, with a QR code to scan", async () => {
     gateway({ active: true, code: "349-71-232", devices: [device("plug", "Kitchen plug", false)] });
     renderPage();
 
     await box("Kitchen plug").click();
     await page.getByRole("button", { name: "Continue with 1 device(s)" }).click();
     await expect.element(page.getByTestId("homekit-pairing-code")).toHaveTextContent("349-71-232");
-    expect(page.getByRole("img", { name: /QR/ }).elements()).toHaveLength(0);
-    await expect.element(page.getByText("Open the Home app and tap the plus at the top right.")).toBeInTheDocument();
+    await expect.element(page.getByRole("img", { name: "QR code for the Home app" })).toBeInTheDocument();
+    await expect.element(page.getByText("Scan the QR code above with the iPhone.")).toBeInTheDocument();
 
     await page.getByRole("button", { name: "I have connected it" }).click();
     await expect.element(page.getByText(/From now on it is enough to tick devices/)).toBeInTheDocument();

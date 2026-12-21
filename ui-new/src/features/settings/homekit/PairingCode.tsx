@@ -1,10 +1,9 @@
 import {useTranslation} from "react-i18next";
+import {QrCode} from "@/components/ui/QrCode";
 
-export type Pairing = {manualCode: string};
+export type Pairing = {manualCode: string, qrSize?: number | null, qrModules?: string | null};
 
-/** The code to type into Apple Home's "Enter Code Manually" flow. No QR code: HAP's QR payload
- * is a tightly bit-packed format of its own that the gateway does not build (see the backend's
- * own notes on why); the manual code alone is enough to pair. */
+/** The QR code to scan with the Home app, and under it the code to type if scanning fails. */
 export const PairingCode = ({pairing, waiting}: {pairing: Pairing | null | undefined, waiting: boolean}) => {
     const {t} = useTranslation();
     if (!pairing) {
@@ -13,7 +12,8 @@ export const PairingCode = ({pairing, waiting}: {pairing: Pairing | null | undef
         </p>;
     }
     return <div className="rounded-lg border border-cyan-100 bg-cyan-50/60 p-4 text-center dark:border-cyan-900 dark:bg-slate-950">
-        <div className="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">{t("ui_new.homekit.pairing_title")}</div>
+        <QrCode label={t("ui_new.homekit.pairing_qr_label")} size={pairing.qrSize} modules={pairing.qrModules}/>
+        <div className="mt-3 text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">{t("ui_new.homekit.pairing_title")}</div>
         <div
             data-testid="homekit-pairing-code"
             className="mt-1 select-all font-mono text-2xl font-semibold tracking-widest text-gray-900 dark:text-slate-100"
