@@ -1,61 +1,28 @@
-import React from 'react';
-import Chart from 'react-apexcharts';
-import {ApexOptions} from "apexcharts";
-
-export type DataPoint = {
-    timeString: string;
-    value: number;
-
-};
+import {useMemo} from "react";
+import Chart from "react-apexcharts";
+import {useTranslation} from "react-i18next";
+import {useIsDark} from "@/app/theme";
+import {buildChartOptions, type DataPoint} from "@/components/charts/chartOptions";
 
 type TimeSeriesChartProps = {
-    data: DataPoint[];
-    ytitle: string;
-    chartTitle: string;
+    data: DataPoint[],
+    chartTitle: string,
+    unit?: string
 };
 
-const TimeSeriesChart: React.FC<TimeSeriesChartProps> = ({ data, chartTitle,ytitle }) => {
-    const series = [
-        {
-            name: 'Value',
-            data: data.map(point => [new Date(point.timeString).getTime(), point.value]),
-            type: 'area', // Set the series type to 'area'
-        },
-    ];
+const TimeSeriesChart = ({data, chartTitle, unit}: TimeSeriesChartProps) => {
+    const {i18n} = useTranslation();
+    const dark = useIsDark();
+    const options = useMemo(
+        () => buildChartOptions(data, {title: chartTitle, unit, language: i18n.language, dark}),
+        [chartTitle, dark, data, i18n.language, unit]
+    );
+    const series = useMemo(
+        () => [{name: chartTitle, data: data.map((point) => [Date.parse(point.timeString), point.value])}],
+        [chartTitle, data]
+    );
 
-    const options: ApexOptions = {
-        chart: {
-            type: 'area',
-            zoom: {
-                enabled: false,
-            },
-            toolbar:{
-                show: false
-            }
-        },
-        xaxis: {
-            type: 'datetime',
-        },
-        yaxis: {
-            title: {
-                text: ytitle,
-            },
-        },
-        title: {
-            text: chartTitle,
-            align: 'left',
-        },
-        fill: {
-            type: 'solid',
-            colors: ['#88ba14'], // Set the fill color to #88ba14
-        },
-        stroke: {
-            curve: 'smooth',
-            colors: ['#88ba14'], // Set the line color to #88ba14
-        },
-    };
-
-    return <Chart options={options} series={series} type="line" height={350} />;
+    return <Chart options={options} series={series} type="area" height={280}/>;
 };
 
 export default TimeSeriesChart;

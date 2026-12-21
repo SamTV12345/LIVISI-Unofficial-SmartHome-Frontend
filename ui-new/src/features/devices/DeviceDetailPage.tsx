@@ -32,7 +32,8 @@ import {
     Thermometer,
     Wifi
 } from "lucide-react";
-import TimeSeriesChart, {DataPoint} from "@/components/charts/TimeSeriesChart";
+import TimeSeriesChart from "@/components/charts/TimeSeriesChart";
+import {toDataPoints} from "@/components/charts/chartOptions";
 import {actionRequest, apiQueryClient, useAction} from "@/lib/api/openapiClient";
 import {patchCapabilityState} from "@/app/allThings";
 import {RemoveDevice} from "@/features/devices/RemoveDevice";
@@ -47,14 +48,6 @@ type DeviceStateRow = {
     stateKey: string,
     value: unknown,
     lastChanged?: string
-}
-
-type CapabilityHistoryRow = {
-    eventType: string,
-    eventTime: string,
-    dataName: string,
-    dataValue: string,
-    entityId: string
 }
 
 type HistoryWindow = {
@@ -168,15 +161,6 @@ const readUnderlyingDeviceIds = (device: Device): string[] => {
     return [];
 };
 
-const toDataPoints = (rows: CapabilityHistoryRow[]): DataPoint[] => {
-    return rows
-        .map((row) => ({
-            timeString: row.eventTime,
-            value: Number.parseFloat(row.dataValue)
-        }))
-        .filter((row) => Number.isFinite(row.value));
-};
-
 const climateScenarioScore = (interaction: Interaction): number => {
     const name = (interaction.name ?? "").toLowerCase();
     const keywords = ["energie", "ferien", "urlaub", "zuhause", "abwes", "heiz", "klima", "temperatur", "frost"];
@@ -214,8 +198,8 @@ const ClimateHistorySection = ({device, timeWindow, onRefresh}: {device: Device,
     const {data: temperatureResponse} = apiQueryClient.useSuspenseQuery("get", "/data/capability", temperatureParams);
     const {data: humidityResponse} = apiQueryClient.useSuspenseQuery("get", "/data/capability", humidityParams);
 
-    const roomTemperatureHistory = useMemo(() => toDataPoints((temperatureResponse as CapabilityHistoryRow[] | undefined) ?? []), [temperatureResponse]);
-    const roomHumidityHistory = useMemo(() => toDataPoints((humidityResponse as CapabilityHistoryRow[] | undefined) ?? []), [humidityResponse]);
+    const roomTemperatureHistory = useMemo(() => toDataPoints(temperatureResponse), [temperatureResponse]);
+    const roomHumidityHistory = useMemo(() => toDataPoints(humidityResponse), [humidityResponse]);
 
     return (
         <>
@@ -236,12 +220,12 @@ const ClimateHistorySection = ({device, timeWindow, onRefresh}: {device: Device,
             )}
             {roomTemperatureHistory.length > 0 && (
                 <div className="rounded-lg border border-gray-200 p-2">
-                    <TimeSeriesChart data={roomTemperatureHistory} chartTitle={t("ui_new.device_detail.room_temperature_24h")} ytitle={t("ui_new.device_detail.temperature_celsius")}/>
+                    <TimeSeriesChart data={roomTemperatureHistory} chartTitle={t("ui_new.device_detail.room_temperature_24h")} unit="°C"/>
                 </div>
             )}
             {roomHumidityHistory.length > 0 && (
                 <div className="rounded-lg border border-gray-200 p-2">
-                    <TimeSeriesChart data={roomHumidityHistory} chartTitle={t("ui_new.device_detail.room_humidity_24h")} ytitle={t("ui_new.device_detail.humidity_percent")}/>
+                    <TimeSeriesChart data={roomHumidityHistory} chartTitle={t("ui_new.device_detail.room_humidity_24h")} unit="%"/>
                 </div>
             )}
         </>

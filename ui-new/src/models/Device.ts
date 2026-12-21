@@ -29,7 +29,7 @@ type CapabilityStateDevice = {
     }
 }
 
-type CapabilityData = {
+export type CapabilityData = {
     id: string,
     type: string,
     device: string
