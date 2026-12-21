@@ -28,9 +28,13 @@ struct FakeHome {
 
 impl FakeHome {
     fn set(&self, id: &str, ability: Ability) {
+        self.change(id, |device| device.abilities = vec![ability]);
+    }
+
+    fn change(&self, id: &str, change: impl FnOnce(&mut ExposedDevice)) {
         let mut devices = self.devices.lock().unwrap();
         let device = devices.iter_mut().find(|d| d.id.0 == id).unwrap();
-        device.abilities = vec![ability];
+        change(device);
         let _ = self.changes.send(StateChange::Changed(device.clone()));
     }
 }
@@ -309,6 +313,24 @@ async fn a_foreign_homekit_controller_can_pair_and_use_the_bridge() {
     let failed = controller.ok(json!(["subscribe", 2, MAIN])).await;
     assert_eq!(failed, json!([]));
     home.set("b-plug", Ability::Switch { on: false });
+    let event = controller.ok(json!(["event"])).await;
+    assert_eq!(event, json!([2, MAIN, false]));
+
+    // A device out of reach has no current value, but it still has its name. Back again it says
+    // so, although it is switched as before.
+    home.change("b-plug", |device| device.reachable = false);
+    let mut read = Value::Null;
+    for _ in 0..50 {
+        read = controller.ok(json!(["read", 2, MAIN])).await;
+        if read.get("value").is_none() {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    assert_eq!(read["status"], json!(-70402), "{read}");
+    let read = controller.ok(json!(["read", 2, 5])).await;
+    assert_eq!(read, json!({"value": "Stecker"}));
+    home.change("b-plug", |device| device.reachable = true);
     let event = controller.ok(json!(["event"])).await;
     assert_eq!(event, json!([2, MAIN, false]));
 

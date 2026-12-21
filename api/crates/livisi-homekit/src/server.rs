@@ -326,8 +326,21 @@ impl Registry {
             .find(|characteristic| characteristic.iid == iid)
     }
 
+    /// Whether `iid` is something the home reports about a device it cannot reach right now. What
+    /// was last known about it may be long out of date. Its name and the like stay true.
+    fn is_out_of_reach(&self, aid: u64, iid: u64) -> bool {
+        self.entries.iter().any(|entry| {
+            entry.aid == aid
+                && !entry.shared.reachable()
+                && device::trait_at(entry.kind, iid).is_some()
+        })
+    }
+
     /// The current value, or the HAP status that says why there is none.
     fn read(&self, aid: u64, iid: u64) -> Result<Value, i32> {
+        if self.is_out_of_reach(aid, iid) {
+            return Err(STATUS_COMMUNICATION_FAILURE);
+        }
         self.characteristic(aid, iid)
             .ok_or(STATUS_RESOURCE_DOES_NOT_EXIST)?
             .value
@@ -390,11 +403,15 @@ fn subscribe(
 fn news(registry: &Registry, subscriptions: &mut Subscriptions) -> Option<Vec<u8>> {
     let mut changed = Vec::new();
     for (&(aid, iid), told) in subscriptions.iter_mut() {
-        if let Ok(value) = registry.read(aid, iid)
-            && value != *told
-        {
-            changed.push(json!({"aid": aid, "iid": iid, "value": value}));
-            *told = value;
+        match registry.read(aid, iid) {
+            Ok(value) if value != *told => {
+                changed.push(json!({"aid": aid, "iid": iid, "value": value}));
+                *told = value;
+            }
+            Ok(_) => {}
+            // An event cannot say that there is no value. But once there is one again it is news,
+            // even if it is the same as before: the controller may have found out meanwhile.
+            Err(_) => *told = Value::Null,
         }
     }
     (!changed.is_empty())
