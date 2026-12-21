@@ -14,12 +14,13 @@ const CONTEXTS: [&str; 5] = [
     "livisi-exposure",
 ];
 /// Adapters: they implement a context's ports against a technology.
-const ADAPTERS: [&str; 5] = [
+const ADAPTERS: [&str; 6] = [
     "livisi-shc",
     "livisi-postgres",
     "livisi-notifiers",
     "livisi-shc-mock",
     "livisi-matter",
+    "livisi-homekit",
 ];
 /// Anything that performs I/O or brings a web/database framework.
 const TECHNOLOGY: [&str; 12] = [

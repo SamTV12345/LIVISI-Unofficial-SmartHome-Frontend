@@ -112,6 +112,23 @@ pub async fn load_or_create_identity(
     Ok(identity)
 }
 
+/// The accessory's current setup code (`XXX-XX-XXX`), if an identity has already been made -
+/// without making one. Used to show the pairing code in the UI even when HomeKit itself is not
+/// currently running (no device selected yet).
+pub async fn setup_code(
+    store: &dyn ProtocolStore,
+    protocol: &Protocol,
+) -> Result<Option<String>, String> {
+    let kept = store
+        .load(protocol, IDENTITY_KEY)
+        .await
+        .map_err(|error| error.0)?;
+    Ok(kept
+        .as_deref()
+        .and_then(decode_identity)
+        .map(|(_username, setup_code, _key)| format_setup_code(&setup_code)))
+}
+
 fn encode_pairings(pairings: &HashMap<Vec<u8>, [u8; 32]>) -> Vec<u8> {
     let mut out = Vec::new();
     for (username, public_key) in pairings {

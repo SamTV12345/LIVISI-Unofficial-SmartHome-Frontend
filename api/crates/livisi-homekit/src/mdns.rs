@@ -25,6 +25,8 @@ const STATUS_FLAG_NOT_PAIRED: u32 = 0x01;
 #[repr(u16)]
 pub enum Category {
     Other = 1,
+    /// A HAP bridge that fans a home's devices out as several accessories, like this gateway.
+    Bridge = 2,
     Fan = 3,
     GarageDoorOpener = 4,
     Lightbulb = 5,
