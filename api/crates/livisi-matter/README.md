@@ -11,3 +11,9 @@ at random on first start and kept in Postgres (it is written to the log at start
 uses the Matter test vendor and test attestation, so controllers warn that the device is uncertified.
 
 Not tested yet against a real controller.
+
+## Finding out why a controller does not answer
+
+Set `RUST_LOG=info,rs_matter_im=debug,rs_matter_transport=debug` to log every Matter message, sent and received.
+A controller has the names and states only once `Subscription … primed` is logged for it. `Added subscription`
+without that means it is still being sent the first report, or never confirmed it.
