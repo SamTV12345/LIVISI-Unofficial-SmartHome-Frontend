@@ -1,7 +1,9 @@
 import {useTranslation} from "react-i18next";
 import {isQrSquare, QR_QUIET_ZONE, qrPath} from "@/features/settings/matter/matterModel";
 
-export type Pairing = {manualCode: string, qrSize: number, qrModules: string};
+// `qrSize`/`qrModules` are optional on the wire because the same pairing shape is shared with
+// HomeKit, whose pairing has no QR code of its own (see the backend's `ExposurePairingDoc`).
+export type Pairing = {manualCode: string, qrSize?: number | null, qrModules?: string | null};
 
 /** The QR code to scan with the voice assistant's app, and under it the code to type if scanning fails. */
 export const PairingCode = ({pairing, waiting}: {pairing: Pairing | null | undefined, waiting: boolean}) => {
@@ -11,9 +13,9 @@ export const PairingCode = ({pairing, waiting}: {pairing: Pairing | null | undef
             {waiting ? t("ui_new.matter.pairing_waiting") : t("ui_new.matter.pairing_select_first")}
         </p>;
     }
-    const side = pairing.qrSize + 2 * QR_QUIET_ZONE;
+    const side = (pairing.qrSize ?? 0) + 2 * QR_QUIET_ZONE;
     return <div className="rounded-lg border border-cyan-100 bg-cyan-50/60 p-4 text-center dark:border-cyan-900 dark:bg-slate-950">
-        {isQrSquare(pairing.qrSize, pairing.qrModules) && (
+        {pairing.qrSize != null && pairing.qrModules != null && isQrSquare(pairing.qrSize, pairing.qrModules) && (
             // Always dark on white, whatever the theme: scanners need the contrast.
             <svg
                 role="img"

@@ -729,15 +729,21 @@ export interface components {
         ExposurePairingDoc: {
             /** @description The code a person types into a controller, e.g. `3497-011-2332`. */
             manualCode: string;
-            /** @description The modules of the QR code row by row, one character each: `1` dark, `0` light. */
-            qrModules: string;
+            /**
+             * @description The modules of the QR code row by row, one character each: `1` dark, `0` light. Matter
+             *     only, see `qrText`.
+             */
+            qrModules?: string | null;
             /**
              * Format: int32
-             * @description The side length of the QR code in modules.
+             * @description The side length of the QR code in modules. Matter only, see `qrText`.
              */
-            qrSize: number;
-            /** @description The text of the QR code a controller scans, `MT:...`. */
-            qrText: string;
+            qrSize?: number | null;
+            /**
+             * @description The text of the QR code a controller scans, `MT:...`. Matter only: HomeKit's pairing has
+             *     no QR code of its own, so this is absent for the `homekit` protocol.
+             */
+            qrText?: string | null;
         };
         ExposureSelectionDoc: {
             selected: boolean;
@@ -1339,6 +1345,40 @@ export interface operations {
             };
         };
     };
+    post_reopen_matter_pairing_window_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A fresh commissioning window is open */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatterPairingWindowDoc"];
+                };
+            };
+            /** @description Matter is not switched on */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description rs-matter refused to open the window */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     get_exposure_doc: {
         parameters: {
             query?: never;
@@ -1398,40 +1438,6 @@ export interface operations {
             };
             /** @description Unknown protocol or device */
             404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    post_reopen_matter_pairing_window_doc: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description A fresh commissioning window is open */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MatterPairingWindowDoc"];
-                };
-            };
-            /** @description Matter is not switched on */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description rs-matter refused to open the window */
-            502: {
                 headers: {
                     [name: string]: unknown;
                 };

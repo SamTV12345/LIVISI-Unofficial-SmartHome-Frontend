@@ -3,7 +3,7 @@ import {useNavigate} from "react-router-dom";
 import {PageComponent} from "@/components/ui/PageComponent";
 import {PrimaryButton} from "@/components/ui/PrimaryButton";
 import {ModernHero, ModernSection} from "@/components/ui/ModernSurface";
-import {Activity, Blocks, Cpu, DatabaseBackup, HardDrive, KeyRound, LogOut, Mail, MapPin, MemoryStick, Network, RotateCcw, Router, Settings2, Shield, Wifi} from "lucide-react";
+import {Activity, Blocks, Cpu, DatabaseBackup, HardDrive, House, KeyRound, LogOut, Mail, MapPin, MemoryStick, Network, RotateCcw, Router, Settings2, Shield, Wifi} from "lucide-react";
 import {apiQueryClient} from "@/lib/api/openapiClient";
 import {queryClient} from "@/app/queryClient";
 import {PageSkeleton} from "@/app/layout/PageSkeleton";
@@ -38,6 +38,7 @@ const SettingsPageContent = () => {
         {title: t("ui_new.wlan.title"), to: "/settings/wlan", icon: <Wifi size={18}/>},
         {title: t("ui_new.settings.card_email"), to: "/settings/email", icon: <Mail size={18}/>},
         {title: t("ui_new.settings.card_matter"), to: "/settings/matter", icon: <Blocks size={18}/>},
+        {title: t("ui_new.settings.card_homekit"), to: "/settings/homekit", icon: <House size={18}/>},
         {title: t("ui_new.settings.card_restore"), to: "/settings/restore", icon: <DatabaseBackup size={18}/>},
         {title: t("ui_new.settings.card_device_keys"), to: "/settings/keys", icon: <KeyRound size={18}/>},
         {title: t("ui_new.settings.card_factory_reset"), to: "/settings/factory-reset", icon: <RotateCcw size={18}/>},
