@@ -26,9 +26,9 @@ export const NewScenario = () => {
     });
 
     return <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-        <label className="block flex-1 text-sm font-medium text-slate-700 dark:text-slate-300">
+        <label className="block min-w-0 flex-1 text-sm font-medium text-slate-700 dark:text-slate-300">
             {t("ui_new.automation.new_name")}
-            <Input value={name} onChange={(event) => setName(event.target.value)}/>
+            <span className="mt-1 block"><Input value={name} onChange={(event) => setName(event.target.value)}/></span>
         </label>
         <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">
             {t("ui_new.automation.template_label")}
@@ -39,7 +39,7 @@ export const NewScenario = () => {
                 ))}
             </select>
         </label>
-        <PrimaryButton status="success" filled disabled={create.isPending || !isScenarioNameValid(name)}
+        <PrimaryButton status="success" filled className="sm:w-auto" disabled={create.isPending || !isScenarioNameValid(name)}
                        onClick={() => create.mutate({body: buildNewInteraction(name, catalog, new Date(), template)})}>
             {t("ui_new.automation.new_create")}
         </PrimaryButton>

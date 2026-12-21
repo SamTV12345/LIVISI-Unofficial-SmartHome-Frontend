@@ -11,5 +11,5 @@ type InputProps = {
 export const Input:FC<InputProps> = ({
     type ="text",onChange,value,placeholder
                                      })=>{
-    return <input type={type} onChange={onChange} value={value} placeholder={placeholder} className="border-[1px] rounded-2xl w-full p-2 pl-4 "/>
+    return <input type={type} onChange={onChange} value={value} placeholder={placeholder} className="w-full rounded-lg border border-input bg-transparent px-3 py-2"/>
 }

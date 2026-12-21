@@ -29,3 +29,9 @@ describe("formatTime", () => {
         expect(formatTime("2023-07-30T08:05:00")).toBe("30.07.2023");
     });
 });
+
+describe("formatTime für nie geänderte Werte", () => {
+    it("zeigt einen Strich statt 1970", () => {
+        expect(formatTime("1970-01-01T00:00:00Z")).toBe("–");
+    });
+});
