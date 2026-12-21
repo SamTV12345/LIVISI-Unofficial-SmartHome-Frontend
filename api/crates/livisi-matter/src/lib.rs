@@ -385,19 +385,55 @@ fn apply(shared: &std::collections::HashMap<DeviceId, Arc<Shared>>, device: &Exp
 }
 
 /// Tells when the devices selected for Matter are no longer the ones the node was built for.
+///
+/// A device can drop out of `exposed()` for one poll without really leaving the selection: a
+/// capability's state can be briefly missing from the cache (a race on start-up, a stale read
+/// of the home) and `expose()` reports no device at all when a property it needs isn't there.
+/// Restarting the whole node on every such blip would tear down every other bridged device's
+/// session too, so a change is only acted on once it is still there on the very next check.
 async fn watch_selection(
     service: Arc<ExposureService>,
     current: BTreeSet<String>,
     changed: oneshot::Sender<()>,
 ) {
+    let mut debounce = SelectionDebounce::new(current);
     loop {
         tokio::time::sleep(SELECTION_CHECK).await;
         if let Ok(devices) = selected_devices(&service).await {
             let now: BTreeSet<String> = devices.into_iter().map(|d| d.id.0).collect();
-            if now != current {
+            if debounce.observe(now) {
                 let _ = changed.send(());
                 return;
             }
+        }
+    }
+}
+
+/// Confirms a changed selection before reporting it: [`watch_selection`]'s debounce.
+struct SelectionDebounce {
+    confirmed: BTreeSet<String>,
+    pending: Option<BTreeSet<String>>,
+}
+
+impl SelectionDebounce {
+    fn new(confirmed: BTreeSet<String>) -> Self {
+        Self {
+            confirmed,
+            pending: None,
+        }
+    }
+
+    /// `true` once `seen` has differed from the confirmed selection on two checks in a row.
+    fn observe(&mut self, seen: BTreeSet<String>) -> bool {
+        if seen == self.confirmed {
+            self.pending = None;
+            return false;
+        }
+        if self.pending.as_ref() == Some(&seen) {
+            true
+        } else {
+            self.pending = Some(seen);
+            false
         }
     }
 }
@@ -406,6 +442,40 @@ async fn watch_selection(
 mod tests {
     use super::*;
     use crate::memory::Memory;
+
+    fn ids(ids: &[&str]) -> BTreeSet<String> {
+        ids.iter().map(|id| id.to_string()).collect()
+    }
+
+    #[test]
+    fn selection_debounce_ignores_a_selection_that_stays_the_same() {
+        let mut debounce = SelectionDebounce::new(ids(&["a", "b"]));
+        assert!(!debounce.observe(ids(&["a", "b"])));
+        assert!(!debounce.observe(ids(&["a", "b"])));
+    }
+
+    #[test]
+    fn selection_debounce_ignores_a_change_seen_only_once() {
+        let mut debounce = SelectionDebounce::new(ids(&["a", "b"]));
+        // "c" drops out for one check (a capability briefly missing, say), then comes back.
+        assert!(!debounce.observe(ids(&["a"])));
+        assert!(!debounce.observe(ids(&["a", "b"])));
+    }
+
+    #[test]
+    fn selection_debounce_fires_once_a_change_is_seen_twice_in_a_row() {
+        let mut debounce = SelectionDebounce::new(ids(&["a", "b"]));
+        assert!(!debounce.observe(ids(&["a"])));
+        assert!(debounce.observe(ids(&["a"])));
+    }
+
+    #[test]
+    fn selection_debounce_does_not_fire_while_flapping_between_two_different_sets() {
+        let mut debounce = SelectionDebounce::new(ids(&["a", "b"]));
+        assert!(!debounce.observe(ids(&["a"])));
+        assert!(!debounce.observe(ids(&["a", "c"])));
+        assert!(!debounce.observe(ids(&["a"])));
+    }
 
     fn device(abilities: Vec<Ability>) -> ExposedDevice {
         ExposedDevice {
