@@ -154,6 +154,7 @@ async fn it_refuses_to_start_without_a_database() {
         database_url: Some("postgres://postgres:postgres@127.0.0.1:1/none".to_string()),
         events_port: None,
         matter_port: None,
+        homekit_port: None,
         auth: AuthSettings::Variables(HashMap::new()),
     };
     let result = Application::build_with(

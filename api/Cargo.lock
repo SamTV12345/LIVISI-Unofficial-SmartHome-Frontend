@@ -157,6 +157,7 @@ dependencies = [
  "livisi-events",
  "livisi-exposure",
  "livisi-home",
+ "livisi-homekit",
  "livisi-infrastructure",
  "livisi-matter",
  "livisi-notifiers",
