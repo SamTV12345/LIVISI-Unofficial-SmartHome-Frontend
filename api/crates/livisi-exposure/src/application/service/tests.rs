@@ -246,3 +246,19 @@ fn a_protocol_name_is_a_safe_key() {
         assert!(Protocol::new(bad).is_err(), "{bad:?}");
     }
 }
+
+#[tokio::test]
+async fn a_protocol_is_down_when_devices_are_selected_but_nobody_serves_them() {
+    let (service, home, _) = setup(vec![plug("a")], vec![]);
+    assert!(!service.is_down(&matter()).await.unwrap(), "nothing to do");
+
+    service.select(&matter(), &"a".into(), true).await.unwrap();
+    assert!(service.is_down(&matter()).await.unwrap());
+
+    let running = service.running(&matter());
+    assert!(!service.is_down(&matter()).await.unwrap());
+    drop(running);
+    // Also when the home has lost its devices, as long as they are selected.
+    home.devices.lock().unwrap().clear();
+    assert!(service.is_down(&matter()).await.unwrap());
+}

@@ -22,12 +22,14 @@ use serde::{Deserialize, Serialize};
 pub const NOTIFY_ON_CONTACT_CHANGED: &str = "alerting.notify_on_contact_changed";
 pub const NOTIFY_ON_BATTERY_LOW: &str = "alerting.notify_on_battery_low";
 pub const NOTIFY_ON_SMOKE_ALARM: &str = "alerting.notify_on_smoke_alarm";
+pub const NOTIFY_ON_BRIDGE_STOPPED: &str = "alerting.notify_on_bridge_stopped";
 pub const SAVE_ON_CONFIG_REFRESHED: &str = "snapshots.save_on_config_refreshed";
 
 const CONTACT_CHANGED: &str = "registry.contact_changed";
 const BATTERY_LOW: &str = "registry.battery_low";
 const SMOKE_ALARM_RAISED: &str = "registry.smoke_alarm_raised";
 const CONFIG_REFRESHED: &str = "registry.config_refreshed";
+const BRIDGE_STOPPED: &str = "gateway.bridge_stopped";
 
 /// Wraps an event so that the bus can carry it under `$name`.
 macro_rules! on_the_bus {
@@ -93,6 +95,14 @@ on_the_bus!(
     |e: &sentry::SmokeAlarmRaised| e.device_id.clone()
 );
 
+// Said by the gateway itself (see `bridge_watch`) and read by sentry mode as it is.
+on_the_bus!(
+    BridgeStopped,
+    sentry::BridgeStopped,
+    BRIDGE_STOPPED,
+    |e: &sentry::BridgeStopped| e.bridge.clone()
+);
+
 /// What the snapshots read of a refresh: only that it happened.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct HeardConfigRefreshed {}
@@ -136,13 +146,30 @@ impl HomeEvents for BusHomeEvents {
     }
 }
 
-/// Sentry mode listens to what the home says about contacts, batteries and smoke.
+/// Sentry mode listens to what the home says about contacts, batteries and smoke, and to what the
+/// gateway says about its bridges.
 pub fn subscribe_sentry(bus: &EventBus, sentry: Arc<SentryService>) {
     notify_on::<HeardContactChanged>(bus, NOTIFY_ON_CONTACT_CHANGED, sentry.clone(), |e| {
         e.0.into()
     });
     notify_on::<HeardBatteryLow>(bus, NOTIFY_ON_BATTERY_LOW, sentry.clone(), |e| e.0.into());
-    notify_on::<HeardSmokeAlarm>(bus, NOTIFY_ON_SMOKE_ALARM, sentry, |e| e.0.into());
+    notify_on::<HeardSmokeAlarm>(bus, NOTIFY_ON_SMOKE_ALARM, sentry.clone(), |e| e.0.into());
+    bus.subscribe::<BridgeStopped, _, _>(NOTIFY_ON_BRIDGE_STOPPED, move |event, _| {
+        let sentry = sentry.clone();
+        async move {
+            sentry
+                .notify_about_gateway(&event.0.into())
+                .await
+                .map_err(handler_error)
+        }
+    });
+}
+
+fn handler_error(error: SendError) -> HandlerError {
+    match error {
+        SendError::Retryable(message) => HandlerError::retry(message),
+        SendError::Permanent(message) => HandlerError::permanent(message),
+    }
 }
 
 fn notify_on<E: Event>(
@@ -153,15 +180,7 @@ fn notify_on<E: Event>(
 ) {
     bus.subscribe::<E, _, _>(name, move |event, _| {
         let sentry = sentry.clone();
-        async move {
-            sentry
-                .notify(&to_alert(event))
-                .await
-                .map_err(|error| match error {
-                    SendError::Retryable(message) => HandlerError::retry(message),
-                    SendError::Permanent(message) => HandlerError::permanent(message),
-                })
-        }
+        async move { sentry.notify(&to_alert(event)).await.map_err(handler_error) }
     });
 }
 

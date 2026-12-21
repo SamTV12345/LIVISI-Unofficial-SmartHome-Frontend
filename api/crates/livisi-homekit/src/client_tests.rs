@@ -246,6 +246,7 @@ async fn a_foreign_homekit_controller_can_pair_and_use_the_bridge() {
     }
     let store: Arc<dyn ProtocolStore> = Arc::new(memory::Memory::default());
     let announced = Announced::default();
+    assert!(service.is_down(&protocol()).await.unwrap());
     let bridge = tokio::spawn(supervise(
         service.clone(),
         store.clone(),
@@ -253,6 +254,8 @@ async fn a_foreign_homekit_controller_can_pair_and_use_the_bridge() {
         announced.clone(),
     ));
     announced.becomes((1, false)).await;
+
+    assert!(!service.is_down(&protocol()).await.unwrap());
 
     // Pairing takes the very code the settings page shows, and no other.
     let code = pairing_info(store.as_ref()).await.unwrap().unwrap();

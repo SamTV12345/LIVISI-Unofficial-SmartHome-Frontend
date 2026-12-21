@@ -12,6 +12,7 @@ use std::time::Duration;
 use axum::Router;
 use livisi_events::{EventBus, EventBusConfig, ProcessorHandle};
 use livisi_exposure::application::{ExposureService, ProtocolStore};
+use livisi_exposure::domain::Protocol;
 use livisi_home::application::{HomeEvents, HomeService, HomeState};
 use livisi_home::domain::Home;
 use livisi_infrastructure::Database;
@@ -37,7 +38,7 @@ use crate::web::health::shutdown_signal;
 use crate::web::plugin_texts::PluginTextStore;
 use crate::web::ui::AssetStore;
 use crate::web::ws::LiveFeed;
-use crate::{ingest, web};
+use crate::{bridge_watch, ingest, web};
 
 /// What the web layer needs, handed to every request.
 #[derive(Clone)]
@@ -269,6 +270,16 @@ impl Application {
         subscribe_sentry(&bus, sentry.clone());
         subscribe_snapshots(&bus, snapshots.clone());
         let processor = bus.spawn_processor();
+
+        for (active, protocol, name) in [
+            (settings.matter_port.is_some(), "matter", "Matter"),
+            (homekit_active, "homekit", "HomeKit"),
+        ] {
+            if active {
+                let protocol = Protocol::new(protocol).expect("a valid protocol name");
+                bridge_watch::spawn(exposure.clone(), bus.clone(), protocol, name);
+            }
+        }
 
         let live = LiveFeed::new();
 

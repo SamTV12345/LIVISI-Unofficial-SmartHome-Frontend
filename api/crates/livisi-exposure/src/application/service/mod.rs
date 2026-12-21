@@ -1,4 +1,4 @@
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use crate::application::ports::{
@@ -38,6 +38,24 @@ pub struct ExposureService {
     store: Arc<dyn ExposureStore>,
     /// The selection per protocol, so that a change need not ask the database.
     selection: Arc<Mutex<HashMap<Protocol, BTreeSet<DeviceId>>>>,
+    /// The protocols whose adapter serves devices right now.
+    running: Arc<Mutex<HashSet<Protocol>>>,
+}
+
+/// An adapter serves devices for as long as it holds this.
+#[must_use]
+pub struct Running {
+    protocol: Protocol,
+    running: Arc<Mutex<HashSet<Protocol>>>,
+}
+
+impl Drop for Running {
+    fn drop(&mut self) {
+        self.running
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .remove(&self.protocol);
+    }
 }
 
 impl ExposureService {
@@ -51,7 +69,30 @@ impl ExposureService {
             changes,
             store,
             selection: Arc::default(),
+            running: Arc::default(),
         }
+    }
+
+    /// An adapter says that it serves its devices now, until the returned value is dropped.
+    pub fn running(&self, protocol: &Protocol) -> Running {
+        self.running
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .insert(protocol.clone());
+        Running {
+            protocol: protocol.clone(),
+            running: self.running.clone(),
+        }
+    }
+
+    /// Whether devices are selected for the protocol, but nobody serves them.
+    pub async fn is_down(&self, protocol: &Protocol) -> Result<bool, ExposureError> {
+        let running = self
+            .running
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .contains(protocol);
+        Ok(!running && !self.selected(protocol).await?.is_empty())
     }
 
     async fn selected(&self, protocol: &Protocol) -> Result<BTreeSet<DeviceId>, StoreError> {

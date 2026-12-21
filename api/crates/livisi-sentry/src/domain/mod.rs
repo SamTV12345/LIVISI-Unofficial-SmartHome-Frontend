@@ -6,4 +6,4 @@ pub use alert::SentryAlert;
 pub use settings::{
     NotificationProviderConfig, SentrySettings, TelegramProviderConfig, WebhookProviderConfig,
 };
-pub use signals::{BatteryLow, ContactChanged, SmokeAlarmRaised};
+pub use signals::{BatteryLow, BridgeStopped, ContactChanged, SmokeAlarmRaised};

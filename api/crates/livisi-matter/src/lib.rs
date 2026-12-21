@@ -337,6 +337,7 @@ fn serve(
     )));
 
     let kv = DatabaseKv::new(store.clone(), protocol(), runtime.clone());
+    let _running = service.running(&protocol());
     let outcome = futures_lite::future::block_on(futures_lite::future::or(
         async { Some(node::run(pairing, config.port, &bridged, kv, reopen).await) },
         async {
