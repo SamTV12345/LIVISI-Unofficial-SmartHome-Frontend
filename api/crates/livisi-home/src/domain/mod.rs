@@ -19,6 +19,7 @@ pub mod socket_event;
 pub mod status;
 pub mod sun;
 pub mod unmount_service;
+pub mod unrecognized;
 pub mod user;
 pub mod user_storage;
 

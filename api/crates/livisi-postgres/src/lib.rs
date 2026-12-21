@@ -6,6 +6,7 @@ mod exposure;
 mod plugin_texts;
 mod sentry_settings;
 mod snapshots;
+mod unrecognized_events;
 
 pub use assets::PostgresAssetsRepository;
 pub use device_keys::{DeviceKeyRow, PostgresDeviceKeysRepository};
@@ -13,3 +14,6 @@ pub use exposure::PostgresExposureStore;
 pub use plugin_texts::PostgresPluginTextsRepository;
 pub use sentry_settings::PostgresSettingsRepository;
 pub use snapshots::PostgresSnapshotRepository;
+pub use unrecognized_events::{
+    PostgresUnrecognizedEvents, StoredUnrecognizedEvent, UnrecognizedEventRow,
+};

@@ -65,6 +65,20 @@ pub struct EventDeliveryDoc {
     pub last_error: Option<String>,
 }
 
+/// An event of the controller the gateway has no type for.
+#[derive(Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct UnrecognizedEventDoc {
+    pub id: i64,
+    pub received_at: String,
+    /// `malformed`, `unknown_properties` or `unknown_data`.
+    pub reason: String,
+    pub event_type: Option<String>,
+    pub source: Option<String>,
+    /// The event as the controller sent it; a text when it was no JSON.
+    pub payload: Value,
+}
+
 #[derive(Serialize, Deserialize, ToSchema)]
 pub struct EventStatsDoc {
     pub pending: i64,
@@ -785,6 +799,13 @@ fn get_event_stats_doc() {}
 fn get_event_deliveries_doc() {}
 
 #[utoipa::path(
+    get,
+    path = "/events/unrecognized",
+    responses((status = 200, description = "Events of the controller the gateway has no type for, newest first; the newest 20 of each kind are kept", body = Vec<UnrecognizedEventDoc>))
+)]
+fn get_unrecognized_events_doc() {}
+
+#[utoipa::path(
     post,
     path = "/events/deliveries/{event_seq}/{handler}/retry",
     params(
@@ -866,6 +887,7 @@ fn get_capability_history_doc() {}
         post_sentry_test_doc,
         get_event_stats_doc,
         get_event_deliveries_doc,
+        get_unrecognized_events_doc,
         post_event_delivery_retry_doc,
         get_capability_history_doc
     ),
@@ -907,6 +929,7 @@ fn get_capability_history_doc() {}
             SentrySettingsDoc,
             SentryTestDoc,
             EventDeliveryDoc,
+            UnrecognizedEventDoc,
             EventStatsDoc,
             MessageResponseDoc,
             MessagePropertiesDoc,

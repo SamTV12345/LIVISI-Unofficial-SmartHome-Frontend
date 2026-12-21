@@ -2758,6 +2758,20 @@
       "status_failed": "Fehlgeschlagen",
       "status_dead": "Gescheitert"
     },
+    "unrecognized_events": {
+      "title": "Unbekannte Events",
+      "description": "Events der Zentrale, für die das Gateway keinen Typ hat, mit dem Inhalt, wie er ankam. Von jeder Art werden die neuesten 20 aufbewahrt. Für die Unterstützung einfach exportieren und weitergeben.",
+      "none": "Bisher kam kein unbekanntes Event an.",
+      "load_failed": "Die unbekannten Events konnten nicht geladen werden.",
+      "export": "Exportieren",
+      "export_failed": "Der Export ist fehlgeschlagen.",
+      "reason": "Grund",
+      "source": "Quelle",
+      "no_type": "Ohne Typ",
+      "reason_malformed": "Kein gültiges Event",
+      "reason_unknown_properties": "Unbekannte Eigenschaften",
+      "reason_unknown_data": "Unbekannte Daten"
+    },
     "device_wizard": {
       "page_title": "Gerät auswählen",
       "select_category": "Gerät auswählen",

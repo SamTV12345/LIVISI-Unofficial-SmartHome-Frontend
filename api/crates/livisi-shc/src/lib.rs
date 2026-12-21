@@ -19,4 +19,5 @@ pub mod shc_api;
 pub use client::ShcClient;
 pub use controller::ShcController;
 pub use livisi_home::domain::socket_event::SocketEvent;
+pub use livisi_home::domain::unrecognized::Received;
 pub use shc_api::ShcApi;

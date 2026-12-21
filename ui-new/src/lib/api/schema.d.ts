@@ -228,6 +228,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/events/unrecognized": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_unrecognized_events_doc"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/exposure/matter/pairing-window": {
         parameters: {
             query?: never;
@@ -911,6 +927,18 @@ export interface components {
             /** Format: int64 */
             message_thread_id?: number | null;
         };
+        /** @description An event of the controller the gateway has no type for. */
+        UnrecognizedEventDoc: {
+            eventType?: string | null;
+            /** Format: int64 */
+            id: number;
+            /** @description The event as the controller sent it; a text when it was no JSON. */
+            payload: unknown;
+            /** @description `malformed`, `unknown_properties` or `unknown_data`. */
+            reason: string;
+            receivedAt: string;
+            source?: string | null;
+        };
         UsbStorageDoc: {
             external_storage: boolean;
         };
@@ -1341,6 +1369,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EventStatsDoc"];
+                };
+            };
+        };
+    };
+    get_unrecognized_events_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Events of the controller the gateway has no type for, newest first; the newest 20 of each kind are kept */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnrecognizedEventDoc"][];
                 };
             };
         };

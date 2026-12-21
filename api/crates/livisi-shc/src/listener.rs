@@ -1,7 +1,7 @@
 //! The SHC's realtime event socket.
 //!
 //! A dedicated thread keeps the websocket connected (tungstenite's blocking
-//! API) and hands every parsed event to the application over a channel; it
+//! API) and hands every message to the application over a channel; it
 //! reconnects with a growing delay and a fresh token each time.
 
 use std::thread::{self, JoinHandle};
@@ -12,7 +12,7 @@ use tokio::sync::mpsc;
 use tungstenite::connect;
 
 use crate::client::ShcClient;
-use livisi_home::domain::socket_event::SocketEvent;
+use livisi_home::domain::unrecognized::Received;
 
 /// SHC 1 ("Classic") hosts the events websocket on the same port as its REST
 /// API (8080); SHC 2 uses a dedicated port (9090). See the openHAB
@@ -26,7 +26,7 @@ const EVENTS_PORT: u16 = 9090;
 pub fn spawn(
     client: ShcClient,
     is_classic: impl Fn() -> bool + Send + 'static,
-    events: mpsc::Sender<SocketEvent>,
+    events: mpsc::Sender<Received>,
 ) -> JoinHandle<()> {
     thread::spawn(move || {
         // The reconnect loop relies on tungstenite's blocking `connect`/`read`,
@@ -66,8 +66,10 @@ pub fn spawn(
                                 log::info!("Connected to Livisi websocket.");
                                 retry_delay = reset_delay;
                                 while let Ok(msg) = socket.read() {
-                                    if let Some(event) = parse(&msg.to_string())
-                                        && events.blocking_send(event).is_err()
+                                    // Pings and the like are no events.
+                                    if let Ok(payload) = msg.to_text()
+                                        && msg.is_text()
+                                        && events.blocking_send(read(payload)).is_err()
                                     {
                                         log::info!(
                                             "Event receiver is gone, stopping the Livisi websocket."
@@ -94,14 +96,12 @@ pub fn spawn(
     })
 }
 
-fn parse(payload: &str) -> Option<SocketEvent> {
-    match serde_json::from_str::<SocketEvent>(payload) {
-        Ok(event) => Some(event),
-        Err(err) => {
-            log::warn!("Ignoring malformed websocket payload: {}", err);
-            None
-        }
+fn read(payload: &str) -> Received {
+    let received = Received::read(payload);
+    if received.event.is_none() {
+        log::warn!("Ignoring a malformed websocket payload; see the unrecognized events.");
     }
+    received
 }
 
 fn build_events_url(
@@ -165,7 +165,9 @@ mod tests {
     }
 
     #[test]
-    fn malformed_payloads_are_dropped() {
-        assert!(parse("not json").is_none());
+    fn malformed_payloads_give_no_event_but_are_reported() {
+        let received = read("not json");
+        assert!(received.event.is_none());
+        assert_eq!(received.unrecognized.unwrap().payload, "not json");
     }
 }

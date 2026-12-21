@@ -6,6 +6,7 @@ import { apiQueryClient } from '@/lib/api/openapiClient'
 import { cn } from '@/lib/utils'
 import { DeliveryRow } from './DeliveryRow'
 import { needsAttention, STATUSES, useRetryDelivery } from './deliveries'
+import { UnrecognizedEvents } from './UnrecognizedEvents'
 
 const REFRESH_MS = 10_000
 
@@ -79,6 +80,8 @@ export const EventsPage = () => {
                         </div>
                     )}
                 </PageBox>
+
+                <UnrecognizedEvents />
             </div>
         </PageComponent>
     )

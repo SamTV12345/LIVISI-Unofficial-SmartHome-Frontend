@@ -5,7 +5,9 @@
 use std::sync::Arc;
 
 use livisi_home::application::{HomeEvents, HomeService};
-use livisi_home::domain::socket_event::{Properties, SocketData, SocketEvent, Source};
+use livisi_home::domain::socket_event::Source;
+use livisi_home::domain::unrecognized::{Received, UnrecognizedEvent};
+use livisi_postgres::{PostgresUnrecognizedEvents, UnrecognizedEventRow};
 use livisi_restore::Found;
 use tokio::sync::mpsc;
 use tokio::task::JoinHandle;
@@ -16,23 +18,24 @@ use crate::exposure::{ChangeBus, expose};
 use crate::web::ws::LiveFeed;
 
 pub fn spawn(
-    mut events: mpsc::Receiver<SocketEvent>,
+    mut events: mpsc::Receiver<Received>,
     home: HomeService,
     published: Arc<dyn HomeEvents>,
     live: LiveFeed,
     exposure: ChangeBus,
     finds: mpsc::UnboundedSender<Found>,
+    unrecognized: mpsc::Sender<UnrecognizedEvent>,
 ) -> JoinHandle<()> {
     tokio::spawn(async move {
-        while let Some(mut event) = events.recv().await {
+        while let Some(received) = events.recv().await {
+            if let Some(event) = received.unrecognized {
+                // Only a note for later: with the database behind, rather lose one than wait.
+                let _ = unrecognized.try_send(event);
+            }
+            let Some(mut event) = received.event else {
+                continue;
+            };
             let changes = home.apply_controller_event(&mut event);
-
-            if let Some(Properties::Value(props)) = &event.properties {
-                log::debug!("Unhandled websocket properties payload: {}", props);
-            }
-            if let Some(SocketData::Value(data)) = &event.data {
-                log::debug!("Unhandled websocket data payload: {}", data);
-            }
 
             // The UI must not wait for the database.
             live.send(&event);
@@ -82,4 +85,24 @@ pub fn spawn(
             }
         }
     })
+}
+
+/// Keeps the events nobody has a type for, away from the path of the others.
+pub fn spawn_recorder(store: PostgresUnrecognizedEvents) -> mpsc::Sender<UnrecognizedEvent> {
+    let (sender, mut events) = mpsc::channel::<UnrecognizedEvent>(256);
+    tokio::spawn(async move {
+        while let Some(event) = events.recv().await {
+            let row = UnrecognizedEventRow {
+                reason: event.reason.as_str().to_owned(),
+                event_type: event.event_type,
+                source: event.source,
+                kind: event.kind,
+                payload: event.payload,
+            };
+            if let Err(error) = store.add(&row).await {
+                log::error!("{error}");
+            }
+        }
+    });
+    sender
 }

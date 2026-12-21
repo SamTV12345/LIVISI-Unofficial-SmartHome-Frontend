@@ -1,11 +1,14 @@
-//! Inspection of the event bus: which deliveries are waiting, failing or dead,
-//! and a way to put a failed one back in the queue.
+//! Inspection of the events: which deliveries of the event bus are waiting, failing or dead, a
+//! way to put a failed one back in the queue, and what the controller sent that we have no type
+//! for.
 
 use axum::Json;
 use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
+use chrono::{DateTime, Utc};
 use livisi_events::{DeliveryStatus, DeliveryView, EventBusError};
+use livisi_postgres::StoredUnrecognizedEvent;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -118,5 +121,54 @@ pub(crate) async fn retry_event_delivery(
         )
             .into_response(),
         Err(error) => failed(error),
+    }
+}
+
+/// Of every kind only the newest are stored, so this is a limit for the worst case.
+const MAX_UNRECOGNIZED: i64 = 1000;
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct UnrecognizedEventDto {
+    id: i64,
+    received_at: String,
+    reason: String,
+    event_type: Option<String>,
+    source: Option<String>,
+    payload: Value,
+}
+
+impl From<StoredUnrecognizedEvent> for UnrecognizedEventDto {
+    fn from(stored: StoredUnrecognizedEvent) -> Self {
+        let event = stored.event;
+        Self {
+            id: stored.id,
+            received_at: DateTime::<Utc>::from(stored.received_at).to_rfc3339(),
+            reason: event.reason,
+            event_type: event.event_type,
+            source: event.source,
+            // What is no JSON is shown as the text it is.
+            payload: serde_json::from_str(&event.payload).unwrap_or(Value::String(event.payload)),
+        }
+    }
+}
+
+pub(crate) async fn get_unrecognized_events(State(state): State<AppState>) -> Response {
+    match state.unrecognized_events.latest(MAX_UNRECOGNIZED).await {
+        Ok(events) => Json(
+            events
+                .into_iter()
+                .map(UnrecognizedEventDto::from)
+                .collect::<Vec<_>>(),
+        )
+        .into_response(),
+        Err(error) => {
+            log::error!("{error}");
+            (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(json!({ "error": "The unrecognized events could not be loaded." })),
+            )
+                .into_response()
+        }
     }
 }
