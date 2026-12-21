@@ -374,8 +374,19 @@ impl HomeService {
     async fn refresh_devices(&self) {
         match self.controller.devices().await {
             Ok(refreshed) => self.state.write(|home| home.set_devices(refreshed)),
+            Err(err) => {
+                log::error!(
+                    "Changed a device but could not refresh the cached list: {}",
+                    err
+                );
+                return;
+            }
+        }
+        // The list has no states in it, and a new device has none in the cache yet.
+        match self.controller.capability_states().await {
+            Ok(states) => self.state.write(|home| home.set_capabilities_state(states)),
             Err(err) => log::error!(
-                "Changed a device but could not refresh the cached list: {}",
+                "Refreshed the devices but not their states, keeping the known ones: {}",
                 err
             ),
         }
@@ -425,7 +436,7 @@ mod tests {
     use serde_json::json;
     use std::sync::atomic::{AtomicUsize, Ordering};
 
-    /// Only `devices()` and `locations()` matter for the tests here; every
+    /// Only `devices()`, `locations()` and `capability_states()` matter for the tests here; every
     /// other port method panics, which is the signal that a test reached
     /// further than intended.
     #[derive(Default)]
@@ -454,6 +465,7 @@ mod tests {
                 "product": "SHC.RWE",
                 "serialNumber": "serial-2",
                 "id": "device-2",
+                "capabilities": ["/capability/cap-2"],
                 "config": { "name": "New Window" }
             }]))
             .unwrap())
@@ -525,7 +537,13 @@ mod tests {
             unimplemented!()
         }
         async fn capability_states(&self) -> ControllerResult<CapabilityStateResponse> {
-            unimplemented!()
+            Ok(serde_json::from_value(json!([{
+                "id": "cap-2",
+                "state": {
+                    "isOpen": { "value": true, "lastChanged": "2026-12-20T10:00:00Z" }
+                }
+            }]))
+            .unwrap())
         }
         async fn rename_capability(&self, _id: String, _name: String) -> ControllerResult<()> {
             unimplemented!()
@@ -606,5 +624,18 @@ mod tests {
             "locations() was not asked for the fresh list"
         );
         assert!(home.read(|home| home.devices.contains_key("device-2")));
+    }
+
+    /// Without its state a device has nothing to offer: `expose()` leaves it out.
+    #[tokio::test]
+    async fn a_device_picked_up_from_the_controller_comes_with_its_state() {
+        let home = HomeService::new(Arc::new(CountingController::default()), HomeState::new());
+
+        home.refresh_devices_and_locations().await;
+
+        let states = home.read(|home| home.devices["device-2"].capability_state.clone());
+        let states = states.expect("the new device has no state").0;
+        assert_eq!(states.len(), 1);
+        assert_eq!(states[0].id, "cap-2");
     }
 }
