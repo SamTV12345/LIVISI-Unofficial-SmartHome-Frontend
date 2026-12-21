@@ -57,8 +57,17 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: api
+      # A HomeKit controller that is not ours pairs with the bridge and uses it (client_tests.rs).
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install the HomeKit controller
+        run: pip install -r api/crates/livisi-homekit/tests/requirements.txt
       - name: Build and test
         working-directory: api
+        env:
+          LIVISI_HOMEKIT_CLIENT_REQUIRED: "1"
         run: |
           cargo build --verbose
           cargo test --workspace --verbose

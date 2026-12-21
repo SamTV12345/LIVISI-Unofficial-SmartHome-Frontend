@@ -10,6 +10,7 @@
 //! small `EventedHTTPServer` rather than a general-purpose HTTP library, and the same reasoning
 //! applies here.
 
+use std::collections::HashMap;
 use std::pin::Pin;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::task::{Context, Poll};
@@ -21,15 +22,20 @@ use serde_json::{Value, json};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, ReadBuf};
 use tokio::net::TcpListener;
 use tokio::sync::mpsc::UnboundedSender;
+use tokio::sync::watch;
+use tokio::task::JoinSet;
 
-use crate::device::{self, Kind, Shared};
-use crate::model::AccessoriesResponse;
-use crate::pairing::{AccessoryIdentity, PairSetup, PairVerify, PairingStore};
+use crate::device::{self, Kind, Reported, Shared, WriteError};
+use crate::model::{AccessoriesResponse, Accessory, Characteristic, Perm};
+use crate::pairing::{AccessoryIdentity, PairSetup, PairVerify, Pairing, PairingStore};
 use crate::tlv;
 use crate::transport::SessionKeys;
 
 const TLV8: &str = "application/pairing+tlv8";
 const HAP_JSON: &str = "application/hap+json";
+
+/// The bridge itself; the devices come after it.
+const BRIDGE_AID: u64 = 1;
 
 /// Maximum plaintext bytes per record-layer frame - same limit as [`crate::transport`].
 const MAX_FRAME_PLAINTEXT: usize = 0x400;
@@ -269,6 +275,8 @@ pub struct AccessoryEntry {
 pub struct Registry {
     bridge_name: String,
     entries: Vec<AccessoryEntry>,
+    /// Wakes every connection, which then looks for itself what is new for it.
+    wake: watch::Sender<()>,
 }
 
 impl Registry {
@@ -276,41 +284,121 @@ impl Registry {
         Self {
             bridge_name,
             entries,
+            wake: watch::Sender::new(()),
         }
     }
 
-    fn find(&self, aid: u64) -> Option<&AccessoryEntry> {
-        self.entries.iter().find(|entry| entry.aid == aid)
+    /// Takes over what the home reports about a device and tells the subscribed controllers.
+    pub fn update(&self, id: &DeviceId, reported: Reported, reachable: bool) {
+        if let Some(entry) = self.entries.iter().find(|entry| &entry.id == id) {
+            entry.shared.update(reported, reachable);
+            self.wake.send_replace(());
+        }
+    }
+
+    fn accessory(&self, aid: u64) -> Option<Accessory> {
+        if aid == BRIDGE_AID {
+            return Some(device::build_bridge_accessory(aid, &self.bridge_name));
+        }
+        self.entries
+            .iter()
+            .find(|entry| entry.aid == aid)
+            .map(|entry| {
+                device::build_accessory(
+                    entry.aid,
+                    &entry.name,
+                    entry.kind,
+                    &entry.shared.reported(),
+                )
+            })
     }
 
     pub fn accessories_response(&self) -> AccessoriesResponse {
-        let mut accessories = vec![device::build_bridge_accessory(1, &self.bridge_name)];
-        accessories.extend(self.entries.iter().map(|entry| {
-            device::build_accessory(entry.aid, &entry.name, entry.kind, &entry.shared.reported())
-        }));
-        AccessoriesResponse::new(accessories)
+        let aids = std::iter::once(BRIDGE_AID).chain(self.entries.iter().map(|entry| entry.aid));
+        AccessoriesResponse::new(aids.filter_map(|aid| self.accessory(aid)).collect())
     }
 
-    pub fn read(&self, aid: u64, iid: u64) -> Option<Value> {
-        let entry = self.find(aid)?;
-        let trait_ = device::trait_at(entry.kind, iid)?;
-        Some(device::read_value(trait_, &entry.shared.reported()))
+    fn characteristic(&self, aid: u64, iid: u64) -> Option<Characteristic> {
+        self.accessory(aid)?
+            .services
+            .into_iter()
+            .flat_map(|service| service.characteristics)
+            .find(|characteristic| characteristic.iid == iid)
     }
 
-    /// Whether the write could be sent on to the home at all - a bridged device vanishing from
-    /// the home concurrently with a write to it is the only realistic failure here.
-    pub fn write(&self, aid: u64, iid: u64, value: &Value) -> bool {
-        let Some(entry) = self.find(aid) else {
-            return false;
-        };
-        let Some(trait_) = device::trait_at(entry.kind, iid) else {
-            return false;
-        };
-        let Some(command) = device::command_for_write(entry.kind, trait_, value) else {
-            return false;
-        };
-        entry.commands.send(command).is_ok()
+    /// The current value, or the HAP status that says why there is none.
+    fn read(&self, aid: u64, iid: u64) -> Result<Value, i32> {
+        self.characteristic(aid, iid)
+            .ok_or(STATUS_RESOURCE_DOES_NOT_EXIST)?
+            .value
+            .ok_or(STATUS_WRITE_ONLY)
     }
+
+    /// Hands a written value on to the home, or gives the HAP status that says why not.
+    fn write(&self, aid: u64, iid: u64, value: &Value) -> Result<(), i32> {
+        self.characteristic(aid, iid)
+            .ok_or(STATUS_RESOURCE_DOES_NOT_EXIST)?;
+        if iid == device::IDENTIFY_IID {
+            log::info!("A HomeKit controller asked accessory {aid} to identify itself.");
+            return Ok(());
+        }
+        let entry = self
+            .entries
+            .iter()
+            .find(|entry| entry.aid == aid)
+            .ok_or(STATUS_READ_ONLY)?;
+        let trait_ = device::trait_at(entry.kind, iid).ok_or(STATUS_READ_ONLY)?;
+        match device::command_for_write(entry.kind, trait_, value) {
+            Ok(None) => Ok(()),
+            // Only a server that is being replaced has nobody left to take the command.
+            Ok(Some(command)) => entry
+                .commands
+                .send(command)
+                .map_err(|_| STATUS_COMMUNICATION_FAILURE),
+            Err(WriteError::ReadOnly) => Err(STATUS_READ_ONLY),
+            Err(WriteError::InvalidValue) => Err(STATUS_INVALID_VALUE),
+        }
+    }
+}
+
+/// What a connection wants events for, `(aid, iid)`, each with the value it was last told.
+type Subscriptions = HashMap<(u64, u64), Value>;
+
+/// Starts or ends the events for one characteristic.
+fn subscribe(
+    registry: &Registry,
+    subscriptions: &mut Subscriptions,
+    key: (u64, u64),
+    on: bool,
+) -> Result<(), i32> {
+    let characteristic = registry
+        .characteristic(key.0, key.1)
+        .ok_or(STATUS_RESOURCE_DOES_NOT_EXIST)?;
+    if !characteristic.perms.contains(&Perm::Notify) {
+        return Err(STATUS_NOTIFICATION_NOT_SUPPORTED);
+    }
+    if on {
+        subscriptions.insert(key, characteristic.value.unwrap_or_default());
+    } else {
+        subscriptions.remove(&key);
+    }
+    Ok(())
+}
+
+/// The body of the event for everything that changed since the connection was last told, or
+/// `None` when that is nothing.
+fn news(registry: &Registry, subscriptions: &mut Subscriptions) -> Option<Vec<u8>> {
+    let mut changed = Vec::new();
+    for (&(aid, iid), told) in subscriptions.iter_mut() {
+        if let Ok(value) = registry.read(aid, iid)
+            && value != *told
+        {
+            changed.push(json!({"aid": aid, "iid": iid, "value": value}));
+            *told = value;
+        }
+    }
+    (!changed.is_empty())
+        .then(|| serde_json::to_vec(&json!({"characteristics": changed})).unwrap_or_default())
 }
 
 /// `TLVErrorCode`/`PairingStates`/the `/pairings` body's fields, confirmed against
@@ -322,17 +410,19 @@ mod pairings_wire {
     pub const PUBLIC_KEY: u8 = 0x03;
     pub const STATE: u8 = 0x06;
     pub const ERROR_CODE: u8 = 0x07;
+    pub const PERMISSIONS: u8 = 0x0B;
+    pub const SEPARATOR: u8 = 0xFF;
     pub const M2: u8 = 2;
     pub const ADD_PAIRING: u8 = 3;
     pub const REMOVE_PAIRING: u8 = 4;
+    pub const LIST_PAIRINGS: u8 = 5;
     pub const ERROR_UNKNOWN: u8 = 1;
+    pub const ERROR_AUTHENTICATION: u8 = 2;
 }
 
-/// Handles `POST /pairings`: adding or removing a controller's long-term key from the pairing
-/// store. `LIST_PAIRINGS` is not implemented (nothing in this adapter needs it yet - a single
-/// admin controller pairs and works fully without it); it, and any other method, get a TLV8
-/// error response rather than a guess at what they should return.
-fn handle_pairings(store: &mut dyn PairingStore, body: &[u8]) -> Vec<u8> {
+/// Handles `POST /pairings`: adding, removing or listing the controllers that may use this
+/// accessory. Only an admin (`controller` is who is asking) may do any of it.
+fn handle_pairings(store: &mut dyn PairingStore, controller: &[u8], body: &[u8]) -> Vec<u8> {
     use pairings_wire as wire;
     let error = |code: u8| {
         tlv::encode(&[
@@ -340,6 +430,12 @@ fn handle_pairings(store: &mut dyn PairingStore, body: &[u8]) -> Vec<u8> {
             (wire::ERROR_CODE, code.into()),
         ])
     };
+    if !store
+        .get_pairing(controller)
+        .is_some_and(|pairing| pairing.admin)
+    {
+        return error(wire::ERROR_AUTHENTICATION);
+    }
     let Ok(fields) = tlv::decode(body) else {
         return error(wire::ERROR_UNKNOWN);
     };
@@ -356,7 +452,24 @@ fn handle_pairings(store: &mut dyn PairingStore, body: &[u8]) -> Vec<u8> {
             let Ok(key): Result<[u8; 32], _> = public_key.as_slice().try_into() else {
                 return error(wire::ERROR_UNKNOWN);
             };
-            store.add_pairing(identifier.clone(), key);
+            // A known controller may change its permissions this way, but never its key.
+            if store
+                .get_pairing(identifier)
+                .is_some_and(|known| known.public_key != key)
+            {
+                return error(wire::ERROR_UNKNOWN);
+            }
+            let admin = fields
+                .get(&wire::PERMISSIONS)
+                .and_then(|value| value.first())
+                .is_some_and(|permissions| permissions & 1 == 1);
+            store.add_pairing(
+                identifier.clone(),
+                Pairing {
+                    public_key: key,
+                    admin,
+                },
+            );
             tlv::encode(&[(wire::STATE, wire::M2.into())])
         }
         wire::REMOVE_PAIRING => {
@@ -366,12 +479,31 @@ fn handle_pairings(store: &mut dyn PairingStore, body: &[u8]) -> Vec<u8> {
             store.remove_pairing(identifier);
             tlv::encode(&[(wire::STATE, wire::M2.into())])
         }
+        wire::LIST_PAIRINGS => {
+            let mut out = tlv::encode(&[(wire::STATE, wire::M2.into())]);
+            for (index, (identifier, pairing)) in store.pairings().into_iter().enumerate() {
+                if index > 0 {
+                    out.extend_from_slice(&[wire::SEPARATOR, 0]);
+                }
+                out.extend(tlv::encode(&[
+                    (wire::IDENTIFIER, identifier.into()),
+                    (wire::PUBLIC_KEY, pairing.public_key.to_vec().into()),
+                    (wire::PERMISSIONS, u8::from(pairing.admin).into()),
+                ]));
+            }
+            out
+        }
         _ => error(wire::ERROR_UNKNOWN),
     }
 }
 
 /// HAP's "resource does not exist" status.
 const STATUS_RESOURCE_DOES_NOT_EXIST: i32 = -70409;
+const STATUS_COMMUNICATION_FAILURE: i32 = -70402;
+const STATUS_READ_ONLY: i32 = -70404;
+const STATUS_WRITE_ONLY: i32 = -70405;
+const STATUS_NOTIFICATION_NOT_SUPPORTED: i32 = -70406;
+const STATUS_INVALID_VALUE: i32 = -70410;
 /// HAP's generic "insufficient privileges" status, used both at the HTTP level (470) and inside
 /// a JSON body for a request this connection is not authenticated to make.
 const STATUS_INSUFFICIENT_PRIVILEGES: i32 = -70401;
@@ -396,13 +528,19 @@ fn handle_get_characteristics(query: &str, registry: &Registry) -> (u16, Vec<u8>
             continue;
         };
         match registry.read(aid, iid) {
-            Some(value) => results.push(json!({"aid": aid, "iid": iid, "value": value})),
-            None => {
-                any_error = true;
-                results.push(
-                    json!({"aid": aid, "iid": iid, "status": STATUS_RESOURCE_DOES_NOT_EXIST}),
-                );
+            // With one failed item, HAP wants a status on every item.
+            Ok(value) => {
+                results.push(json!({"aid": aid, "iid": iid, "value": value, "status": 0}));
             }
+            Err(status) => {
+                any_error = true;
+                results.push(json!({"aid": aid, "iid": iid, "status": status}));
+            }
+        }
+    }
+    if !any_error {
+        for result in results.iter_mut().filter_map(Value::as_object_mut) {
+            result.remove("status");
         }
     }
     let status = if any_error { 207 } else { 200 };
@@ -412,7 +550,32 @@ fn handle_get_characteristics(query: &str, registry: &Registry) -> (u16, Vec<u8>
     )
 }
 
-fn handle_put_characteristics(body: &[u8], registry: &Registry) -> (u16, Vec<u8>) {
+/// One item of a `PUT /characteristics`: it subscribes (`ev`), writes (`value`), or both.
+fn put_characteristic(
+    item: &Value,
+    registry: &Registry,
+    subscriptions: &mut Subscriptions,
+) -> Result<(), i32> {
+    let number = |key: &str| item.get(key).and_then(Value::as_u64);
+    let (Some(aid), Some(iid)) = (number("aid"), number("iid")) else {
+        return Err(STATUS_RESOURCE_DOES_NOT_EXIST);
+    };
+    let (ev, value) = (item.get("ev"), item.get("value"));
+    if ev.is_none() && value.is_none() {
+        return Err(STATUS_INVALID_VALUE);
+    }
+    if let Some(ev) = ev {
+        let on = device::as_bool(ev).ok_or(STATUS_INVALID_VALUE)?;
+        subscribe(registry, subscriptions, (aid, iid), on)?;
+    }
+    value.map_or(Ok(()), |value| registry.write(aid, iid, value))
+}
+
+fn handle_put_characteristics(
+    body: &[u8],
+    registry: &Registry,
+    subscriptions: &mut Subscriptions,
+) -> (u16, Vec<u8>) {
     let Ok(parsed) = serde_json::from_slice::<Value>(body) else {
         return (
             400,
@@ -428,16 +591,11 @@ fn handle_put_characteristics(body: &[u8], registry: &Registry) -> (u16, Vec<u8>
     let mut results = Vec::new();
     let mut any_error = false;
     for item in &items {
-        let aid = item.get("aid").and_then(Value::as_u64);
-        let iid = item.get("iid").and_then(Value::as_u64);
-        let value = item.get("value");
-        let wrote = matches!((aid, iid, value), (Some(aid), Some(iid), Some(value)) if registry.write(aid, iid, value));
-        if wrote {
-            results.push(json!({"aid": aid, "iid": iid, "status": 0}));
-        } else {
-            any_error = true;
-            results.push(json!({"aid": aid, "iid": iid, "status": STATUS_RESOURCE_DOES_NOT_EXIST}));
-        }
+        let status = put_characteristic(item, registry, subscriptions)
+            .err()
+            .unwrap_or(0);
+        any_error |= status != 0;
+        results.push(json!({"aid": item.get("aid"), "iid": item.get("iid"), "status": status}));
     }
     if any_error {
         (
@@ -457,9 +615,9 @@ fn insufficient_privileges() -> (u16, &'static str, Vec<u8>) {
     )
 }
 
-/// Dispatches one already-parsed HTTP request to the right HAP endpoint. `authenticated` is this
-/// *connection's* own state (set once its Pair-Verify succeeds) - a fresh connection starts
-/// unauthenticated even if another connection has long since paired.
+/// Dispatches one already-parsed HTTP request to the right HAP endpoint. `controller` is this
+/// *connection's* own state (who it is, known once its Pair-Verify succeeds) - a fresh connection
+/// starts unauthenticated even if another connection has long since paired.
 #[allow(clippy::too_many_arguments)]
 fn dispatch(
     method: &str,
@@ -471,7 +629,8 @@ fn dispatch(
     pair_setup: &mut PairSetup,
     pair_verify: &mut PairVerify,
     keys: &Arc<Mutex<Option<SessionKeys>>>,
-    authenticated: &mut bool,
+    controller: &mut Option<Vec<u8>>,
+    subscriptions: &mut Subscriptions,
 ) -> (u16, &'static str, Vec<u8>) {
     let (path_only, query) = path.split_once('?').unwrap_or((path, ""));
     match (method, path_only) {
@@ -486,28 +645,35 @@ fn dispatch(
             };
             if let Some(completed) = outcome.completed {
                 *keys.lock().unwrap_or_else(PoisonError::into_inner) = Some(completed.session_keys);
-                *authenticated = true;
+                *controller = Some(completed.controller_username);
             }
             (200, TLV8, outcome.response)
         }
-        ("POST", "/pairings") if *authenticated => {
-            let mut store = pairing_store.lock().unwrap_or_else(PoisonError::into_inner);
-            (200, TLV8, handle_pairings(&mut *store, body))
+        ("POST", "/pairings") => {
+            let Some(controller) = controller else {
+                return insufficient_privileges();
+            };
+            let response = {
+                let mut store = pairing_store.lock().unwrap_or_else(PoisonError::into_inner);
+                handle_pairings(&mut *store, controller, body)
+            };
+            // Whoever is no longer paired has to go.
+            registry.wake.send_replace(());
+            (200, TLV8, response)
         }
-        ("POST", "/pairings") => insufficient_privileges(),
-        ("GET", "/accessories") if *authenticated => (
+        ("GET", "/accessories") if controller.is_some() => (
             200,
             HAP_JSON,
             serde_json::to_vec(&registry.accessories_response()).unwrap_or_default(),
         ),
         ("GET", "/accessories") => insufficient_privileges(),
-        ("GET", "/characteristics") if *authenticated => {
+        ("GET", "/characteristics") if controller.is_some() => {
             let (status, body) = handle_get_characteristics(query, registry);
             (status, HAP_JSON, body)
         }
         ("GET", "/characteristics") => insufficient_privileges(),
-        ("PUT", "/characteristics") if *authenticated => {
-            let (status, body) = handle_put_characteristics(body, registry);
+        ("PUT", "/characteristics") if controller.is_some() => {
+            let (status, body) = handle_put_characteristics(body, registry, subscriptions);
             (status, HAP_JSON, body)
         }
         ("PUT", "/characteristics") => insufficient_privileges(),
@@ -613,6 +779,19 @@ fn reason_phrase(status: u16) -> &'static str {
     }
 }
 
+/// Tells a controller about changes it subscribed to: a message of HAP's own, in the shape of an
+/// HTTP response nobody asked for.
+async fn write_event<S: AsyncWrite + Unpin>(io: &mut S, body: &[u8]) -> std::io::Result<()> {
+    let mut out = format!(
+        "EVENT/1.0 200 OK\r\nContent-Type: {HAP_JSON}\r\nContent-Length: {}\r\n\r\n",
+        body.len()
+    )
+    .into_bytes();
+    out.extend_from_slice(body);
+    io.write_all(&out).await?;
+    io.flush().await
+}
+
 async fn write_response<S: AsyncWrite + Unpin>(
     io: &mut S,
     status: u16,
@@ -630,7 +809,8 @@ async fn write_response<S: AsyncWrite + Unpin>(
     io.flush().await
 }
 
-/// Serves one already-accepted connection until it closes or a request cannot be parsed.
+/// Serves one already-accepted connection until it closes, a request cannot be parsed or its
+/// controller is no longer paired.
 pub async fn serve_connection(
     stream: impl AsyncRead + AsyncWrite + Unpin,
     identity: Arc<AccessoryIdentity>,
@@ -642,15 +822,38 @@ pub async fn serve_connection(
     let mut reader = RequestReader::new();
     let mut pair_setup = PairSetup::new();
     let mut pair_verify = PairVerify::new();
-    let mut authenticated = false;
+    let mut controller = None;
+    let mut subscriptions = Subscriptions::new();
+    let mut wake = registry.wake.subscribe();
 
     loop {
-        let request = match reader.next(&mut conn).await {
-            Ok(Some(request)) => request,
-            Ok(None) => return,
-            Err(error) => {
+        // Both are safe to drop halfway: what was read so far stays in `conn` and `reader`.
+        let request = tokio::select! {
+            request = reader.next(&mut conn) => Some(request),
+            _ = wake.changed() => None,
+        };
+        let request = match request {
+            Some(Ok(Some(request))) => request,
+            Some(Ok(None)) => return,
+            Some(Err(error)) => {
                 log::debug!("A HomeKit connection ended: {error}");
                 return;
+            }
+            None => {
+                let still_paired = controller.as_ref().is_none_or(|name: &Vec<u8>| {
+                    let store = pairing_store.lock().unwrap_or_else(PoisonError::into_inner);
+                    store.get_pairing(name).is_some()
+                });
+                if !still_paired {
+                    return;
+                }
+                if let Some(event) = news(&registry, &mut subscriptions)
+                    && let Err(error) = write_event(&mut conn, &event).await
+                {
+                    log::debug!("A HomeKit connection ended while writing an event: {error}");
+                    return;
+                }
+                continue;
             }
         };
         let (status, content_type, body) = dispatch(
@@ -663,7 +866,8 @@ pub async fn serve_connection(
             &mut pair_setup,
             &mut pair_verify,
             &keys,
-            &mut authenticated,
+            &mut controller,
+            &mut subscriptions,
         );
         if let Err(error) = write_response(&mut conn, status, content_type, &body).await {
             log::debug!("A HomeKit connection ended while writing a response: {error}");
@@ -674,24 +878,29 @@ pub async fn serve_connection(
 
 /// Accepts connections on `listener` forever, serving each on a task of its own. Intended to be
 /// run as one `tokio` task and aborted (not asked to shut down cooperatively) when the device
-/// selection changes, the same way `livisi-matter`'s own background tasks are stopped.
+/// selection changes, the same way `livisi-matter`'s own background tasks are stopped. That also
+/// ends its connections: they would go on showing the devices of before.
 pub async fn accept_loop(
     listener: TcpListener,
     identity: Arc<AccessoryIdentity>,
     pairing_store: Arc<Mutex<dyn PairingStore>>,
     registry: Arc<Registry>,
 ) {
+    let mut connections = JoinSet::new();
     loop {
-        match listener.accept().await {
-            Ok((stream, _addr)) => {
-                let identity = identity.clone();
-                let pairing_store = pairing_store.clone();
-                let registry = registry.clone();
-                tokio::spawn(async move {
-                    serve_connection(stream, identity, pairing_store, registry).await;
-                });
-            }
-            Err(error) => log::warn!("Could not accept a HomeKit connection: {error}"),
+        tokio::select! {
+            accepted = listener.accept() => match accepted {
+                Ok((stream, _addr)) => {
+                    connections.spawn(serve_connection(
+                        stream,
+                        identity.clone(),
+                        pairing_store.clone(),
+                        registry.clone(),
+                    ));
+                }
+                Err(error) => log::warn!("Could not accept a HomeKit connection: {error}"),
+            },
+            Some(_) = connections.join_next() => {}
         }
     }
 }
@@ -776,7 +985,10 @@ mod tests {
         let mut store = InMemoryPairingStore::default();
         store.add_pairing(
             controller_username.clone(),
-            controller_key.verifying_key().to_bytes(),
+            Pairing {
+                public_key: controller_key.verifying_key().to_bytes(),
+                admin: true,
+            },
         );
         let store: Arc<Mutex<dyn PairingStore>> = Arc::new(Mutex::new(store));
         let identity = Arc::new(identity());

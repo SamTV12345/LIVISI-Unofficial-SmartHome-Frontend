@@ -7,11 +7,14 @@
 //! and restarts it whenever the selection changes. Everything that is not HomeKit lives behind
 //! the ports of `livisi-exposure`.
 
+#[cfg(test)]
+mod client_tests;
 pub mod device;
 pub mod mdns;
 #[cfg(test)]
 mod memory;
 pub mod model;
+pub mod numbering;
 pub mod pairing;
 pub mod server;
 pub mod srp;
@@ -19,12 +22,12 @@ pub mod store;
 pub mod tlv;
 pub mod transport;
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::BTreeSet;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use livisi_exposure::application::{ExposureService, ProtocolStore};
-use livisi_exposure::domain::{Ability, DeviceId, ExposedDevice, Protocol, StateChange};
+use livisi_exposure::domain::{Ability, ExposedDevice, Protocol, StateChange};
 use tokio::net::TcpListener;
 use tokio::runtime::Handle;
 use tokio::sync::mpsc;
@@ -33,6 +36,7 @@ use crate::device::{Kind, Reported, Shared};
 use crate::mdns::{Category, HapAdvertiser, HapServiceRecord};
 use crate::pairing::PairingStore;
 use crate::server::{AccessoryEntry, Registry};
+use sha2::{Digest, Sha256};
 
 /// The port a HAP accessory server listens on by default. Distinct from Matter's 5540 and from
 /// any real Apple accessory's usual high ephemeral-looking port - any free TCP port works, HAP
@@ -136,16 +140,59 @@ pub fn spawn(
     config: Config,
     runtime: Handle,
 ) -> tokio::task::JoinHandle<()> {
-    runtime.spawn(supervise(service, store, config))
+    runtime.spawn(supervise(service, store, config, Mdns::default()))
 }
 
-async fn supervise(service: Arc<ExposureService>, store: Arc<dyn ProtocolStore>, config: Config) {
+/// How the bridge makes itself known on the network.
+trait Announcer: Send {
+    /// Announces the bridge, or corrects what was announced before.
+    fn announce(&mut self, record: &HapServiceRecord);
+    fn withdraw(&mut self);
+}
+
+/// The real announcement. The daemon is started with the first one and then kept.
+#[derive(Default)]
+struct Mdns(Option<HapAdvertiser>);
+
+impl Announcer for Mdns {
+    fn announce(&mut self, record: &HapServiceRecord) {
+        if self.0.is_none() {
+            match HapAdvertiser::new() {
+                Ok(advertiser) => self.0 = Some(advertiser),
+                Err(error) => log::warn!(
+                    "HomeKit could not start its mDNS advertiser: {error}; it will not be discoverable automatically."
+                ),
+            }
+        }
+        if let Some(advertiser) = self.0.as_mut() {
+            let addrs: Vec<std::net::IpAddr> = local_ip().into_iter().collect();
+            if let Err(error) = advertiser.update(record, &host_name_of(&record.device_id), &addrs)
+            {
+                log::warn!("HomeKit could not announce itself over mDNS: {error}");
+            }
+        }
+    }
+
+    fn withdraw(&mut self) {
+        if let Some(advertiser) = self.0.as_mut() {
+            let _ = advertiser.stop();
+        }
+    }
+}
+
+async fn supervise(
+    service: Arc<ExposureService>,
+    store: Arc<dyn ProtocolStore>,
+    config: Config,
+    mut announcer: impl Announcer,
+) {
     loop {
         match selected_devices(&service).await {
             // Nothing selected: nothing is opened, nothing is announced.
             Ok(devices) if devices.is_empty() => {}
             Ok(devices) => {
-                if let Err(error) = serve(&service, &store, &config, devices).await {
+                if let Err(error) = serve(&service, &store, &config, devices, &mut announcer).await
+                {
                     log::error!("The HomeKit server stopped: {error}");
                 }
             }
@@ -157,8 +204,7 @@ async fn supervise(service: Arc<ExposureService>, store: Arc<dyn ProtocolStore>,
 
 /// A locally-administered-MAC-shaped `username` is always valid mDNS `id`/hostname material
 /// (hex digits and colons only), so this just removes the colons for the hostname label.
-fn host_name_of(identity_username: &[u8]) -> String {
-    let device_id = String::from_utf8_lossy(identity_username);
+fn host_name_of(device_id: &str) -> String {
     format!("{}.local.", device_id.replace(':', ""))
 }
 
@@ -170,6 +216,20 @@ fn local_ip() -> Option<std::net::IpAddr> {
     socket.local_addr().ok().map(|addr| addr.ip())
 }
 
+/// Changes whenever the accessories do: which there are, their names, services and characteristics.
+/// The current values are left out.
+fn fingerprint_of(devices: &[(u64, String, Kind)]) -> String {
+    let accessories: Vec<_> = devices
+        .iter()
+        .map(|(aid, name, kind)| device::build_accessory(*aid, name, *kind, &Reported::default()))
+        .collect();
+    let described = serde_json::to_vec(&accessories).unwrap_or_default();
+    Sha256::digest(described)
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
+}
+
 /// One run of the server for the devices selected right now. Returns when the server fails or
 /// the selection changes.
 async fn serve(
@@ -177,32 +237,33 @@ async fn serve(
     store: &Arc<dyn ProtocolStore>,
     config: &Config,
     devices: Vec<ExposedDevice>,
+    announcer: &mut impl Announcer,
 ) -> Result<(), String> {
     let protocol = protocol();
     let identity = Arc::new(store::load_or_create_identity(store.as_ref(), &protocol).await?);
-    let pairing_store: Arc<Mutex<dyn PairingStore>> = Arc::new(Mutex::new(
-        store::PersistentPairingStore::load(store.clone(), protocol.clone()).await?,
-    ));
-    let is_paired = {
-        use std::sync::PoisonError;
-        pairing_store
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .is_paired()
-    };
+    let pairing_store =
+        store::PersistentPairingStore::load(store.clone(), protocol.clone()).await?;
+    let mut paired = pairing_store.paired();
+    let pairing_store: Arc<Mutex<dyn PairingStore>> = Arc::new(Mutex::new(pairing_store));
+    let aids = store::aids_for(
+        store.as_ref(),
+        &protocol,
+        devices.iter().map(|device| device.id.0.as_str()),
+    )
+    .await?;
 
     log::info!(
         "HomeKit is on: {} device(s), port {}, setup code {}",
         devices.len(),
         config.port,
-        store::format_setup_code(&String::from_utf8_lossy(&identity.setup_code))
+        String::from_utf8_lossy(&identity.setup_code)
     );
 
     let mut tasks = Vec::new();
     let mut entries = Vec::new();
-    let mut shared_by_id = HashMap::new();
+    let mut described = Vec::new();
     let mut main_category = Category::Bridge;
-    for (index, device) in devices.iter().enumerate() {
+    for device in &devices {
         let kind = kind_of(device).ok_or("a selected device is not supported")?;
         if devices.len() == 1 {
             // A bridge with exactly one accessory may advertise that accessory's own category,
@@ -227,15 +288,16 @@ async fn serve(
                 }
             }
         }));
-        shared_by_id.insert(device.id.clone(), shared.clone());
+        let aid = numbering::aid_of(&aids, &device.id.0).ok_or("a selected device has no aid")?;
+        // The room, so devices of the same name in different rooms (a "Raumklima" in every room,
+        // say) are not shown as one device: HomeKit has no room grouping of its own for a bridged
+        // accessory's name to lean on.
+        let name = device.friendly_name();
+        described.push((aid, name.clone(), kind));
         entries.push(AccessoryEntry {
-            // aid 1 is the bridge's own accessory (see `device::build_bridge_accessory`).
-            aid: (index as u64) + 2,
+            aid,
             id: device.id.clone(),
-            // The room, so devices of the same name in different rooms (a "Raumklima" in
-            // every room, say) are not shown as one device: HomeKit has no room grouping of
-            // its own for a bridged accessory's name to lean on.
-            name: device.friendly_name(),
+            name,
             kind,
             shared,
             commands,
@@ -247,33 +309,21 @@ async fn serve(
         .await
         .map_err(|error| format!("{error}"))?;
 
-    let mut advertiser = match HapAdvertiser::new() {
-        Ok(advertiser) => Some(advertiser),
-        Err(error) => {
-            log::warn!(
-                "HomeKit could not start its mDNS advertiser: {error}; it will not be discoverable automatically."
-            );
-            None
-        }
+    let config_number =
+        store::config_number(store.as_ref(), &protocol, &fingerprint_of(&described)).await?;
+    let record = |paired: bool| HapServiceRecord {
+        name: BRIDGE_NAME.to_owned(),
+        port: config.port,
+        config_number,
+        device_id: String::from_utf8_lossy(&identity.username).into_owned(),
+        model: "LIVISI-Bridge-1".to_owned(),
+        category: main_category,
+        paired,
     };
-    if let Some(advertiser) = advertiser.as_mut() {
-        let device_id = String::from_utf8_lossy(&identity.username).into_owned();
-        let record = HapServiceRecord {
-            name: BRIDGE_NAME.to_owned(),
-            port: config.port,
-            config_number: 1,
-            device_id: device_id.clone(),
-            model: "LIVISI-Bridge-1".to_owned(),
-            category: main_category,
-            paired: is_paired,
-        };
-        let addrs: Vec<std::net::IpAddr> = local_ip().into_iter().collect();
-        if let Err(error) = advertiser.update(&record, &host_name_of(&identity.username), &addrs) {
-            log::warn!("HomeKit could not announce itself over mDNS: {error}");
-        }
-    }
+    let now_paired = *paired.borrow_and_update();
+    announcer.announce(&record(now_paired));
 
-    tasks.push(tokio::spawn(follow_home(service.clone(), shared_by_id)));
+    tasks.push(tokio::spawn(follow_home(service.clone(), registry.clone())));
     let (changed_tx, mut changed_rx) = mpsc::channel::<()>(1);
     tasks.push(tokio::spawn(watch_selection(
         service.clone(),
@@ -283,20 +333,27 @@ async fn serve(
 
     let accept = tokio::spawn(server::accept_loop(
         listener,
-        identity,
+        identity.clone(),
         pairing_store,
         registry,
     ));
 
     // `accept_loop` never returns on its own (an accept error is logged and it keeps looping),
-    // so the only thing to wait on here is the selection changing.
-    changed_rx.recv().await;
+    // so what is left to wait for is the selection changing. Until then controllers come and go,
+    // and only an unpaired bridge is offered to set up.
+    loop {
+        tokio::select! {
+            _ = changed_rx.recv() => break,
+            Ok(()) = paired.changed() => {
+                let now_paired = *paired.borrow_and_update();
+                announcer.announce(&record(now_paired));
+            }
+        }
+    }
     log::info!("The selection for HomeKit changed; restarting the server.");
 
     accept.abort();
-    if let Some(advertiser) = advertiser.as_mut() {
-        let _ = advertiser.stop();
-    }
+    announcer.withdraw();
     for task in tasks {
         task.abort();
     }
@@ -304,15 +361,15 @@ async fn serve(
 }
 
 /// Keeps what HomeKit reports in step with what the home reports.
-async fn follow_home(service: Arc<ExposureService>, shared: HashMap<DeviceId, Arc<Shared>>) {
+async fn follow_home(service: Arc<ExposureService>, registry: Arc<Registry>) {
     let mut feed = service.changes(&protocol());
     while let Some(change) = feed.next().await {
         match change {
-            StateChange::Changed(device) => apply(&shared, &device),
+            StateChange::Changed(device) => apply(&registry, &device),
             StateChange::Resync => {
                 if let Ok(devices) = selected_devices(&service).await {
                     for device in &devices {
-                        apply(&shared, device);
+                        apply(&registry, device);
                     }
                 }
             }
@@ -321,10 +378,8 @@ async fn follow_home(service: Arc<ExposureService>, shared: HashMap<DeviceId, Ar
     }
 }
 
-fn apply(shared: &HashMap<DeviceId, Arc<Shared>>, device: &ExposedDevice) {
-    if let Some(shared) = shared.get(&device.id) {
-        shared.update(reported_of(device), device.reachable);
-    }
+fn apply(registry: &Registry, device: &ExposedDevice) {
+    registry.update(&device.id, reported_of(device), device.reachable);
 }
 
 /// Tells when the devices selected for HomeKit are no longer the ones the server was built for.
@@ -347,6 +402,8 @@ async fn watch_selection(
 
 #[cfg(test)]
 mod tests {
+    use livisi_exposure::domain::DeviceId;
+
     use super::*;
 
     fn device(abilities: Vec<Ability>) -> ExposedDevice {
@@ -436,7 +493,7 @@ mod tests {
         let shown = pairing_info(&store).await.unwrap().unwrap();
         assert_eq!(
             shown.manual_code,
-            store::format_setup_code(&String::from_utf8_lossy(&identity.setup_code))
+            String::from_utf8_lossy(&identity.setup_code)
         );
         // A second read gives the very same code back, not a freshly generated one.
         assert_eq!(pairing_info(&store).await.unwrap().unwrap(), shown);
@@ -444,6 +501,6 @@ mod tests {
 
     #[test]
     fn host_names_are_the_device_id_without_colons() {
-        assert_eq!(host_name_of(b"11:22:33:44:55:66"), "112233445566.local.");
+        assert_eq!(host_name_of("11:22:33:44:55:66"), "112233445566.local.");
     }
 }

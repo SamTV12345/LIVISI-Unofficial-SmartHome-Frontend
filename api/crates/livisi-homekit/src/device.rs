@@ -119,10 +119,13 @@ fn string_characteristic(iid: u64, type_: &str, value: &str) -> Characteristic {
         .with_value(json!(value))
 }
 
+/// `Identify` has the same iid on every accessory, the bridge included.
+pub const IDENTIFY_IID: u64 = 2;
+
 fn accessory_information(aid: u64, name: &str, kind: Kind) -> model::Service {
     model::Service::new(1, uuids::service::ACCESSORY_INFORMATION)
         .add_characteristic(
-            Characteristic::new(2, uuids::characteristic::IDENTIFY, Format::Bool)
+            Characteristic::new(IDENTIFY_IID, uuids::characteristic::IDENTIFY, Format::Bool)
                 .with_perms(vec![Perm::PairedWrite]),
         )
         .add_characteristic(string_characteristic(
@@ -214,7 +217,8 @@ fn characteristic_for(trait_: Trait, iid: u64, reported: &Reported) -> Character
         )
         .with_perms(vec![Perm::PairedRead, Perm::PairedWrite, Perm::Notify])
         .with_min_value(0.0)
-        .with_max_value(3.0)
+        // Off and Heat; Apple Home then does not offer Cool (2) and Auto (3).
+        .with_max_value(1.0)
         .with_min_step(1.0)
         .with_value(value),
         Trait::CurrentTemperature => Characteristic::new(
@@ -271,7 +275,7 @@ pub fn build_bridge_accessory(aid: u64, name: &str) -> model::Accessory {
     model::Accessory::new(aid).add_service(
         model::Service::new(1, uuids::service::ACCESSORY_INFORMATION)
             .add_characteristic(
-                Characteristic::new(2, uuids::characteristic::IDENTIFY, Format::Bool)
+                Characteristic::new(IDENTIFY_IID, uuids::characteristic::IDENTIFY, Format::Bool)
                     .with_perms(vec![Perm::PairedWrite]),
             )
             .add_characteristic(string_characteristic(
@@ -308,40 +312,61 @@ pub fn trait_at(kind: Kind, iid: u64) -> Option<Trait> {
         .map(|&(trait_, _)| trait_)
 }
 
-/// Whether a trait can be written to, and what [`Command`] a write value turns into - `None` for
-/// a trait that is not writable, or a value HAP should never send for it.
-pub fn command_for_write(kind: Kind, trait_: Trait, value: &Value) -> Option<Command> {
-    match trait_ {
-        Trait::On => {
-            let on = value.as_bool()?;
-            Some(match kind {
-                Kind::Switch => Command::SetSwitch(on),
-                Kind::Lamp | Kind::DimmableLight => Command::SetLight(on),
-                Kind::Contact | Kind::Thermostat => return None,
-            })
-        }
-        Trait::Brightness => {
-            let percent = value.as_u64()?;
-            Command::set_brightness(u8::try_from(percent).ok()?).ok()
-        }
-        Trait::TargetTemperature => {
-            let celsius = value.as_f64()?;
-            Command::set_target(celsius as f32).ok()
-        }
+/// A yes or no as controllers send it: JSON booleans, but also the numbers 1 and 0.
+pub fn as_bool(value: &Value) -> Option<bool> {
+    value.as_bool().or(match value.as_u64() {
+        Some(0) => Some(false),
+        Some(1) => Some(true),
+        _ => None,
+    })
+}
+
+/// Why a write is refused.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WriteError {
+    ReadOnly,
+    InvalidValue,
+}
+
+/// What [`Command`] a written value turns into; `None` when the value is fine but there is
+/// nothing to do for it.
+pub fn command_for_write(
+    kind: Kind,
+    trait_: Trait,
+    value: &Value,
+) -> Result<Option<Command>, WriteError> {
+    let command = match trait_ {
+        Trait::On => as_bool(value).and_then(|on| match kind {
+            Kind::Switch => Some(Command::SetSwitch(on)),
+            Kind::Lamp | Kind::DimmableLight => Some(Command::SetLight(on)),
+            Kind::Contact | Kind::Thermostat => None,
+        }),
+        Trait::Brightness => value
+            .as_u64()
+            .and_then(|percent| u8::try_from(percent).ok())
+            .and_then(|percent| Command::set_brightness(percent).ok()),
+        Trait::TargetTemperature => value
+            .as_f64()
+            .and_then(|celsius| Command::set_target(celsius as f32).ok()),
         // Turning the thermostat "Off" from the Home app is the only state change we can carry
-        // out without a temperature in the same write; Heat/Cool/Auto need no action of their
-        // own; the next TargetTemperature write (if any) is what actually sets the room.
-        Trait::TargetHeatingCoolingState => {
-            let state = value.as_u64()?;
-            (state == 0)
-                .then(|| Command::set_target(TARGET_MIN).ok())
-                .flatten()
-        }
+        // out without a temperature in the same write. Heat is what the thermostat always does;
+        // the next TargetTemperature write (if any) is what actually sets the room. Cool and
+        // Auto do not exist here.
+        Trait::TargetHeatingCoolingState => match value.as_u64() {
+            Some(0) => Command::set_target(TARGET_MIN).ok(),
+            Some(1) => return Ok(None),
+            _ => None,
+        },
+        // Only what a controller shows the temperature in; it makes no difference to the home.
+        Trait::TemperatureDisplayUnits => match value.as_u64() {
+            Some(0 | 1) => return Ok(None),
+            _ => None,
+        },
         Trait::ContactSensorState
         | Trait::CurrentHeatingCoolingState
-        | Trait::CurrentTemperature
-        | Trait::TemperatureDisplayUnits => None,
-    }
+        | Trait::CurrentTemperature => return Err(WriteError::ReadOnly),
+    };
+    command.map(Some).ok_or(WriteError::InvalidValue)
 }
 
 #[cfg(test)]
@@ -461,15 +486,24 @@ mod tests {
     fn writing_on_sends_the_right_command_for_the_kind() {
         assert_eq!(
             command_for_write(Kind::Switch, Trait::On, &json!(true)),
-            Some(Command::SetSwitch(true))
+            Ok(Some(Command::SetSwitch(true)))
+        );
+        // Some controllers send a boolean as a number.
+        assert_eq!(
+            command_for_write(Kind::Switch, Trait::On, &json!(0)),
+            Ok(Some(Command::SetSwitch(false)))
+        );
+        assert_eq!(
+            command_for_write(Kind::Switch, Trait::On, &json!(2)),
+            Err(WriteError::InvalidValue)
         );
         assert_eq!(
             command_for_write(Kind::Lamp, Trait::On, &json!(false)),
-            Some(Command::SetLight(false))
+            Ok(Some(Command::SetLight(false)))
         );
         assert_eq!(
             command_for_write(Kind::DimmableLight, Trait::On, &json!(true)),
-            Some(Command::SetLight(true))
+            Ok(Some(Command::SetLight(true)))
         );
     }
 
@@ -477,11 +511,11 @@ mod tests {
     fn writing_brightness_and_target_temperature_sends_the_matching_command() {
         assert_eq!(
             command_for_write(Kind::DimmableLight, Trait::Brightness, &json!(55)),
-            Some(Command::SetBrightness(55))
+            Ok(Some(Command::SetBrightness(55)))
         );
         assert_eq!(
             command_for_write(Kind::Thermostat, Trait::TargetTemperature, &json!(21.5)),
-            Some(Command::SetTarget(21.5))
+            Ok(Some(Command::SetTarget(21.5)))
         );
     }
 
@@ -493,7 +527,7 @@ mod tests {
                 Trait::TargetHeatingCoolingState,
                 &json!(0)
             ),
-            Some(Command::SetTarget(TARGET_MIN))
+            Ok(Some(Command::SetTarget(TARGET_MIN)))
         );
         assert_eq!(
             command_for_write(
@@ -501,7 +535,15 @@ mod tests {
                 Trait::TargetHeatingCoolingState,
                 &json!(1)
             ),
-            None
+            Ok(None)
+        );
+        assert_eq!(
+            command_for_write(
+                Kind::Thermostat,
+                Trait::TargetHeatingCoolingState,
+                &json!(3)
+            ),
+            Err(WriteError::InvalidValue)
         );
     }
 
@@ -509,11 +551,11 @@ mod tests {
     fn read_only_traits_never_produce_a_command() {
         assert_eq!(
             command_for_write(Kind::Contact, Trait::ContactSensorState, &json!(1)),
-            None
+            Err(WriteError::ReadOnly)
         );
         assert_eq!(
             command_for_write(Kind::Thermostat, Trait::CurrentTemperature, &json!(21.0)),
-            None
+            Err(WriteError::ReadOnly)
         );
     }
 }
