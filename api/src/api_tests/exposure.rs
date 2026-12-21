@@ -54,6 +54,54 @@ async fn a_selection_is_kept_across_a_restart_and_can_be_taken_back() {
 }
 
 #[tokio::test]
+async fn the_environment_decides_only_the_first_time_whether_a_bridge_is_on() {
+    let on = BridgeSettings {
+        enabled_at_first: true,
+        ..BRIDGE_OFF
+    };
+    let gateway = Gateway::start_with(Options {
+        matter: on,
+        ..Options::default()
+    })
+    .await;
+    let list = assert_ok(gateway.get("/exposure/matter").await);
+    assert_eq!(list["active"], true);
+    let list = assert_ok(gateway.get("/exposure/homekit").await);
+    assert_eq!(list["active"], false);
+
+    let answer = assert_ok(
+        gateway
+            .put("/exposure/matter", json!({"enabled": false}))
+            .await,
+    );
+    assert_eq!(answer, json!({"enabled": false}));
+    let list = assert_ok(gateway.get("/exposure/matter").await);
+    assert_eq!(list["active"], false);
+
+    // The environment still says "on", but the person has switched it off.
+    let (mock, schema) = gateway.stop().await;
+    let gateway = Gateway::start_with(Options {
+        mock: Some(mock),
+        schema: Some(schema),
+        matter: on,
+        ..Options::default()
+    })
+    .await;
+    let list = assert_ok(gateway.get("/exposure/matter").await);
+    assert_eq!(list["active"], false);
+}
+
+#[tokio::test]
+async fn the_devices_of_a_bridge_that_is_off_stay_selected() {
+    let gateway = Gateway::start().await;
+    let path = format!("/exposure/matter/{PLUG}");
+    assert_ok(gateway.put(&path, json!({"selected": true})).await);
+    let list = assert_ok(gateway.get("/exposure/matter").await);
+    assert_eq!(list["active"], false);
+    assert_eq!(device(&list, PLUG).unwrap()["selected"], true);
+}
+
+#[tokio::test]
 async fn an_unknown_protocol_or_device_is_not_found() {
     let gateway = Gateway::start().await;
     assert_eq!(gateway.status_of("/exposure/carrier-pigeon").await, 404);
@@ -63,6 +111,10 @@ async fn an_unknown_protocol_or_device_is_not_found() {
     assert_eq!(status, 404);
     let (status, _) = gateway
         .put("/exposure/matter/nope", json!({"selected": true}))
+        .await;
+    assert_eq!(status, 404);
+    let (status, _) = gateway
+        .put("/exposure/carrier-pigeon", json!({"enabled": true}))
         .await;
     assert_eq!(status, 404);
     // Nothing was stored for the device that does not exist.
@@ -89,6 +141,10 @@ async fn the_exposure_routes_need_a_login_like_the_rest() {
             &format!("/exposure/matter/{PLUG}"),
             json!({"selected": true}),
         )
+        .await;
+    assert_eq!(status, 401);
+    let (status, _) = gateway
+        .put("/exposure/matter", json!({"enabled": true}))
         .await;
     assert_eq!(status, 401);
 }

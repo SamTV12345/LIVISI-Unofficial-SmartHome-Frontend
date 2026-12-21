@@ -31,9 +31,13 @@ pub trait StateStream: Send {
     async fn next(&mut self) -> Option<StateChange>;
 }
 
-/// Which devices each protocol may see.
+/// Which protocols are switched on and which devices each may see.
 #[async_trait]
 pub trait ExposureStore: Send + Sync {
+    /// Whether the protocol is switched on. The first time it is asked, `initial` is kept as the
+    /// answer; after that `initial` no longer counts.
+    async fn enabled_or(&self, protocol: &Protocol, initial: bool) -> Result<bool, StoreError>;
+    async fn set_enabled(&self, protocol: &Protocol, enabled: bool) -> Result<(), StoreError>;
     async fn selected(&self, protocol: &Protocol) -> Result<Vec<DeviceId>, StoreError>;
     async fn set_selected(
         &self,

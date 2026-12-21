@@ -1046,14 +1046,19 @@
       "Bath": "Salle de bain",
       "Other": "Autre"
     },
+    "exposure_switch": {
+      "title": "Activer ou désactiver {{name}}",
+      "label": "Activer {{name}}",
+      "hint_on": "{{name}} est activé. Si vous le désactivez, les appareils n'y seront plus joignables après quelques secondes. La sélection et l'appairage sont conservés.",
+      "hint_off": "{{name}} est désactivé. Activez-le pour partager des appareils.",
+      "failed": "{{name}} n'a pas pu être basculé."
+    },
     "matter": {
       "page_title": "Matter",
       "hero_subtitle": "Proposez des appareils via Matter à Alexa, Google Home ou Apple Home. Le contrôle reste local, sans cloud.",
       "badge_active": "Matter actif",
       "badge_off": "Matter désactivé",
       "badge_count": "{{count}} proposé(s)",
-      "off_title": "Matter est désactivé sur cette passerelle",
-      "off_description": "Définissez la variable d'environnement MATTER_ENABLED=true et redémarrez la passerelle pour activer Matter.",
       "no_devices": "Aucun appareil ne peut être proposé via Matter.",
       "no_room": "Sans pièce",
       "unreachable": "injoignable",
@@ -1143,8 +1148,6 @@
       "badge_active": "HomeKit actif",
       "badge_off": "HomeKit désactivé",
       "badge_count": "{{count}} proposé(s)",
-      "off_title": "HomeKit est désactivé sur cette passerelle",
-      "off_description": "Définissez la variable d'environnement HOMEKIT_ENABLED=true et redémarrez la passerelle pour activer HomeKit.",
       "no_devices": "Aucun appareil ne peut être proposé via HomeKit.",
       "no_room": "Sans pièce",
       "unreachable": "injoignable",

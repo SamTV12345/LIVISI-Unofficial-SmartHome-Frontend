@@ -178,8 +178,8 @@ async fn bad_auth_settings_stop_the_start_with_a_clear_message() {
             listen: "127.0.0.1:0".to_string(),
             database_url: Some(url_in(&schema)),
             events_port: None,
-            matter_port: None,
-            homekit_port: None,
+            matter: BRIDGE_OFF,
+            homekit: BRIDGE_OFF,
             auth: AuthSettings::Variables(variables),
         };
         let message = Application::build_with(
@@ -372,8 +372,8 @@ mod oidc {
             listen: "127.0.0.1:0".to_string(),
             database_url: Some(url_in(&schema)),
             events_port: None,
-            matter_port: None,
-            homekit_port: None,
+            matter: BRIDGE_OFF,
+            homekit: BRIDGE_OFF,
             auth: AuthSettings::Variables(settings("http://127.0.0.1:1", None)),
         };
         let message = Application::build_with(

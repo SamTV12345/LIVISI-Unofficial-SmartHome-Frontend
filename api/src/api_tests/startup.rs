@@ -159,8 +159,8 @@ async fn it_refuses_to_start_without_a_database() {
         listen: "127.0.0.1:0".to_string(),
         database_url: Some("postgres://postgres:postgres@127.0.0.1:1/none".to_string()),
         events_port: None,
-        matter_port: None,
-        homekit_port: None,
+        matter: BRIDGE_OFF,
+        homekit: BRIDGE_OFF,
         auth: AuthSettings::Variables(HashMap::new()),
     };
     let result = Application::build_with(
@@ -211,16 +211,20 @@ async fn settings_come_from_the_environment() {
         std::env::remove_var("MATTER_ENABLED");
         std::env::set_var("MATTER_PORT", "6000");
     }
-    // Matter stays off until it is asked for, whatever else is set.
-    assert_eq!(Settings::from_env().unwrap().matter_port, None);
+    // Matter starts off until it is asked for, whatever else is set.
+    let matter = |enabled_at_first, port| BridgeSettings {
+        enabled_at_first,
+        port,
+    };
+    assert_eq!(Settings::from_env().unwrap().matter, matter(false, 6000));
     unsafe {
         std::env::set_var("MATTER_ENABLED", "true");
     }
-    assert_eq!(Settings::from_env().unwrap().matter_port, Some(6000));
+    assert_eq!(Settings::from_env().unwrap().matter, matter(true, 6000));
     unsafe {
         std::env::remove_var("MATTER_PORT");
     }
-    assert_eq!(Settings::from_env().unwrap().matter_port, Some(5540));
+    assert_eq!(Settings::from_env().unwrap().matter, matter(true, 5540));
     unsafe {
         std::env::set_var("MATTER_PORT", "nope");
     }

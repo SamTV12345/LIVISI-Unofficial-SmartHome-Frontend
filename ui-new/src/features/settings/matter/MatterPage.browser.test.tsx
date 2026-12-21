@@ -34,6 +34,12 @@ const gateway = (state: Gateway) => {
         devices: state.devices
       })
     ),
+    http.put("/exposure/matter", async ({ request }) => {
+      const body = (await request.json()) as { enabled: boolean };
+      sent.push(body);
+      state.active = body.enabled;
+      return HttpResponse.json(body);
+    }),
     http.put("/exposure/matter/:id", async ({ params, request }) => {
       const body = (await request.json()) as { selected: boolean };
       sent.push({ id: params.id, ...body });
@@ -152,8 +158,35 @@ describe("MatterPage", () => {
     gateway({ active: false, code: null, devices: [device("plug", "Kitchen plug", false)] });
     renderPage();
 
-    await expect.element(page.getByText("Matter is off on this gateway")).toBeInTheDocument();
+    await expect.element(page.getByRole("switch", { name: "Switch Matter on" })).not.toBeChecked();
     expect(page.getByRole("checkbox").elements()).toHaveLength(0);
+  });
+
+  it("is switched on and off on the page itself", async () => {
+    const sent = gateway({ active: false, code: null, devices: [device("plug", "Kitchen plug", false)] });
+    renderPage();
+
+    const power = page.getByRole("switch", { name: "Switch Matter on" });
+    await power.click();
+    // Nothing is offered yet, so the set-up opens.
+    await expect.element(box("Kitchen plug")).toBeInTheDocument();
+    await expect.element(power).toBeChecked();
+
+    await power.click();
+    await expect.element(power).not.toBeChecked();
+    expect(page.getByRole("checkbox").elements()).toHaveLength(0);
+    expect(sent).toEqual([{ enabled: true }, { enabled: false }]);
+  });
+
+  it("says so when it could not be switched", async () => {
+    gateway({ active: true, code: null, devices: [device("plug", "Kitchen plug", true)] });
+    worker.use(http.put("/exposure/matter", () => new HttpResponse(null, { status: 500 })));
+    renderPage();
+
+    const power = page.getByRole("switch", { name: "Switch Matter on" });
+    await power.click();
+    await expect.element(page.getByRole("alert")).toHaveTextContent("Matter could not be switched.");
+    await expect.element(power).toBeChecked();
   });
 
   it("tells the person when a choice could not be saved", async () => {

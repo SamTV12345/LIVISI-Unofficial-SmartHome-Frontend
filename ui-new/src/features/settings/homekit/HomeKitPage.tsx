@@ -4,6 +4,7 @@ import {CheckCircle2, Home, PowerOff} from "lucide-react";
 import {PageComponent} from "@/components/ui/PageComponent";
 import {ModernHero, ModernSection} from "@/components/ui/ModernSurface";
 import {PrimaryButton} from "@/components/ui/PrimaryButton";
+import {ExposureSwitch} from "@/features/settings/ExposureSwitch";
 import {PageSkeleton} from "@/app/layout/PageSkeleton";
 import {apiQueryClient} from "@/lib/api/openapiClient";
 import {queryClient} from "@/app/queryClient";
@@ -54,11 +55,12 @@ const HomeKitPageContent = () => {
                 ]}
             />
 
-            {!data.active && (
-                <ModernSection title={t("ui_new.homekit.off_title")} icon={<PowerOff size={16}/>}>
-                    <p className="text-sm text-gray-800 dark:text-slate-200">{t("ui_new.homekit.off_description")}</p>
-                </ModernSection>
-            )}
+            <ExposureSwitch
+                protocol={PROTOCOL}
+                name="HomeKit"
+                active={data.active}
+                onSwitched={(active) => setWizard(active && startsWithSetup(data.devices) ? "devices" : null)}
+            />
 
             {data.active && wizard && (
                 <HomeKitWizard

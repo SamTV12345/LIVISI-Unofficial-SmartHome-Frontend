@@ -699,7 +699,7 @@ pub struct ExposureDeviceDoc {
 #[derive(Serialize, Deserialize, ToSchema)]
 pub struct ExposureListDoc {
     pub devices: Vec<ExposureDeviceDoc>,
-    /// Whether the protocol was switched on for this run of the gateway.
+    /// Whether the protocol is switched on.
     pub active: bool,
     /// What a controller needs to pair, once the protocol has made it; `null` before.
     pub pairing: Option<ExposurePairingDoc>,
@@ -724,6 +724,11 @@ pub struct ExposurePairingDoc {
 }
 
 #[derive(Serialize, Deserialize, ToSchema)]
+pub struct ExposureSwitchDoc {
+    pub enabled: bool,
+}
+
+#[derive(Serialize, Deserialize, ToSchema)]
 pub struct ExposureSelectionDoc {
     pub selected: bool,
 }
@@ -743,6 +748,18 @@ pub struct MatterPairingWindowDoc {
     )
 )]
 fn get_exposure_doc() {}
+
+#[utoipa::path(
+    put,
+    path = "/exposure/{protocol}",
+    params(("protocol" = String, Path, description = "The protocol, e.g. matter")),
+    request_body = ExposureSwitchDoc,
+    responses(
+        (status = 200, description = "The protocol was switched on or off", body = ExposureSwitchDoc),
+        (status = 404, description = "Unknown protocol")
+    )
+)]
+fn put_exposure_switch_doc() {}
 
 #[utoipa::path(
     post,
@@ -881,6 +898,7 @@ fn get_capability_history_doc() {}
         put_device_keys_doc,
         export_device_keys_doc,
         get_exposure_doc,
+        put_exposure_switch_doc,
         put_exposure_doc,
         post_reopen_matter_pairing_window_doc,
         put_sentry_settings_doc,
@@ -905,6 +923,7 @@ fn get_capability_history_doc() {}
             ExposureDeviceDoc,
             ExposurePairingDoc,
             ExposureSelectionDoc,
+            ExposureSwitchDoc,
             MatterPairingWindowDoc,
             MessageTemplateDoc,
             MessageTemplatesDoc,
