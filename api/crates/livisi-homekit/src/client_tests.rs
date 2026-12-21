@@ -74,6 +74,12 @@ struct Selection(Mutex<BTreeSet<DeviceId>>);
 
 #[async_trait]
 impl ExposureStore for Selection {
+    async fn enabled_or(&self, _protocol: &Protocol, initial: bool) -> Result<bool, StoreError> {
+        Ok(initial)
+    }
+    async fn set_enabled(&self, _protocol: &Protocol, _enabled: bool) -> Result<(), StoreError> {
+        Ok(())
+    }
     async fn selected(&self, _protocol: &Protocol) -> Result<Vec<DeviceId>, StoreError> {
         Ok(self.0.lock().unwrap().iter().cloned().collect())
     }
@@ -244,6 +250,7 @@ async fn a_foreign_homekit_controller_can_pair_and_use_the_bridge() {
         Arc::new(Changes(changes)),
         Arc::new(Selection::default()),
     ));
+    service.load_enabled(&protocol(), true).await.unwrap();
     for id in ["b-plug", "c-heating"] {
         let id = DeviceId::from(id);
         service.select(&protocol(), &id, true).await.unwrap();
@@ -355,6 +362,31 @@ async fn a_foreign_homekit_controller_can_pair_and_use_the_bridge() {
     announced.becomes((2, false)).await;
     controller.ok(json!(["pair", code.manual_code])).await;
     announced.becomes((2, true)).await;
+
+    // Switched off, the bridge closes its port; switched on again, the pairing is still good.
+    let open = async || TcpListener::bind(("0.0.0.0", port)).await.is_err();
+    assert!(open().await);
+    service.set_enabled(&protocol(), false).await.unwrap();
+    for _ in 0..200 {
+        if !open().await {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    assert!(!open().await, "the port is still open");
+    // The connection from before is gone as well.
+    let read = controller.ask(json!(["read", 2, 5])).await;
+    assert!(read.get("error").is_some(), "{read}");
+    service.set_enabled(&protocol(), true).await.unwrap();
+    let mut read = Value::Null;
+    for _ in 0..20 {
+        read = controller.ask(json!(["read", 2, 5])).await;
+        if read.get("error").is_none() {
+            break;
+        }
+        tokio::time::sleep(Duration::from_secs(1)).await;
+    }
+    assert_eq!(read, json!({"ok": {"value": "Stecker"}}));
 
     bridge.abort();
 }

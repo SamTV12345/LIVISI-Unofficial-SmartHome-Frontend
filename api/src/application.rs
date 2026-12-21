@@ -53,13 +53,8 @@ pub(crate) struct AppState {
     pub restore: Arc<RestoreService>,
     /// Where the protocol adapters keep their state; the pairing code is read from here.
     pub protocol_store: Arc<dyn ProtocolStore>,
-    /// Whether Matter was switched on for this run.
-    pub matter_active: bool,
     /// Lets the web layer ask the running Matter node to reopen its commissioning window.
-    /// `None` when Matter is off.
-    pub matter_control: Option<livisi_matter::MatterControl>,
-    /// Whether HomeKit was switched on for this run.
-    pub homekit_active: bool,
+    pub matter_control: livisi_matter::MatterControl,
     pub assets: Arc<dyn AssetStore>,
     pub resource_base_url: String,
     pub plugin_texts: Arc<dyn PluginTextStore>,
@@ -94,10 +89,8 @@ pub(crate) struct Settings {
     pub database_url: Option<String>,
     /// The port of the SHC's event socket, when it is not the controller's own.
     pub events_port: Option<u16>,
-    /// The port of the Matter node; `None` keeps Matter off.
-    pub matter_port: Option<u16>,
-    /// The port of the HomeKit server; `None` keeps HomeKit off.
-    pub homekit_port: Option<u16>,
+    pub matter: BridgeSettings,
+    pub homekit: BridgeSettings,
     pub auth: AuthSettings,
 }
 
@@ -123,78 +116,38 @@ impl Settings {
                 ),
                 Err(_) => None,
             },
-            matter_port: matter_port_from_env()?,
-            homekit_port: homekit_port_from_env()?,
+            matter: BridgeSettings::from_env("MATTER", livisi_matter::DEFAULT_PORT)?,
+            homekit: BridgeSettings::from_env("HOMEKIT", livisi_homekit::DEFAULT_PORT)?,
             auth: AuthSettings::Environment,
         })
     }
 }
 
-/// Matter is off unless `MATTER_ENABLED` is `true`; `MATTER_PORT` moves its port.
-fn matter_port_from_env() -> Result<Option<u16>, String> {
-    let enabled = var("MATTER_ENABLED").is_ok_and(|value| matches!(value.trim(), "true" | "1"));
-    if !enabled {
-        return Ok(None);
-    }
-    match var("MATTER_PORT") {
-        Ok(port) => port
-            .trim()
-            .parse()
-            .map(Some)
-            .map_err(|_| format!("MATTER_PORT '{port}' is not a port")),
-        Err(_) => Ok(Some(5540)),
-    }
+/// A bridge to another ecosystem, as the environment describes it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct BridgeSettings {
+    /// Whether the bridge is on when the gateway starts for the first time. After that the switch
+    /// in the settings counts, which is kept in the database.
+    pub enabled_at_first: bool,
+    pub port: u16,
 }
 
-/// Starts the Matter bridge when it is switched on (`MATTER_ENABLED`).
-fn start_matter(
-    port: Option<u16>,
-    exposure: &Arc<ExposureService>,
-    store: Arc<dyn ProtocolStore>,
-) -> Result<Option<livisi_matter::MatterControl>, String> {
-    let Some(port) = port else {
-        return Ok(None);
-    };
-    let (_handle, control) = livisi_matter::spawn(
-        exposure.clone(),
-        store,
-        livisi_matter::Config { port },
-        tokio::runtime::Handle::current(),
-    )
-    .map_err(|err| format!("Could not start Matter: {err}"))?;
-    Ok(Some(control))
-}
-
-/// HomeKit is off unless `HOMEKIT_ENABLED` is `true`; `HOMEKIT_PORT` moves its port.
-fn homekit_port_from_env() -> Result<Option<u16>, String> {
-    let enabled = var("HOMEKIT_ENABLED").is_ok_and(|value| matches!(value.trim(), "true" | "1"));
-    if !enabled {
-        return Ok(None);
+impl BridgeSettings {
+    /// `<PREFIX>_ENABLED` (`true` or `1`) and `<PREFIX>_PORT`.
+    fn from_env(prefix: &str, default_port: u16) -> Result<Self, String> {
+        let port_name = format!("{prefix}_PORT");
+        Ok(Self {
+            enabled_at_first: var(format!("{prefix}_ENABLED"))
+                .is_ok_and(|value| matches!(value.trim(), "true" | "1")),
+            port: match var(&port_name) {
+                Ok(port) => port
+                    .trim()
+                    .parse()
+                    .map_err(|_| format!("{port_name} '{port}' is not a port"))?,
+                Err(_) => default_port,
+            },
+        })
     }
-    match var("HOMEKIT_PORT") {
-        Ok(port) => port
-            .trim()
-            .parse()
-            .map(Some)
-            .map_err(|_| format!("HOMEKIT_PORT '{port}' is not a port")),
-        Err(_) => Ok(Some(livisi_homekit::DEFAULT_PORT)),
-    }
-}
-
-/// Starts the HomeKit bridge when it is switched on (`HOMEKIT_ENABLED`).
-fn start_homekit(
-    port: Option<u16>,
-    exposure: &Arc<ExposureService>,
-    store: Arc<dyn ProtocolStore>,
-) -> Option<u16> {
-    let port = port?;
-    livisi_homekit::spawn(
-        exposure.clone(),
-        store,
-        livisi_homekit::Config { port },
-        tokio::runtime::Handle::current(),
-    );
-    Some(port)
 }
 
 pub(crate) struct Application {
@@ -253,9 +206,41 @@ impl Application {
             Arc::new(changes.clone()),
             exposure_store.clone(),
         ));
-        let matter_control = start_matter(settings.matter_port, &exposure, exposure_store.clone())?;
-        let homekit_active =
-            start_homekit(settings.homekit_port, &exposure, exposure_store.clone()).is_some();
+        // Both bridges always run; one that is switched off sees no devices and opens nothing.
+        let bridges = [
+            ("matter", "Matter", settings.matter),
+            ("homekit", "HomeKit", settings.homekit),
+        ]
+        .map(|(protocol, name, settings)| {
+            let protocol = Protocol::new(protocol).expect("a valid protocol name");
+            (protocol, name, settings)
+        });
+        for (protocol, name, settings) in &bridges {
+            let enabled = exposure
+                .load_enabled(protocol, settings.enabled_at_first)
+                .await
+                .map_err(|err| format!("Could not read whether {name} is on: {err:?}"))?;
+            if !enabled {
+                log::info!("{name} is switched off.");
+            }
+        }
+        let (_handle, matter_control) = livisi_matter::spawn(
+            exposure.clone(),
+            exposure_store.clone(),
+            livisi_matter::Config {
+                port: settings.matter.port,
+            },
+            tokio::runtime::Handle::current(),
+        )
+        .map_err(|err| format!("Could not start Matter: {err}"))?;
+        livisi_homekit::spawn(
+            exposure.clone(),
+            exposure_store.clone(),
+            livisi_homekit::Config {
+                port: settings.homekit.port,
+            },
+            tokio::runtime::Handle::current(),
+        );
         let snapshots = Snapshots::new(
             Arc::new(PostgresSnapshotRepository::new(database).await?),
             Arc::new(HomeConfig(state)),
@@ -274,14 +259,8 @@ impl Application {
         subscribe_snapshots(&bus, snapshots.clone());
         let processor = bus.spawn_processor();
 
-        for (active, protocol, name) in [
-            (settings.matter_port.is_some(), "matter", "Matter"),
-            (homekit_active, "homekit", "HomeKit"),
-        ] {
-            if active {
-                let protocol = Protocol::new(protocol).expect("a valid protocol name");
-                bridge_watch::spawn(exposure.clone(), bus.clone(), protocol, name);
-            }
+        for (protocol, name, _) in bridges {
+            bridge_watch::spawn(exposure.clone(), bus.clone(), protocol, name);
         }
 
         let live = LiveFeed::new();
@@ -328,9 +307,7 @@ impl Application {
             exposure,
             restore,
             protocol_store: exposure_store,
-            matter_active: settings.matter_port.is_some(),
             matter_control,
-            homekit_active,
             assets,
             resource_base_url: base_url.replace(":8080", ""),
             plugin_texts,

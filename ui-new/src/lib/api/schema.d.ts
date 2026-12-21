@@ -268,7 +268,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["get_exposure_doc"];
-        put?: never;
+        put: operations["put_exposure_switch_doc"];
         post?: never;
         delete?: never;
         options?: never;
@@ -737,7 +737,7 @@ export interface components {
             selected: boolean;
         };
         ExposureListDoc: {
-            /** @description Whether the protocol was switched on for this run of the gateway. */
+            /** @description Whether the protocol is switched on. */
             active: boolean;
             devices: components["schemas"]["ExposureDeviceDoc"][];
             pairing?: components["schemas"]["ExposurePairingDoc"] | null;
@@ -757,6 +757,9 @@ export interface components {
         };
         ExposureSelectionDoc: {
             selected: boolean;
+        };
+        ExposureSwitchDoc: {
+            enabled: boolean;
         };
         HashDoc: {
             hash: string;
@@ -1440,6 +1443,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExposureListDoc"];
+                };
+            };
+            /** @description Unknown protocol */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    put_exposure_switch_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The protocol, e.g. matter */
+                protocol: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExposureSwitchDoc"];
+            };
+        };
+        responses: {
+            /** @description The protocol was switched on or off */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExposureSwitchDoc"];
                 };
             };
             /** @description Unknown protocol */

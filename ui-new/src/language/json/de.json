@@ -2899,14 +2899,19 @@
       "Bath": "Bad",
       "Other": "Sonstiges"
     },
+    "exposure_switch": {
+      "title": "{{name}} ein- und ausschalten",
+      "label": "{{name}} einschalten",
+      "hint_on": "{{name}} ist an. Schaltest du es aus, sind die Geräte dort nach wenigen Sekunden nicht mehr erreichbar. Auswahl und Kopplung bleiben erhalten.",
+      "hint_off": "{{name}} ist aus. Schalte es ein, um Geräte freizugeben.",
+      "failed": "{{name}} konnte nicht umgeschaltet werden."
+    },
     "matter": {
       "page_title": "Matter",
       "hero_subtitle": "Biete Geräte per Matter für Alexa, Google Home oder Apple Home an. Die Steuerung läuft lokal, ohne Cloud.",
       "badge_active": "Matter aktiv",
       "badge_off": "Matter aus",
       "badge_count": "{{count}} freigegeben",
-      "off_title": "Matter ist auf diesem Gateway aus",
-      "off_description": "Setze die Umgebungsvariable MATTER_ENABLED=true und starte das Gateway neu, um Matter einzuschalten.",
       "no_devices": "Es gibt keine Geräte, die sich per Matter anbieten lassen.",
       "no_room": "Ohne Raum",
       "unreachable": "nicht erreichbar",
@@ -2996,8 +3001,6 @@
       "badge_active": "HomeKit aktiv",
       "badge_off": "HomeKit aus",
       "badge_count": "{{count}} freigegeben",
-      "off_title": "HomeKit ist auf diesem Gateway aus",
-      "off_description": "Setze die Umgebungsvariable HOMEKIT_ENABLED=true und starte das Gateway neu, um HomeKit einzuschalten.",
       "no_devices": "Es gibt keine Geräte, die sich per HomeKit anbieten lassen.",
       "no_room": "Ohne Raum",
       "unreachable": "nicht erreichbar",

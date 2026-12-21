@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 use tokio::task::JoinHandle;
 use uuid::Uuid;
 
-use crate::application::{Application, AuthSettings, Settings};
+use crate::application::{Application, AuthSettings, BridgeSettings, Settings};
 use crate::cli::Args;
 
 const DATABASE: &str = "postgres://postgres:postgres@127.0.0.1:55002/postgres";
@@ -51,11 +51,18 @@ fn url_in(schema: &str) -> String {
     format!("{url}{separator}options=-c%20search_path%3D{schema}")
 }
 
+/// A bridge that stays off, so that no test opens its port.
+pub(crate) const BRIDGE_OFF: BridgeSettings = BridgeSettings {
+    enabled_at_first: false,
+    port: 0,
+};
+
 pub(crate) struct Options {
     pub args: Args,
     pub auth: HashMap<String, String>,
     pub schema: Option<String>,
     pub mock: Option<MockShc>,
+    pub matter: BridgeSettings,
 }
 
 impl Default for Options {
@@ -68,6 +75,7 @@ impl Default for Options {
             auth: HashMap::new(),
             schema: None,
             mock: None,
+            matter: BRIDGE_OFF,
         }
     }
 }
@@ -102,8 +110,8 @@ impl Gateway {
             listen: "127.0.0.1:0".to_string(),
             database_url: Some(url_in(&schema)),
             events_port: Some(mock.addr().port()),
-            matter_port: None,
-            homekit_port: None,
+            matter: options.matter,
+            homekit: BRIDGE_OFF,
             auth: AuthSettings::Variables(options.auth),
         };
         let application = Application::build_with(options.args, settings)

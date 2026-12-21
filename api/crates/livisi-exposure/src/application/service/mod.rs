@@ -36,6 +36,8 @@ pub struct ExposureService {
     home: Arc<dyn HomeAccess>,
     changes: Arc<dyn StateChanges>,
     store: Arc<dyn ExposureStore>,
+    /// The protocols that are switched on; one that is not here sees no devices.
+    enabled: Arc<Mutex<HashSet<Protocol>>>,
     /// The selection per protocol, so that a change need not ask the database.
     selection: Arc<Mutex<HashMap<Protocol, BTreeSet<DeviceId>>>>,
     /// The protocols whose adapter serves devices right now.
@@ -68,9 +70,49 @@ impl ExposureService {
             home,
             changes,
             store,
+            enabled: Arc::default(),
             selection: Arc::default(),
             running: Arc::default(),
         }
+    }
+
+    /// Reads whether the protocol is switched on. `initial` is what counts, and is kept, when
+    /// nobody has decided yet.
+    pub async fn load_enabled(
+        &self,
+        protocol: &Protocol,
+        initial: bool,
+    ) -> Result<bool, ExposureError> {
+        let enabled = self.store.enabled_or(protocol, initial).await?;
+        self.remember_enabled(protocol, enabled);
+        Ok(enabled)
+    }
+
+    /// Switches a protocol on or off. The selection of its devices is kept.
+    pub async fn set_enabled(
+        &self,
+        protocol: &Protocol,
+        enabled: bool,
+    ) -> Result<(), ExposureError> {
+        self.store.set_enabled(protocol, enabled).await?;
+        self.remember_enabled(protocol, enabled);
+        Ok(())
+    }
+
+    fn remember_enabled(&self, protocol: &Protocol, enabled: bool) {
+        let mut known = self.enabled.lock().unwrap_or_else(PoisonError::into_inner);
+        if enabled {
+            known.insert(protocol.clone());
+        } else {
+            known.remove(protocol);
+        }
+    }
+
+    pub fn is_enabled(&self, protocol: &Protocol) -> bool {
+        self.enabled
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .contains(protocol)
     }
 
     /// An adapter says that it serves its devices now, until the returned value is dropped.
@@ -85,14 +127,14 @@ impl ExposureService {
         }
     }
 
-    /// Whether devices are selected for the protocol, but nobody serves them.
+    /// Whether the protocol is switched on and devices are selected for it, but nobody serves them.
     pub async fn is_down(&self, protocol: &Protocol) -> Result<bool, ExposureError> {
         let running = self
             .running
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .contains(protocol);
-        Ok(!running && !self.selected(protocol).await?.is_empty())
+        Ok(self.is_enabled(protocol) && !running && !self.selected(protocol).await?.is_empty())
     }
 
     async fn selected(&self, protocol: &Protocol) -> Result<BTreeSet<DeviceId>, StoreError> {
@@ -118,8 +160,19 @@ impl ExposureService {
         Ok(self.home.devices().await?)
     }
 
-    /// The devices this protocol may see, with their current state.
+    /// The devices chosen for the protocol, also while it is switched off.
+    pub async fn selection(
+        &self,
+        protocol: &Protocol,
+    ) -> Result<BTreeSet<DeviceId>, ExposureError> {
+        Ok(self.selected(protocol).await?)
+    }
+
+    /// The devices this protocol may see, with their current state; none while it is switched off.
     pub async fn exposed(&self, protocol: &Protocol) -> Result<Vec<ExposedDevice>, ExposureError> {
+        if !self.is_enabled(protocol) {
+            return Ok(Vec::new());
+        }
         let selected = self.selected(protocol).await?;
         let devices = self.home.devices().await?;
         Ok(devices
@@ -160,14 +213,15 @@ impl ExposureService {
         Ok(())
     }
 
-    /// Carries out what a protocol asks, if the device is selected for it and can do it.
+    /// Carries out what a protocol asks, if it is switched on, the device is selected for it and
+    /// can do it.
     pub async fn command(
         &self,
         protocol: &Protocol,
         device: &DeviceId,
         command: Command,
     ) -> Result<(), ExposureError> {
-        if !self.selected(protocol).await?.contains(device) {
+        if !self.is_enabled(protocol) || !self.selected(protocol).await?.contains(device) {
             return Err(ExposureError::NotExposed);
         }
         let known = self.home.devices().await?;

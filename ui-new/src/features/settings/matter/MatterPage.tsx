@@ -4,6 +4,7 @@ import {Blocks, CheckCircle2, PowerOff} from "lucide-react";
 import {PageComponent} from "@/components/ui/PageComponent";
 import {ModernHero, ModernSection} from "@/components/ui/ModernSurface";
 import {PrimaryButton} from "@/components/ui/PrimaryButton";
+import {ExposureSwitch} from "@/features/settings/ExposureSwitch";
 import {PageSkeleton} from "@/app/layout/PageSkeleton";
 import {apiQueryClient} from "@/lib/api/openapiClient";
 import {queryClient} from "@/app/queryClient";
@@ -53,11 +54,12 @@ const MatterPageContent = () => {
                 ]}
             />
 
-            {!data.active && (
-                <ModernSection title={t("ui_new.matter.off_title")} icon={<PowerOff size={16}/>}>
-                    <p className="text-sm text-gray-800 dark:text-slate-200">{t("ui_new.matter.off_description")}</p>
-                </ModernSection>
-            )}
+            <ExposureSwitch
+                protocol={PROTOCOL}
+                name="Matter"
+                active={data.active}
+                onSwitched={(active) => setWizard(active && startsWithSetup(data.devices) ? "devices" : null)}
+            />
 
             {data.active && wizard && (
                 <MatterWizard

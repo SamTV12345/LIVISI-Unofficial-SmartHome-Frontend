@@ -23,6 +23,10 @@ impl PostgresExposureStore {
                     selected_at timestamptz not null default now(),
                     primary key (protocol, device_id)
                 );
+                create table if not exists exposure_switch (
+                    protocol text primary key,
+                    enabled boolean not null
+                );
                 create table if not exists exposure_protocol_state (
                     protocol text not null,
                     key text not null,
@@ -32,7 +36,7 @@ impl PostgresExposureStore {
                 ",
             )
             .await
-            .map_err(|err| format!("Could not create exposure_selection table: {}", err))?;
+            .map_err(|err| format!("Could not create the exposure tables: {}", err))?;
         Ok(Self { database })
     }
 }
@@ -43,6 +47,41 @@ fn failed(err: impl std::fmt::Display) -> StoreError {
 
 #[async_trait]
 impl ExposureStore for PostgresExposureStore {
+    async fn enabled_or(&self, protocol: &Protocol, initial: bool) -> Result<bool, StoreError> {
+        let client = self.database.client().await.map_err(failed)?;
+        client
+            .execute(
+                "insert into exposure_switch (protocol, enabled) values ($1, $2)
+                 on conflict do nothing",
+                &[&protocol.as_str(), &initial],
+            )
+            .await
+            .map_err(failed)?;
+        let row = client
+            .query_one(
+                "select enabled from exposure_switch where protocol = $1",
+                &[&protocol.as_str()],
+            )
+            .await
+            .map_err(failed)?;
+        Ok(row.get("enabled"))
+    }
+
+    async fn set_enabled(&self, protocol: &Protocol, enabled: bool) -> Result<(), StoreError> {
+        self.database
+            .client()
+            .await
+            .map_err(failed)?
+            .execute(
+                "insert into exposure_switch (protocol, enabled) values ($1, $2)
+                 on conflict (protocol) do update set enabled = excluded.enabled",
+                &[&protocol.as_str(), &enabled],
+            )
+            .await
+            .map_err(failed)?;
+        Ok(())
+    }
+
     async fn selected(&self, protocol: &Protocol) -> Result<Vec<DeviceId>, StoreError> {
         let rows = self
             .database
@@ -183,6 +222,22 @@ mod tests {
 
         store.set_selected(&matter, &plug, false).await.unwrap();
         assert!(store.selected(&matter).await.unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn the_first_answer_to_whether_a_protocol_is_on_is_kept_until_somebody_changes_it() {
+        let store = store().await;
+        let matter = Protocol::new("matter").unwrap();
+        let homekit = Protocol::new("homekit").unwrap();
+
+        assert!(store.enabled_or(&matter, true).await.unwrap());
+        assert!(store.enabled_or(&matter, false).await.unwrap());
+        assert!(!store.enabled_or(&homekit, false).await.unwrap());
+
+        store.set_enabled(&matter, false).await.unwrap();
+        assert!(!store.enabled_or(&matter, true).await.unwrap());
+        store.set_enabled(&homekit, true).await.unwrap();
+        assert!(store.enabled_or(&homekit, false).await.unwrap());
     }
 
     #[tokio::test]

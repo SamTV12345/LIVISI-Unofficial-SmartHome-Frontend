@@ -543,14 +543,15 @@ async fn homekit_pairing(state: &AppState) -> Option<Value> {
 /// second ecosystem (e.g. Apple Home) can pair even when the one that commissioned the bridge
 /// first (e.g. Alexa) does not offer to share it.
 pub(crate) async fn post_reopen_matter_pairing_window(State(state): State<AppState>) -> Response {
-    let Some(control) = &state.matter_control else {
+    let matter = exposure_protocol("matter").expect("matter is a protocol");
+    if !state.exposure.is_enabled(&matter) {
         return (
             StatusCode::CONFLICT,
             Json(json!({ "error": "Matter ist nicht aktiv." })),
         )
             .into_response();
-    };
-    match control.reopen_pairing_window().await {
+    }
+    match state.matter_control.reopen_pairing_window().await {
         Ok(()) => (StatusCode::OK, Json(json!({ "result": "opened" }))).into_response(),
         Err(error) => (StatusCode::BAD_GATEWAY, Json(json!({ "error": error }))).into_response(),
     }
@@ -566,7 +567,7 @@ pub(crate) async fn get_exposure(
     };
     let (mut candidates, selected) = match tokio::try_join!(
         state.exposure.candidates(),
-        state.exposure.exposed(&protocol)
+        state.exposure.selection(&protocol)
     ) {
         Ok(both) => both,
         Err(error) => return exposure_error(error),
@@ -583,15 +584,11 @@ pub(crate) async fn get_exposure(
                 "room": device.room,
                 "abilities": device.abilities.iter().map(ability_name).collect::<Vec<_>>(),
                 "reachable": device.reachable,
-                "selected": selected.iter().any(|chosen| chosen.id == device.id),
+                "selected": selected.contains(&device.id),
             })
         })
         .collect();
-    let active = match name.as_str() {
-        "matter" => state.matter_active,
-        "homekit" => state.homekit_active,
-        _ => false,
-    };
+    let active = state.exposure.is_enabled(&protocol);
     let pairing = if active {
         match name.as_str() {
             "matter" => matter_pairing(&state).await,
@@ -607,6 +604,32 @@ pub(crate) async fn get_exposure(
         "pairing": pairing,
     }))
     .into_response()
+}
+
+#[derive(serde::Deserialize)]
+pub(crate) struct ExposureSwitch {
+    enabled: bool,
+}
+
+/// Switches a protocol on or off. Its bridge follows within a few seconds.
+pub(crate) async fn put_exposure_switch(
+    State(state): State<AppState>,
+    Path(name): Path<String>,
+    Json(body): Json<ExposureSwitch>,
+) -> Response {
+    let Some(protocol) = exposure_protocol(&name) else {
+        return unknown_protocol(&name);
+    };
+    match state.exposure.set_enabled(&protocol, body.enabled).await {
+        Ok(()) => {
+            log::info!(
+                "{name} was switched {}.",
+                if body.enabled { "on" } else { "off" }
+            );
+            Json(json!({ "enabled": body.enabled })).into_response()
+        }
+        Err(error) => exposure_error(error),
+    }
 }
 
 #[derive(serde::Deserialize)]

@@ -1046,14 +1046,19 @@
       "Bath": "Bathroom",
       "Other": "Other"
     },
+    "exposure_switch": {
+      "title": "Switch {{name}} on or off",
+      "label": "Switch {{name}} on",
+      "hint_on": "{{name}} is on. If you switch it off, the devices are no longer reachable there after a few seconds. The selection and the pairing are kept.",
+      "hint_off": "{{name}} is off. Switch it on to offer devices.",
+      "failed": "{{name}} could not be switched."
+    },
     "matter": {
       "page_title": "Matter",
       "hero_subtitle": "Offer devices through Matter to Alexa, Google Home or Apple Home. Control runs locally, without the cloud.",
       "badge_active": "Matter on",
       "badge_off": "Matter off",
       "badge_count": "{{count}} offered",
-      "off_title": "Matter is off on this gateway",
-      "off_description": "Set the environment variable MATTER_ENABLED=true and restart the gateway to switch Matter on.",
       "no_devices": "There are no devices that can be offered through Matter.",
       "no_room": "No room",
       "unreachable": "unreachable",
@@ -1143,8 +1148,6 @@
       "badge_active": "HomeKit on",
       "badge_off": "HomeKit off",
       "badge_count": "{{count}} offered",
-      "off_title": "HomeKit is off on this gateway",
-      "off_description": "Set the environment variable HOMEKIT_ENABLED=true and restart the gateway to switch HomeKit on.",
       "no_devices": "There are no devices that can be offered through HomeKit.",
       "no_room": "No room",
       "unreachable": "unreachable",

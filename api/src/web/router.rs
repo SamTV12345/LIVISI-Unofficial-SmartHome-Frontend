@@ -33,7 +33,10 @@ pub fn build(state: AppState) -> Router {
         .route("/restore", get(get_restore))
         .route("/restore/start", post(start_restore))
         .route("/restore/stop", post(stop_restore))
-        .route("/exposure/{protocol}", get(get_exposure))
+        .route(
+            "/exposure/{protocol}",
+            get(get_exposure).put(put_exposure_switch),
+        )
         .route(
             "/exposure/matter/pairing-window",
             post(post_reopen_matter_pairing_window),

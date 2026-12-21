@@ -43,12 +43,22 @@ impl HomeAccess for FakeHome {
 
 #[derive(Default)]
 struct FakeStore {
+    enabled: Mutex<HashMap<Protocol, bool>>,
     selected: Mutex<HashMap<Protocol, BTreeSet<DeviceId>>>,
     reads: Mutex<usize>,
 }
 
 #[async_trait]
 impl ExposureStore for FakeStore {
+    async fn enabled_or(&self, protocol: &Protocol, initial: bool) -> Result<bool, StoreError> {
+        let mut enabled = self.enabled.lock().unwrap();
+        Ok(*enabled.entry(protocol.clone()).or_insert(initial))
+    }
+    async fn set_enabled(&self, protocol: &Protocol, enabled: bool) -> Result<(), StoreError> {
+        let mut all = self.enabled.lock().unwrap();
+        all.insert(protocol.clone(), enabled);
+        Ok(())
+    }
     async fn selected(&self, protocol: &Protocol) -> Result<Vec<DeviceId>, StoreError> {
         *self.reads.lock().unwrap() += 1;
         Ok(self
@@ -114,7 +124,50 @@ fn setup(
         Arc::new(FakeChanges(Mutex::new(changes))),
         store.clone(),
     );
+    for protocol in ["matter", "mqtt"] {
+        service.remember_enabled(&Protocol::new(protocol).unwrap(), true);
+    }
     (service, home, store)
+}
+
+#[tokio::test]
+async fn what_the_start_says_counts_only_until_somebody_has_decided() {
+    let (service, _, _) = setup(vec![], vec![]);
+    assert!(!service.load_enabled(&matter(), false).await.unwrap());
+    assert!(!service.is_enabled(&matter()));
+    assert!(!service.load_enabled(&matter(), true).await.unwrap());
+
+    service.set_enabled(&matter(), true).await.unwrap();
+    assert!(service.is_enabled(&matter()));
+    assert!(service.load_enabled(&matter(), false).await.unwrap());
+}
+
+#[tokio::test]
+async fn a_protocol_that_is_switched_off_sees_and_does_nothing_but_keeps_its_selection() {
+    let (service, home, _) = setup(vec![plug("a")], vec![]);
+    let device = DeviceId::from("a");
+    service.select(&matter(), &device, true).await.unwrap();
+
+    service.set_enabled(&matter(), false).await.unwrap();
+    assert!(service.exposed(&matter()).await.unwrap().is_empty());
+    assert_eq!(
+        service
+            .command(&matter(), &device, Command::SetSwitch(true))
+            .await,
+        Err(ExposureError::NotExposed)
+    );
+    assert!(home.sent.lock().unwrap().is_empty());
+    assert!(!service.is_down(&matter()).await.unwrap(), "off on purpose");
+    assert!(
+        service
+            .selection(&matter())
+            .await
+            .unwrap()
+            .contains(&device)
+    );
+
+    service.set_enabled(&matter(), true).await.unwrap();
+    assert_eq!(service.exposed(&matter()).await.unwrap().len(), 1);
 }
 
 #[tokio::test]
