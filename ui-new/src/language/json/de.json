@@ -2009,7 +2009,6 @@
       "discovered": "Gefunden",
       "history_24h": "24h Verlauf",
       "humidity": "Luftfeuchtigkeit",
-      "humidity_percent": "Luftfeuchtigkeit prozent",
       "last_change": "Letzte Änderung",
       "last_event": "Letztes Event",
       "linked_devices": "Eingebundene Geräte",
@@ -2049,7 +2048,6 @@
       },
       "switch": "Schalter",
       "target_temperature": "Zieltemperatur",
-      "temperature_celsius": "Temperatur in Celsius",
       "turn_off": "Ausschalten",
       "turn_on": "Einschalten",
       "values_count": "{{count}} Werte"
@@ -2364,7 +2362,6 @@
       "hero_subtitle": "Alle Bereiche auf einen Blick.",
       "hero_title": "SmartHome Übersicht",
       "humidity_in_room": "Luftfeuchtigkeit in {{roomName}}",
-      "humidity_unit_label": "Luftfeuchtigkeit in Prozent",
       "loading_history": "Laden verlauf",
       "no_climate_devices": "Keine Klimageräte vorhanden.",
       "no_devices_for_section": "Noch keine passenden Geräte installiert.",
@@ -2378,8 +2375,7 @@
       "stats_lighting": "Beleuchtung",
       "stats_outside": "Draußen",
       "stats_security": "Sicherheit",
-      "temperature_in_room": "Temperatur in {{roomName}}",
-      "temperature_unit_label": "Temperatur in Grad Celsius"
+      "temperature_in_room": "Temperatur in {{roomName}}"
     },
     "imprint": {
       "email_title": "E-Mail",
@@ -2579,8 +2575,7 @@
       "range_24h": "24 h",
       "range_30d": "30 Tage",
       "range_7d": "7 Tage",
-      "title": "Verlauf",
-      "value": "Wert"
+      "title": "Verlauf"
     },
     "on_off": {
       "energy_month": "Verbrauch (Monat)",

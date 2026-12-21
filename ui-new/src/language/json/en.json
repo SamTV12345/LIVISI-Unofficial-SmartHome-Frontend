@@ -163,7 +163,6 @@
       "discovered": "Discovered",
       "history_24h": "History 24h",
       "humidity": "Humidity",
-      "humidity_percent": "Humidity percent",
       "last_change": "Last change",
       "last_event": "Last event",
       "linked_devices": "Linked devices",
@@ -203,7 +202,6 @@
       },
       "switch": "Switch",
       "target_temperature": "Target temperature",
-      "temperature_celsius": "Temperature celsius",
       "turn_off": "Turn off",
       "turn_on": "Turn on",
       "values_count": "{{count}} values"
@@ -518,7 +516,6 @@
       "hero_subtitle": "All sections at a glance.",
       "hero_title": "Smart Home Overview",
       "humidity_in_room": "Humidity in {{roomName}}",
-      "humidity_unit_label": "Humidity in percent",
       "loading_history": "Loading history",
       "no_climate_devices": "No climate devices",
       "no_devices_for_section": "No devices for section",
@@ -532,8 +529,7 @@
       "stats_lighting": "Lighting",
       "stats_outside": "Outside",
       "stats_security": "Security",
-      "temperature_in_room": "Temperature in {{roomName}}",
-      "temperature_unit_label": "Temperature in degrees Celsius"
+      "temperature_in_room": "Temperature in {{roomName}}"
     },
     "imprint": {
       "email_title": "Email",
@@ -882,8 +878,7 @@
       "range_24h": "24 h",
       "range_30d": "30 days",
       "range_7d": "7 days",
-      "title": "History",
-      "value": "Value"
+      "title": "History"
     },
     "hue_light": {
       "switch_off": "Switch off",

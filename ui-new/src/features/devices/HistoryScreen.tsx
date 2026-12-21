@@ -5,16 +5,9 @@ import {PageComponent} from "@/components/ui/PageComponent";
 import {useAllThings} from "@/app/allThings";
 import {Device} from "@/models/Device";
 import {apiQueryClient} from "@/lib/api/openapiClient";
-import TimeSeriesChart, {DataPoint} from "@/components/charts/TimeSeriesChart";
+import TimeSeriesChart from "@/components/charts/TimeSeriesChart";
+import {toDataPoints, unitOf} from "@/components/charts/chartOptions";
 import {cn} from "@/lib/utils";
-
-type CapabilityHistoryRow = {
-    eventType: string,
-    eventTime: string,
-    dataName: string,
-    dataValue: string,
-    entityId: string
-}
 
 type RangeKey = "24h" | "7d" | "30d";
 
@@ -34,7 +27,7 @@ const numericCapabilities = (device: Device) => {
     return (device.capabilityData ?? []).filter((capability) => numericIds.has(capability.id));
 };
 
-const HistoryChart = ({device, capabilityType, hours}: { device: Device, capabilityType: string, hours: number }) => {
+const HistoryChart = ({device, capabilityType, title, hours}: { device: Device, capabilityType: string, title: string, hours: number }) => {
     const {t} = useTranslation();
     // end is quantized to the minute so the query key stays stable across renders
     const queryParams = useMemo(() => {
@@ -55,16 +48,14 @@ const HistoryChart = ({device, capabilityType, hours}: { device: Device, capabil
     }, [capabilityType, device.manufacturer, device.serialNumber, device.type, hours]);
 
     const {data} = apiQueryClient.useSuspenseQuery("get", "/data/capability", queryParams);
-    const points: DataPoint[] = useMemo(() => ((data as CapabilityHistoryRow[] | undefined) ?? [])
-        .map((row) => ({timeString: row.eventTime, value: Number.parseFloat(row.dataValue)}))
-        .filter((point) => Number.isFinite(point.value)), [data]);
+    const points = useMemo(() => toDataPoints(data), [data]);
 
     if (points.length === 0) {
         return <div className="rounded-lg border border-dashed border-gray-300 bg-gray-50 p-4 text-sm text-gray-500">{t("ui_new.history.no_data")}</div>;
     }
     return (
         <div className="rounded-lg border border-gray-200 bg-white p-2">
-            <TimeSeriesChart data={points} chartTitle={capabilityType} ytitle={t("ui_new.history.value")}/>
+            <TimeSeriesChart data={points} chartTitle={title} unit={unitOf(capabilityType)}/>
         </div>
     );
 };
@@ -78,6 +69,8 @@ export const HistoryScreen = () => {
     const [selectedType, setSelectedType] = useState<string | undefined>(undefined);
     const [range, setRange] = useState<RangeKey>("24h");
     const capabilityType = selectedType ?? capabilities[0]?.type;
+
+    const titleOf = (type: string) => capabilities.find((capability) => capability.type === type)?.config?.name ?? type;
 
     if (!allThings) {
         return <PageComponent title={t("ui_new.history.title")} to="/devices"><div className="p-4 md:p-6 text-gray-500">{t("ui_new.device_detail.loading_data")}</div></PageComponent>;
@@ -124,7 +117,7 @@ export const HistoryScreen = () => {
                         </div>
                         {capabilityType && (
                             <Suspense fallback={<div className="rounded-lg border border-gray-200 bg-gray-50 p-3 text-sm text-gray-500">{t("ui_new.device_detail.loading_history")}</div>}>
-                                <HistoryChart device={device} capabilityType={capabilityType} hours={RANGES[range].hours}/>
+                                <HistoryChart device={device} capabilityType={capabilityType} title={titleOf(capabilityType)} hours={RANGES[range].hours}/>
                             </Suspense>
                         )}
                     </>

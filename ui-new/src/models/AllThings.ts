@@ -1,4 +1,4 @@
-import {Device} from "@/models/Device";
+import {CapabilityData, Device} from "@/models/Device";
 import {LocationResponse} from "@/models/Location";
 import {Message} from "@/models/Messages";
 import {Interaction} from "@/models/Interaction";
@@ -33,6 +33,7 @@ export type AllThingsResponse = {
     devices:{
         [key: string]: Device
     }
+    capabilities?: CapabilityData[],
     status: Status,
     user_storage: any[],
     locations: LocationResponse[],

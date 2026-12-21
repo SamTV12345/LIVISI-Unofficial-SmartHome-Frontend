@@ -1,3 +1,5 @@
+import { useSyncExternalStore } from 'react'
+
 /** Follows the system's light/dark preference and keeps the `dark` class of <html> in sync. */
 export const applySystemTheme = () => {
     if (typeof window === 'undefined') return
@@ -21,3 +23,13 @@ export const applySystemTheme = () => {
         })
     }
 }
+
+const subscribeToTheme = (changed: () => void) => {
+    const observer = new MutationObserver(changed)
+    observer.observe(document.documentElement, { attributeFilter: ['class'] })
+    return () => observer.disconnect()
+}
+
+/** For what cannot be styled with `dark:` classes, like the charts. */
+export const useIsDark = () =>
+    useSyncExternalStore(subscribeToTheme, () => document.documentElement.classList.contains('dark'))

@@ -3,7 +3,8 @@ import {Accordion, AccordionContent, AccordionItem, AccordionTrigger} from "@/co
 import {Suspense, useMemo, useState} from "react";
 import {useAllThings} from "@/app/allThings";
 import {Device} from "@/models/Device";
-import TimeSeriesChart, {DataPoint} from "@/components/charts/TimeSeriesChart";
+import TimeSeriesChart from "@/components/charts/TimeSeriesChart";
+import {toDataPoints} from "@/components/charts/chartOptions";
 import {buildHomeSummary, getDevicesForHomeSection} from "@/features/home/homeSummary";
 import {DeviceDecider} from "@/features/devices/DeviceDecider";
 import {ModernHero, ModernSection} from "@/components/ui/ModernSurface";
@@ -11,14 +12,6 @@ import {House, Lightbulb, MapPin, RefreshCw, Thermometer} from "lucide-react";
 import {apiQueryClient} from "@/lib/api/openapiClient";
 import {queryClient} from "@/app/queryClient";
 import {useTranslation} from "react-i18next";
-
-type CapabilityHistoryRow = {
-    eventType: string,
-    eventTime: string,
-    dataName: string,
-    dataValue: string,
-    entityId: string
-};
 
 type HistoryWindow = {
     start: string,
@@ -32,15 +25,6 @@ const createHistoryWindow = (): HistoryWindow => {
         start: start.toISOString(),
         end: end.toISOString()
     };
-};
-
-const toDataPoints = (rows: CapabilityHistoryRow[]): DataPoint[] => {
-    return rows
-        .map((row) => ({
-            timeString: row.eventTime,
-            value: Number.parseFloat(row.dataValue)
-        }))
-        .filter((row) => Number.isFinite(row.value));
 };
 
 const RoomClimateHistorySkeleton = ({roomName}: {roomName: string}) => {
@@ -91,8 +75,8 @@ const RoomClimateHistoryCard = ({device, timeWindow}: {device: Device, timeWindo
     const {data: temperatureResponse} = apiQueryClient.useSuspenseQuery("get", "/data/capability", temperatureParams);
     const {data: humidityResponse} = apiQueryClient.useSuspenseQuery("get", "/data/capability", humidityParams);
 
-    const temperatureData = useMemo(() => toDataPoints((temperatureResponse) ?? []), [temperatureResponse]);
-    const humidityData = useMemo(() => toDataPoints((humidityResponse) ?? []), [humidityResponse]);
+    const temperatureData = useMemo(() => toDataPoints(temperatureResponse), [temperatureResponse]);
+    const humidityData = useMemo(() => toDataPoints(humidityResponse), [humidityResponse]);
 
     const refreshRoomHistory = async () => {
         await Promise.all([
@@ -139,14 +123,14 @@ const RoomClimateHistoryCard = ({device, timeWindow}: {device: Device, timeWindo
             {temperatureData.length > 0 && (
                 <TimeSeriesChart
                     chartTitle={t("ui_new.home.temperature_in_room", {roomName})}
-                    ytitle={t("ui_new.home.temperature_unit_label")}
+                    unit="°C"
                     data={temperatureData}
                 />
             )}
             {humidityData.length > 0 && (
                 <TimeSeriesChart
                     chartTitle={t("ui_new.home.humidity_in_room", {roomName})}
-                    ytitle={t("ui_new.home.humidity_unit_label")}
+                    unit="%"
                     data={humidityData}
                 />
             )}
