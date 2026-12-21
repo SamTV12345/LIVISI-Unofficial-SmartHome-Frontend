@@ -103,7 +103,7 @@ fn home_with_front_door() -> HomeService {
 }
 
 #[tokio::test]
-async fn a_low_battery_reaches_the_webhook_even_after_a_failed_attempt() {
+async fn alerts_reach_the_webhook_even_after_a_failed_attempt() {
     let database = database_in_fresh_schema().await;
     let bus = EventBus::new(
         database.clone(),
@@ -173,6 +173,20 @@ async fn a_low_battery_reaches_the_webhook_even_after_a_failed_attempt() {
         request.contains("Batterie schwach: Front Door"),
         "{request}"
     );
+
+    bus.publish(&crate::event_bus::BridgeStopped(
+        livisi_sentry::domain::BridgeStopped {
+            bridge: "Matter".to_string(),
+            occurred_at: "2026-12-20T10:00:03Z".to_string(),
+        },
+    ))
+    .await
+    .unwrap();
+    let request = tokio::time::timeout(Duration::from_secs(10), webhook.recv())
+        .await
+        .expect("the outage was never reported")
+        .unwrap();
+    assert!(request.contains("Bridge aus: Matter"), "{request}");
 
     processor.stop(Duration::from_secs(2)).await;
 }

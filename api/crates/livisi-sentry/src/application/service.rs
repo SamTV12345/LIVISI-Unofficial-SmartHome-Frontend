@@ -48,8 +48,17 @@ impl SentryService {
     /// Not watching, or a provider that is not configured properly, is not an
     /// error: there is nothing to retry.
     pub async fn notify(&self, alert: &SentryAlert) -> Result<(), SendError> {
+        if !self.settings().monitors_device(&alert.device_id) {
+            return Ok(());
+        }
+        self.notify_about_gateway(alert).await
+    }
+
+    /// Notifies about something that is not about a single device, so the watched devices do not
+    /// matter.
+    pub async fn notify_about_gateway(&self, alert: &SentryAlert) -> Result<(), SendError> {
         let settings = self.settings();
-        if !settings.enabled || !settings.monitors_device(&alert.device_id) {
+        if !settings.enabled {
             return Ok(());
         }
         if let Err(err) = settings.validate_for_send() {
@@ -163,6 +172,17 @@ mod tests {
         service.notify(&alert("window")).await.unwrap();
         service.notify(&alert("door")).await.unwrap();
         assert_eq!(*notifier.0.lock().unwrap(), vec!["door".to_string()]);
+    }
+
+    #[tokio::test]
+    async fn trouble_of_the_gateway_is_reported_whatever_devices_are_watched() {
+        let (service, notifier) = service(enabled(&["door"])).await;
+        service.notify_about_gateway(&alert("")).await.unwrap();
+        assert_eq!(notifier.0.lock().unwrap().len(), 1);
+
+        let (service, notifier) = self::service(SentrySettings::default()).await;
+        service.notify_about_gateway(&alert("")).await.unwrap();
+        assert!(notifier.0.lock().unwrap().is_empty(), "sentry mode is off");
     }
 
     #[tokio::test]

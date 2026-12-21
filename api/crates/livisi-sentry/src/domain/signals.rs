@@ -40,6 +40,13 @@ pub struct SmokeAlarmRaised {
     pub occurred_at: String,
 }
 
+/// A bridge to another ecosystem (Matter, HomeKit) is off although it has devices to offer.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BridgeStopped {
+    pub bridge: String,
+    pub occurred_at: String,
+}
+
 fn location_suffix(location_name: &Option<String>) -> String {
     location_name
         .as_ref()
@@ -91,6 +98,22 @@ impl From<SmokeAlarmRaised> for SentryAlert {
             device_name: event.device_name,
             location_name: event.location_name,
             is_open: true,
+            occurred_at: event.occurred_at,
+        }
+    }
+}
+
+impl From<BridgeStopped> for SentryAlert {
+    fn from(event: BridgeStopped) -> Self {
+        Self {
+            message: Some(format!(
+                "Bridge aus: {} läuft seit {} nicht mehr. Die ausgewählten Geräte sind dort nicht erreichbar.",
+                event.bridge, event.occurred_at
+            )),
+            device_id: String::new(),
+            device_name: event.bridge,
+            location_name: None,
+            is_open: false,
             occurred_at: event.occurred_at,
         }
     }

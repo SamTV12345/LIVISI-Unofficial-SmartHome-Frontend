@@ -3,6 +3,7 @@ mod api_tests;
 mod application;
 #[cfg(test)]
 mod architecture_tests;
+mod bridge_watch;
 mod cli;
 mod event_bus;
 mod exposure;

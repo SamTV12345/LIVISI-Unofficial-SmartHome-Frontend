@@ -331,6 +331,7 @@ async fn serve(
         changed_tx,
     )));
 
+    let _running = service.running(&protocol);
     let accept = tokio::spawn(server::accept_loop(
         listener,
         identity.clone(),
