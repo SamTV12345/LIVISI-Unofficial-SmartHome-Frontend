@@ -70,10 +70,16 @@ describe("AddDevicePage", () => {
     await expect.poll(() => actions.length).toBe(1);
   });
 
-  afterEach(() => {
+  afterEach(async () => {
     root?.unmount();
     root = null;
     document.body.innerHTML = "";
+    // Unmounting a page whose search is still running sends a "stop" action (see
+    // useDeviceDiscovery's cleanup effect); that request is still in flight here and
+    // would otherwise land during the next test's beforeEach, after it has reset
+    // `actions` and while it is waiting for exactly its own one action. Let it settle
+    // first so it cannot leak into the next test.
+    await new Promise((resolve) => setTimeout(resolve, 50));
   });
 
   it("searches on its own, lists what the controller finds, adds it with name and room and waits for the confirmation", async () => {
