@@ -1,5 +1,7 @@
 export const formatTime = (time: string): string => {
     const date = new Date(time)
+    // Die Zentrale meldet den 01.01.1970, wenn sich ein Wert noch nie geändert hat.
+    if (date.getTime() <= 0) return "–"
     const now = new Date()
     date.setSeconds(0)
     if (date.getDay() !== now.getDay() || date.getMonth() !== now.getMonth() || date.getFullYear() !== now.getFullYear()) {

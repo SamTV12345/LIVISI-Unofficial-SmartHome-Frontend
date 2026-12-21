@@ -38,7 +38,7 @@ export const EventsPage = () => {
                             onClick={() => setStatus(s)}
                             className={cn(
                                 'flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900',
-                                status === s && 'border-cyan-600',
+                                status === s && 'border-cyan-600 dark:border-cyan-400',
                                 needsAttention(s) && (stats.data?.[s] ?? 0) > 0 && 'text-red-700',
                             )}
                         >

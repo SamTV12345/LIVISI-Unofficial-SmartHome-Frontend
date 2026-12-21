@@ -673,8 +673,6 @@
       "delete": "Supprimer le message"
     },
     "on_off": {
-      "off_upper": "Arrêt supérieur",
-      "on_upper": "Marche supérieur",
       "switch_failed": "Interrupteur échoué",
       "switch_off": "Interrupteur arrêt",
       "switch_on": "Interrupteur marche",

@@ -95,7 +95,7 @@ const ScenarioScreenContent = () => {
                             onClick={() => {
                                 void invalidateAllThings();
                             }}
-                            className="bg-white/15 border-white/40 text-white hover:bg-white/25"
+                            className="bg-white/15 border-white/40 text-white hover:bg-white/25 dark:border-white/40 dark:bg-white/15 dark:hover:bg-white/25"
                         >
                             {refreshPending ? t("ui_new.automation.syncing") : t("ui_new.automation.sync")}
                         </PrimaryButton>

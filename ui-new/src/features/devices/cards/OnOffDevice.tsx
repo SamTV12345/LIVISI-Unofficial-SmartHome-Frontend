@@ -115,11 +115,11 @@ export const OnOffDevice: FC<OnOffDeviceProps> = ({device, showRoom = false}) =>
             >
                 <span
                     className={cn(
-                        "absolute text-[10px] font-bold tracking-wide",
-                        turnedOn ? "left-3 text-emerald-700/40" : "right-3 text-slate-500/70"
+                        "absolute text-xs font-semibold",
+                        turnedOn ? "left-4 text-emerald-700" : "right-4 text-slate-600"
                     )}
                 >
-                    {turnedOn ? t("ui_new.on_off.on_upper") : t("ui_new.on_off.off_upper")}
+                    {turnedOn ? t("ui_new.common.on") : t("ui_new.common.off")}
                 </span>
                 <span
                     className={cn(
