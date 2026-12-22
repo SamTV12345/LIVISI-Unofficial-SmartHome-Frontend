@@ -17,8 +17,6 @@ pub const RAW_LEN: usize = 128;
 const CHECKSUM_LEN: usize = 2;
 /// The word that starts a packet, twice.
 const START_BITS: usize = 32;
-/// The preamble can go on for so long in a recording before the packet starts.
-const LATEST_START: usize = 32;
 
 /// The packets of a recording whose checksum is right, and at which bit they start.
 pub fn packets(raw: &[u8]) -> Vec<(usize, Vec<u8>)> {
@@ -39,9 +37,10 @@ pub fn packets(raw: &[u8]) -> Vec<(usize, Vec<u8>)> {
     found
 }
 
-/// Whether a recording starts like a packet, readable or not. Noise can look like a preamble.
+/// Whether something in a recording starts like a packet, readable or not. Noise can look like a
+/// preamble.
 pub fn is_packet(raw: &[u8]) -> bool {
-    (0..=LATEST_START).any(|at| starts_at(raw, at))
+    (0..raw.len() * 8).any(|at| starts_at(raw, at))
 }
 
 fn starts_at(raw: &[u8], at: usize) -> bool {
@@ -191,6 +190,13 @@ mod tests {
         for length in 0..raw.len() {
             assert!(packets(&raw[..length]).is_empty());
         }
+    }
+
+    #[test]
+    fn a_packet_after_a_long_preamble_is_one() {
+        let raw = [&[0xAA; 60][..], &on_air([0x51, 0x6E], b"hello")].concat();
+        assert!(is_packet(&raw));
+        assert_eq!(contents(&raw), [b"hello"]);
     }
 
     #[test]

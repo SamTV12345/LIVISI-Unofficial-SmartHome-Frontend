@@ -118,8 +118,9 @@ where
         self.command(&[
             0x8C, // SetPacketParams
             0x00, 0x20, // preamble, only for sending
-            0x05, // 16 bits of preamble have to be heard
-            16,   // bits of the sync word
+            // 8 bits of preamble have to be heard. The devices send 32, and the sync word is found in
+            // them as well: after silence, waiting for 16 is too long.
+            0x04, 16,   // bits of the sync word
             0x00, // no address
             0x00, // always the same length
             length, 0x01, // no checksum
