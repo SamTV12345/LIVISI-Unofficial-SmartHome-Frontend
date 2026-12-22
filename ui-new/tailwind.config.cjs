@@ -1,5 +1,3 @@
-const { fontFamily } = require("tailwindcss/defaultTheme")
-
 /** @type {import('tailwindcss').Config} */
 module.exports = {
     darkMode: ["class"],
@@ -15,53 +13,23 @@ module.exports = {
             },
         },
         extend: {
+            // The names the shadcn components use, on the colours of src/index.css.
             colors: {
-                "text-muted":"#7a8186",
-                "green-green":"#88ba14",
-                border: "hsl(var(--border))",
-                input: "hsl(var(--input))",
-                ring: "hsl(var(--ring))",
-                background: "hsl(var(--background))",
-                foreground: "hsl(var(--foreground))",
-                primary: {
-                    DEFAULT: "hsl(var(--primary))",
-                    foreground: "hsl(var(--primary-foreground))",
-                },
-                secondary: {
-                    DEFAULT: "hsl(var(--secondary))",
-                    foreground: "hsl(var(--secondary-foreground))",
-                },
-                destructive: {
-                    DEFAULT: "hsl(var(--destructive))",
-                    foreground: "hsl(var(--destructive-foreground))",
-                },
-                muted: {
-                    DEFAULT: "hsl(var(--muted))",
-                    foreground: "hsl(var(--muted-foreground))",
-                },
-                accent: {
-                    DEFAULT: "hsl(var(--accent))",
-                    foreground: "hsl(var(--accent-foreground))",
-                },
-                popover: {
-                    DEFAULT: "hsl(var(--popover))",
-                    foreground: "hsl(var(--popover-foreground))",
-                },
-                card: {
-                    DEFAULT: "hsl(var(--card))",
-                    foreground: "hsl(var(--card-foreground))",
-                },
-                colorVibrant: {
-                    DEFAULT: ""
-                }
+                border: "var(--line)",
+                input: "var(--line-strong)",
+                ring: "var(--brand-text)",
+                background: "var(--surface)",
+                foreground: "var(--ink)",
+                primary: {DEFAULT: "var(--brand)", foreground: "var(--brand-ink)"},
+                secondary: {DEFAULT: "var(--surface-soft)", foreground: "var(--ink)"},
+                destructive: {DEFAULT: "var(--alarm-text)", foreground: "var(--surface)"},
+                muted: {DEFAULT: "var(--surface-soft)", foreground: "var(--ink-soft)"},
+                accent: {DEFAULT: "var(--surface-soft)", foreground: "var(--ink)"},
             },
             borderRadius: {
                 lg: `var(--radius)`,
                 md: `calc(var(--radius) - 2px)`,
                 sm: "calc(var(--radius) - 4px)",
-            },
-            fontFamily: {
-                sans: ["var(--font-sans)", ...fontFamily.sans],
             },
             keyframes: {
                 "accordion-down": {

@@ -1,15 +1,8 @@
-import {ChangeEventHandler, FC} from "react";
+import type {ComponentProps} from "react";
+import {cn} from "@/lib/utils";
 
-type InputProps = {
-    value?: string|number,
-    onChange?: ChangeEventHandler<HTMLInputElement>,
-    placeholder?: string,
-    type?: string,
-}
+export const FIELD = "min-h-12 w-full rounded-xl border border-line-strong bg-surface px-4 text-ink placeholder:text-ink-soft";
 
-
-export const Input:FC<InputProps> = ({
-    type ="text",onChange,value,placeholder
-                                     })=>{
-    return <input type={type} onChange={onChange} value={value} placeholder={placeholder} className="w-full rounded-lg border border-input bg-transparent px-3 py-2"/>
-}
+/** `ref` is an ordinary prop since React 19. */
+export const Input = ({className, type = "text", ...props}: ComponentProps<"input">) =>
+    <input type={type} className={cn(FIELD, className)} {...props}/>;

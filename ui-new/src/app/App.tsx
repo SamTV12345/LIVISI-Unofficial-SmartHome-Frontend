@@ -1,4 +1,3 @@
-import '@/App.css'
 import {Outlet} from "react-router-dom";
 import {NavBar} from "@/app/layout/NavBar";
 import {useRealtimeSync} from "@/app/realtime/useRealtimeSync";
@@ -9,11 +8,11 @@ function App() {
     useAllThings();
     useRealtimeSync();
 
-    return <div className="shadow-2xl" id='content'>
-            <NavBar/>
-
-        <Outlet/>
-    </div>
+    // The space at the bottom is for the tab bar of the phone.
+    return <div className="mx-auto min-h-dvh max-w-7xl px-4 pb-32 md:px-10 md:pb-12">
+        <NavBar/>
+        <main><Outlet/></main>
+    </div>;
 }
 
-export default App
+export default App;

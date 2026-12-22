@@ -41,7 +41,7 @@ describe("chart axis", () => {
 
 describe("chart options", () => {
     const data = [{timeString: "2026-12-21T10:00:00Z", value: 21.5}];
-    const options = (language: string, dark: boolean) => buildChartOptions(data, {title: "Bad", unit: "°C", language, dark});
+    const options = (language: string, dark: boolean) => buildChartOptions(data, {unit: "°C", language, dark});
 
     it("shows local time, the reader's language and the unit", () => {
         const german = options("de-DE", false);

@@ -129,7 +129,7 @@ const SentryPageContent = () => {
 
     return <PageComponent title={t("ui_new.sentry.page_title")} to="/settings">
         <AlertDialog open={dialogOpen} setOpen={setDialogOpen} msg={dialogMessage} status={dialogStatus}/>
-        <div className="space-y-4 p-4 md:p-6">
+        <div className="space-y-4">
             <PageBox
                 title={t("ui_new.sentry.hero_title")}
                 description={t("ui_new.sentry.hero_subtitle")}
@@ -148,12 +148,12 @@ const SentryPageContent = () => {
                         }}
                     />
                     <div>
-                        <div className="font-medium text-slate-900">
+                        <div className="font-medium text-ink">
                             {sentrySettings.enabled ? t("ui_new.sentry.armed") : t("ui_new.sentry.disarmed")}
                         </div>
-                        <div className="text-sm text-slate-500">{t("ui_new.sentry.mode_hint")}</div>
+                        <div className="text-sm text-ink-soft">{t("ui_new.sentry.mode_hint")}</div>
                     </div>
-                    <div className="ml-auto text-cyan-700">
+                    <div className="ml-auto text-brand-text">
                         {sentrySettings.enabled ? <ShieldCheck size={20}/> : <ShieldAlert size={20}/>}
                     </div>
                 </div>
@@ -170,7 +170,7 @@ const SentryPageContent = () => {
                     }))}
                     selected={sentrySettings.provider.kind === "telegram"}
                 >
-                    <div className="inline-flex items-center gap-2 text-sm text-cyan-700">
+                    <div className="inline-flex items-center gap-2 text-sm text-brand-text">
                         <Bot size={16}/>
                         Telegram
                     </div>
@@ -184,7 +184,7 @@ const SentryPageContent = () => {
                     }))}
                     selected={sentrySettings.provider.kind === "webhook"}
                 >
-                    <div className="inline-flex items-center gap-2 text-sm text-cyan-700">
+                    <div className="inline-flex items-center gap-2 text-sm text-brand-text">
                         <Globe size={16}/>
                         Webhook
                     </div>
@@ -256,22 +256,22 @@ const SentryPageContent = () => {
             <PageBox variant="gray" title={t("ui_new.sentry.sensors_title")} description={t("ui_new.sentry.sensors_description")}/>
             <PageBox>
                 {availableSensors.length === 0 && (
-                    <div className="text-sm text-slate-500">{t("ui_new.sentry.no_supported_sensors")}</div>
+                    <div className="text-sm text-ink-soft">{t("ui_new.sentry.no_supported_sensors")}</div>
                 )}
                 {availableSensors.length > 0 && (
                     <div className="space-y-3">
-                        <div className="text-sm text-slate-500">{t("ui_new.sentry.sensors_hint")}</div>
+                        <div className="text-sm text-ink-soft">{t("ui_new.sentry.sensors_hint")}</div>
                         {availableSensors.map((device) => (
-                            <label key={device.id} className="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 px-3 py-2">
+                            <label key={device.id} className="flex cursor-pointer items-center gap-3 rounded-xl border border-line px-3 py-2">
                                 <Checkbox
                                     checked={sentrySettings.monitored_device_ids.includes(device.id)}
                                     onCheckedChange={() => toggleSensor(device.id)}
                                 />
                                 <div className="flex-1">
-                                    <div className="font-medium text-slate-900">{device.config.name}</div>
-                                    <div className="text-sm text-slate-500">{device.locationData?.config.name ?? t("ui_new.states.unknown_location")}</div>
+                                    <div className="font-medium text-ink">{device.config.name}</div>
+                                    <div className="text-sm text-ink-soft">{device.locationData?.config.name ?? t("ui_new.states.unknown_location")}</div>
                                 </div>
-                                <DoorOpen size={18} className="text-cyan-700"/>
+                                <DoorOpen size={18} className="text-brand-text"/>
                             </label>
                         ))}
                     </div>

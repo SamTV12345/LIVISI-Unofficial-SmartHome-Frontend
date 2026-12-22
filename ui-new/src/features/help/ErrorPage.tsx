@@ -41,7 +41,7 @@ export const ErrorPage = () => {
 
 
     return <PageComponent title={t("ui_new.errors.page_title")} to="/help">
-        <div className="space-y-4 p-4 md:p-6">
+        <div className="space-y-4">
             <PageBox title={t("ui_new.errors.restart_title")} description={t("ui_new.errors.restart_description")}>
                 <PrimaryButton onClick={() => {
                     restart.mutate(actionRequest({

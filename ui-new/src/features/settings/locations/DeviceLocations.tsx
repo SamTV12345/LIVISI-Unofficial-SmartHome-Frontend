@@ -35,7 +35,7 @@ const DeviceLocationsContent = () => {
     }}>
         <Plus/>
     </button>}>
-        <div className="space-y-4 p-4 md:p-6">
+        <div className="space-y-4">
             {
                 locations.map((v)=> {
                     return <PageBox key={v.id} title={formatTitle(v)} to={"/settings/deviceLocations/"+v.id}/>

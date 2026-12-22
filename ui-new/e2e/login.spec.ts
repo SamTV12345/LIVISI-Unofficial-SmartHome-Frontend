@@ -30,7 +30,7 @@ test.describe("a gateway with basic authentication", () => {
         await page.locator("button[type=submit]").click();
         await expect(page).toHaveURL(/\/ui\/(home)?/);
         await page.goto(`${base}/ui/home`);
-        await expect(page.getByText(/16 devices/).first()).toBeVisible({timeout: 15_000});
+        await expect(page.getByText(/device is on\.|devices are on\./).first()).toBeVisible({timeout: 15_000});
     });
 
     test("does not log in with a wrong password", async ({page}) => {

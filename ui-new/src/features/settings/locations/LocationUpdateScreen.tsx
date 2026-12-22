@@ -2,18 +2,17 @@ import {PageComponent} from "@/components/ui/PageComponent";
 import {LocationTypeSelect} from "@/features/settings/locations/LocationTypeSelect";
 import {DEFAULT_LOCATION_TYPE} from "@/features/settings/locations/locationTypes";
 import {PageBox} from "@/components/ui/PageBox";
-import {useParams} from "react-router-dom";
+import {Link, useNavigate, useParams} from "react-router-dom";
 import {Suspense, useState} from "react";
 import {LocationResponse} from "@/models/Location";
 import {patchAllThings, useAllThings} from "@/app/allThings";
 import { Input } from "@/components/ui/TextInput";
-import {DeviceDecider} from "@/features/devices/DeviceDecider";
+import {deviceLink} from "@/features/devices/useSelectedDevice";
 import {PrimaryButton} from "@/components/ui/PrimaryButton";
 import {useTranslation} from "react-i18next";
 import {apiQueryClient} from "@/lib/api/openapiClient";
 import {queryClient} from "@/app/queryClient";
 import {PageSkeleton} from "@/app/layout/PageSkeleton";
-import {useNavigate} from "react-router-dom";
 import {devicesOfLocation} from "@/features/devices/devicesOfLocation";
 
 const locationQueryKey = (id: string) =>
@@ -58,21 +57,21 @@ const LocationForm = ({location}: {location: LocationResponse}) => {
     };
 
     return <PageComponent title={location.config.name || t("ui_new.location_update.edit_title")} to="/settings/deviceLocations">
-        <div className="space-y-4 p-4 md:p-6">
+        <div className="space-y-4">
             <PageBox variant="gray" title={t("ui_new.location_update.rename_title")}/>
                 <PageBox title="">
                     <Input value={name} onChange={(event) => setName(event.target.value)}/>
-                    <label className="mt-3 block text-xs font-medium text-slate-700">
+                    <label className="mt-3 block text-xs font-medium text-ink">
                         {t("ui_new.locations.type_label")}
                         <LocationTypeSelect value={type} onChange={setType}/>
                     </label>
                 </PageBox>
             <PageBox title={t("ui_new.location_update.devices_in_area")}>
-                <div className="sm:grid-cols-1 grid grid-cols-2 gap-3">{
-                    devices.map(v=>{
-                        return <DeviceDecider device={v} key={v.id}/>
-                    })
-                }</div>
+                <ul className="divide-y">
+                    {devices.map((device) => <li key={device.id}>
+                        <Link to={deviceLink(device.id)} className="flex min-h-12 items-center font-semibold hover:underline">{device.config.name}</Link>
+                    </li>)}
+                </ul>
             </PageBox>
             <div className="flex flex-col gap-5 pt-2">
                 <PrimaryButton onClick={saveLocation}>{t('SaveChangesButtonCaption')}</PrimaryButton>
@@ -89,8 +88,8 @@ const LocationUpdateScreenContent = () => {
 
     if (!locationId) {
         return <PageComponent title={t("ui_new.location_update.edit_title")} to="/settings/deviceLocations">
-            <div className="space-y-4 p-4 md:p-6">
-                <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{t("ui_new.location_update.location_id_missing")}</div>
+            <div className="space-y-4">
+                <div className="rounded-lg border border-alarm bg-alarm p-4 text-sm text-alarm-text">{t("ui_new.location_update.location_id_missing")}</div>
             </div>
         </PageComponent>;
     }

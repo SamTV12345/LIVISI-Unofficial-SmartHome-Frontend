@@ -4,6 +4,8 @@ import {SliderCDN} from "@/components/ui/Slider";
 import {AutomationRuleDraft, CapabilityCatalog, clampLevel, LEVEL_RANGES, SUN_OFFSET, SunEvent} from "@/features/automation/ruleDraftTypes";
 import {createDefaultRuleDraft, switchActionKind, switchTriggerKind} from "@/features/automation/automationRuleEditor";
 import {DAY_MASK_OPTIONS, getDayMaskLabel} from "@/features/automation/ruleDraftSupport";
+import {FIELD} from "@/components/ui/TextInput";
+import {cn} from "@/lib/utils";
 import {useTranslation} from "react-i18next";
 
 type AutomationRuleEditorProps = {
@@ -12,8 +14,8 @@ type AutomationRuleEditorProps = {
     onChange: (nextDrafts: AutomationRuleDraft[]) => void
 };
 
-const selectClassName = "w-full rounded-lg border border-slate-300 bg-white p-2 text-sm focus:border-cyan-300 focus:outline-none focus:ring-2 focus:ring-cyan-100 dark:border-slate-600 dark:bg-slate-950 dark:text-slate-100 dark:focus:border-cyan-500 dark:focus:ring-cyan-900/50";
-const inputClassName = "w-full rounded-lg border border-slate-300 bg-white p-2 text-sm focus:border-cyan-300 focus:outline-none focus:ring-2 focus:ring-cyan-100 dark:border-slate-600 dark:bg-slate-950 dark:text-slate-100 dark:focus:border-cyan-500 dark:focus:ring-cyan-900/50";
+const selectClassName = cn(FIELD, "text-base");
+const inputClassName = selectClassName;
 
 const targetOptionsForAction = (kind: AutomationRuleDraft["action"]["kind"], catalog: CapabilityCatalog) => {
     if (kind === "onState" || kind === "switchTimer") return catalog.switchTargets;
@@ -43,7 +45,7 @@ export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRule
     if (drafts.length === 0) {
         return (
             <div className="space-y-3">
-                <div className="rounded-xl border border-dashed border-gray-300 bg-gray-50 p-4 text-sm text-gray-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">
+                <div className="rounded-xl border border-dashed border-line-strong bg-surface-soft p-4 text-sm text-ink-soft">
                     {t("ui_new.rule_editor.no_rules")}
                 </div>
                 <PrimaryButton onClick={addRule}>
@@ -62,12 +64,12 @@ export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRule
                 const actionTargetValue = draft.action.kind !== "unknown" ? draft.action.target : "";
 
                 return (
-                    <div key={`rule-editor-${ruleIndex}`} className="rounded-xl border border-slate-200 bg-gradient-to-b from-slate-50 to-white p-4 dark:border-slate-700 dark:from-slate-900 dark:to-slate-950">
+                    <div key={`rule-editor-${ruleIndex}`} className="rounded-2xl border border-line-strong p-4 md:p-5">
                         <div className="flex items-center gap-2">
-                            <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">{t("ui_new.rule_editor.rule_number", {index: ruleIndex + 1})}</div>
+                            <div className="text-sm font-semibold text-ink">{t("ui_new.rule_editor.rule_number", {index: ruleIndex + 1})}</div>
                             <button
                                 type="button"
-                                className="ml-auto rounded-md border border-red-200 bg-red-50 p-1.5 text-red-600 hover:bg-red-100 dark:border-red-900/70 dark:bg-red-950/40 dark:text-red-300 dark:hover:bg-red-950/60"
+                                className="ml-auto grid size-11 place-items-center rounded-xl text-alarm-text hover:bg-alarm"
                                 onClick={() => onChange(drafts.filter((_, index) => index !== ruleIndex))}
                                 aria-label={t("ui_new.rule_editor.remove_rule")}
                             >
@@ -76,17 +78,17 @@ export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRule
                         </div>
 
                         {!draft.editable && (
-                            <div className="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-900/70 dark:bg-amber-950/40 dark:text-amber-300">
+                            <div className="mt-3 rounded-lg border border-warn bg-warn p-3 text-sm text-warn-ink">
                                 <div className="inline-flex items-center gap-2"><TriangleAlert size={14}/>{t("ui_new.rule_editor.complex_rule_readonly")}</div>
                             </div>
                         )}
 
                         {draft.editable && (
-                            <div className="mt-3 space-y-4">
-                                <div className="rounded-lg border border-cyan-100 bg-cyan-50/50 p-3 dark:border-cyan-900/70 dark:bg-cyan-950/30">
-                                    <div className="text-xs font-semibold uppercase tracking-wide text-cyan-700 dark:text-cyan-300">{t("ui_new.automation.when")}</div>
+                            <div className="mt-2 space-y-5">
+                                <div className="grid gap-x-6 md:grid-cols-[6rem_1fr] md:[&>*:not(:first-child)]:col-start-2">
+                                    <div className="text-xl font-semibold tracking-tight md:row-span-2">{t("ui_new.automation.when")}</div>
                                     <div className="mt-3 grid gap-3 md:grid-cols-2">
-                                        <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                                        <label className="flex flex-col gap-1 text-sm text-ink-soft">
                                             {t("ui_new.rule_editor.trigger_label")}
                                             <select
                                                 className={selectClassName}
@@ -104,7 +106,7 @@ export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRule
                                             </select>
                                         </label>
 
-                                        <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                                        <label className="flex flex-col gap-1 text-sm text-ink-soft">
                                             {t("ui_new.rule_editor.source_label")}
                                             <select
                                                 className={selectClassName}
@@ -156,7 +158,7 @@ export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRule
 
                                     {draft.trigger.kind === "button" && (
                                         <div className="mt-3 grid gap-3 md:grid-cols-2">
-                                            <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                                            <label className="flex flex-col gap-1 text-sm text-ink-soft">
                                                 {t("ui_new.rule_editor.button_label")}
                                                 <select
                                                     className={selectClassName}
@@ -184,7 +186,7 @@ export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRule
 
                                     {draft.trigger.kind === "sun" && (
                                         <div className="mt-3 grid gap-3 md:grid-cols-2">
-                                            <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                                            <label className="flex flex-col gap-1 text-sm text-ink-soft">
                                                 {t("ui_new.rule_editor.sun_event")}
                                                 <select
                                                     className={selectClassName}
@@ -201,10 +203,10 @@ export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRule
                                                     <option value="Sunset">{t("ui_new.rule_editor.sun_set")}</option>
                                                 </select>
                                             </label>
-                                            <div className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                                            <div className="flex flex-col gap-1 text-sm text-ink-soft">
                                                 <div className="flex items-center justify-between">
                                                     <span>{t("ui_new.rule_editor.sun_offset")}</span>
-                                                    <span className="text-sm font-semibold text-slate-800 dark:text-slate-100">{draft.trigger.offsetMinutes} {t("ui_new.rule_editor.sun_minutes")}</span>
+                                                    <span className="text-sm font-semibold text-ink">{draft.trigger.offsetMinutes} {t("ui_new.rule_editor.sun_minutes")}</span>
                                                 </div>
                                                 <div className="mt-3">
                                                     <SliderCDN
@@ -228,7 +230,7 @@ export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRule
 
                                     {draft.trigger.kind === "weekly" && (
                                         <div className="mt-3 grid gap-3 md:grid-cols-2">
-                                            <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                                            <label className="flex flex-col gap-1 text-sm text-ink-soft">
                                                 {t("ui_new.common.time")}
                                                 <input
                                                     type="time"
@@ -250,7 +252,7 @@ export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRule
                                                     }}
                                                 />
                                             </label>
-                                            <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                                            <label className="flex flex-col gap-1 text-sm text-ink-soft">
                                                 {t("ui_new.rule_editor.days_label")}
                                                 <select
                                                     className={selectClassName}
@@ -279,10 +281,10 @@ export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRule
                                     )}
                                 </div>
 
-                                <div className="rounded-lg border border-emerald-300 bg-emerald-100/70 p-3 dark:border-emerald-800 dark:bg-emerald-950/50">
-                                    <div className="text-xs font-semibold uppercase tracking-wide text-emerald-900 dark:text-emerald-200">{t("ui_new.automation.then")}</div>
+                                <div className="grid gap-x-6 border-t pt-5 md:grid-cols-[6rem_1fr] md:[&>*:not(:first-child)]:col-start-2">
+                                    <div className="text-xl font-semibold tracking-tight md:row-span-2">{t("ui_new.automation.then")}</div>
                                     <div className="mt-3 grid gap-3 md:grid-cols-2">
-                                        <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                                        <label className="flex flex-col gap-1 text-sm text-ink-soft">
                                             {t("ui_new.rule_editor.action_label")}
                                             <select
                                                 className={selectClassName}
@@ -298,7 +300,7 @@ export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRule
                                             </select>
                                         </label>
 
-                                        <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                                        <label className="flex flex-col gap-1 text-sm text-ink-soft">
                                             {t("ui_new.rule_editor.target_label")}
                                             <select
                                                 className={selectClassName}
@@ -378,7 +380,7 @@ export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRule
 
                                     {draft.action.kind === "onState" && (
                                         <div className="mt-3 grid gap-3 md:grid-cols-2">
-                                            <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                                            <label className="flex flex-col gap-1 text-sm text-ink-soft">
                                                 {t("ui_new.common.status")}
                                                 <select
                                                     className={selectClassName}
@@ -405,7 +407,7 @@ export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRule
 
                                     {draft.action.kind === "switchTimer" && (
                                         <div className="mt-3 grid gap-3 md:grid-cols-2">
-                                            <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                                            <label className="flex flex-col gap-1 text-sm text-ink-soft">
                                                 {t("ui_new.rule_editor.timer_seconds")}
                                                 <input
                                                     type="number"
@@ -430,10 +432,10 @@ export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRule
                                     )}
 
                                     {draft.action.kind === "setpoint" && (
-                                        <div className="mt-3 rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
+                                        <div className="mt-3 rounded-lg border border-line bg-surface p-3">
                                             <div className="flex items-center justify-between gap-3">
-                                                <div className="text-xs font-medium text-slate-700 dark:text-slate-300">{t("ui_new.device_detail.setpoint_temperature")}</div>
-                                                <div className="text-sm font-semibold text-slate-800 dark:text-slate-100">{draft.action.temperature.toFixed(1)} °C</div>
+                                                <div className="flex flex-col gap-1 text-sm text-ink-soft">{t("ui_new.device_detail.setpoint_temperature")}</div>
+                                                <div className="text-sm font-semibold text-ink">{draft.action.temperature.toFixed(1)} °C</div>
                                             </div>
                                             <div className="mt-3">
                                                 <SliderCDN
@@ -460,10 +462,10 @@ export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRule
                                     )}
 
                                     {draft.action.kind === "level" && (
-                                        <div className="mt-3 rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
+                                        <div className="mt-3 rounded-lg border border-line bg-surface p-3">
                                             <div className="flex items-center justify-between gap-3">
-                                                <div className="text-xs font-medium text-slate-700 dark:text-slate-300">{t(`ui_new.rule_editor.level_${draft.action.property}`)}</div>
-                                                <div className="text-sm font-semibold text-slate-800 dark:text-slate-100">{draft.action.value} {draft.action.property === "colorTemperature" ? "K" : "%"}</div>
+                                                <div className="flex flex-col gap-1 text-sm text-ink-soft">{t(`ui_new.rule_editor.level_${draft.action.property}`)}</div>
+                                                <div className="text-sm font-semibold text-ink">{draft.action.value} {draft.action.property === "colorTemperature" ? "K" : "%"}</div>
                                             </div>
                                             <div className="mt-3">
                                                 <SliderCDN
@@ -486,7 +488,7 @@ export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRule
 
                                     {draft.action.kind === "notify" && (
                                         <div className="mt-3 grid gap-3">
-                                            <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                                            <label className="flex flex-col gap-1 text-sm text-ink-soft">
                                                 {t("ui_new.rule_editor.message_optional")}
                                                 <input
                                                     className={inputClassName}
@@ -515,7 +517,7 @@ export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRule
                         )}
 
                         {draft.editable && (
-                            <div className="mt-3 text-xs text-slate-500 dark:text-slate-400">
+                            <div className="mt-3 text-xs text-ink-soft">
                                 {draft.trigger.kind === "sun"
                                     ? t("ui_new.rule_editor.trigger_sun_summary", {event: t(draft.trigger.event === "Sunrise" ? "ui_new.rule_editor.sun_rise" : "ui_new.rule_editor.sun_set"), offset: draft.trigger.offsetMinutes})
                                     : draft.trigger.kind === "weekly"

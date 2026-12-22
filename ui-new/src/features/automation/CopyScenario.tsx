@@ -25,6 +25,6 @@ export const CopyScenario = ({interaction}: {interaction: Interaction}) => {
                        onClick={() => copy.mutate({body: buildScenarioCopy(interaction, t("ui_new.automation.copy_suffix"))})}>
             {t("ui_new.automation.copy")}
         </PrimaryButton>
-        {copy.isError && <p className="text-sm text-red-700" role="alert">{t("ui_new.automation.copy_failed")}</p>}
+        {copy.isError && <p className="text-sm text-alarm-text" role="alert">{t("ui_new.automation.copy_failed")}</p>}
     </div>;
 };

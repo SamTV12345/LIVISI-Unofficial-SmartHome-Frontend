@@ -22,4 +22,12 @@ i18n
             resources,
         fallbackLng: 'de'
         })
+
+// Screen readers and the hyphenation of the browser go by this.
+const setDocumentLanguage = (language: string | undefined) => {
+    if (typeof document !== "undefined" && language) document.documentElement.lang = language
+}
+i18n.on('languageChanged', setDocumentLanguage)
+setDocumentLanguage(i18n.resolvedLanguage)
+
 export {i18n as i18next}

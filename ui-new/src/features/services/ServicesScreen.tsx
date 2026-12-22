@@ -1,7 +1,7 @@
 import {Suspense, useMemo} from "react";
 import {PageComponent} from "@/components/ui/PageComponent";
 import {useTranslation} from "react-i18next";
-import {ModernHero, ModernSection} from "@/components/ui/ModernSurface";
+import {ModernSection} from "@/components/ui/ModernSurface";
 import {CloudSun, Globe, ShieldCheck, Smartphone} from "lucide-react";
 import {useNavigate} from "react-router-dom";
 import {ReactNode} from "react";
@@ -75,23 +75,8 @@ const ServicesScreenContent = () => {
         }
     ];
 
-    return <PageComponent title={t("ui_new.services.page_title")}>
-        <div className="space-y-5 p-4 md:p-6">
-            <ModernHero
-                title={t("ui_new.services.hero_title")}
-                subtitle={t("ui_new.services.hero_subtitle")}
-                badges={[
-                    {label: t("ui_new.services.remote_access"), icon: <Smartphone size={14}/>},
-                    {label: t("ui_new.services.automations"), icon: <CloudSun size={14}/>}
-                ]}
-                stats={[
-                    {label: t("ui_new.services.stats_services"), value: cards.length},
-                    {label: t("ui_new.common.active"), value: 1},
-                    {label: t("ui_new.common.inactive"), value: cards.length - 1},
-                    {label: t("ui_new.services.stats_next_sun_event"), value: sunTimes?.nextEventAt ? formatDateTime(sunTimes.nextEventAt) : "-"}
-                ]}
-            />
-
+    return <PageComponent title={t("ui_new.services.page_title")} to="/settings" subtitle={t("ui_new.services.hero_subtitle")}>
+        <div className="space-y-5">
             <ModernSection title={t("ui_new.services.available_services_title")} description={t("ui_new.services.available_services_description")} icon={<ShieldCheck size={18}/>}>
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                     {cards.map((card) => (
@@ -99,11 +84,11 @@ const ServicesScreenContent = () => {
                             key={card.id}
                             type="button"
                             onClick={() => card.to && navigate(card.to)}
-                            className="rounded-xl border border-gray-200 bg-white p-4 text-left transition hover:-translate-y-[1px] hover:border-cyan-200 hover:bg-cyan-50/30 disabled:cursor-default"
+                            className="rounded-xl border border-line bg-surface p-4 text-left transition hover:-translate-y-[1px] hover:border-line-strong hover:bg-surface-soft disabled:cursor-default"
                             disabled={!card.to}
                         >
-                            <div className="inline-flex items-center gap-2 text-sm text-cyan-700">{card.icon}{card.title}</div>
-                            <div className="mt-2 text-sm text-slate-600">{card.description}</div>
+                            <div className="inline-flex items-center gap-2 text-sm text-brand-text">{card.icon}{card.title}</div>
+                            <div className="mt-2 text-sm text-ink-soft">{card.description}</div>
                         </button>
                     ))}
                 </div>

@@ -65,7 +65,7 @@ const EmailPageContent = () => {
 
     return <PageComponent title={t("ui_new.email.page_title")} to="/settings">
         <AlertDialog open={emailAlertDialog} setOpen={setEmailAlertDialog} msg={alertMessage} status={status}/>
-        <div className="space-y-4 p-4 md:p-6">
+        <div className="space-y-4">
             <PageBox description={<><p>{t("ui_new.email.intro_p1")}
             </p><p>
                 {t("ui_new.email.intro_p2")} (<Link

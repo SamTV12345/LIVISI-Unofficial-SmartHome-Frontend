@@ -1,8 +1,7 @@
 import {Suspense, useState} from "react";
 import {useTranslation} from "react-i18next";
-import {Blocks, CheckCircle2, PowerOff} from "lucide-react";
 import {PageComponent} from "@/components/ui/PageComponent";
-import {ModernHero, ModernSection} from "@/components/ui/ModernSurface";
+import {ModernSection} from "@/components/ui/ModernSurface";
 import {PrimaryButton} from "@/components/ui/PrimaryButton";
 import {ExposureSwitch} from "@/features/settings/ExposureSwitch";
 import {PageSkeleton} from "@/app/layout/PageSkeleton";
@@ -43,17 +42,8 @@ const MatterPageContent = () => {
     });
     const count = selectedCount(data.devices);
 
-    return <PageComponent title={t("ui_new.matter.page_title")} to="/settings">
-        <div className="space-y-5 p-4 md:p-6">
-            <ModernHero
-                title={t("ui_new.matter.page_title")}
-                subtitle={t("ui_new.matter.hero_subtitle")}
-                badges={[
-                    {label: data.active ? t("ui_new.matter.badge_active") : t("ui_new.matter.badge_off"), icon: data.active ? <CheckCircle2 size={14}/> : <PowerOff size={14}/>},
-                    ...(data.active ? [{label: t("ui_new.matter.badge_count", {count}), icon: <Blocks size={14}/>}] : [])
-                ]}
-            />
-
+    return <PageComponent title={t("ui_new.matter.page_title")} to="/settings" subtitle={t("ui_new.matter.hero_subtitle")}>
+        <div className="space-y-5">
             <ExposureSwitch
                 protocol={PROTOCOL}
                 name="Matter"
@@ -75,11 +65,11 @@ const MatterPageContent = () => {
             )}
 
             {data.active && !wizard && <>
-                <p className="rounded-xl border border-cyan-100 bg-cyan-50/60 p-4 text-sm text-gray-800 dark:border-cyan-900 dark:bg-slate-900 dark:text-slate-200">
+                <p className="rounded-xl bg-surface-soft text-ink-soft">
                     {t("ui_new.matter.overview_hint")}
                 </p>
-                <ModernSection title={t("ui_new.matter.overview_title")} description={t("ui_new.matter.overview_description")}>
-                    {failed && <p role="alert" className="mb-3 text-sm text-red-600">{t("ui_new.matter.change_failed")}</p>}
+                <ModernSection title={t("ui_new.matter.overview_title")} actionSlot={<span className="text-ink-soft">{t("ui_new.matter.badge_count", {count})}</span>} description={t("ui_new.matter.overview_description")}>
+                    {failed && <p role="alert" className="mb-3 text-sm text-alarm-text">{t("ui_new.matter.change_failed")}</p>}
                     <MatterDeviceList devices={data.devices} onToggle={toggle} busy={select.isPending}/>
                 </ModernSection>
                 <ModernSection title={t("ui_new.matter.pairing_section_title")} description={t("ui_new.matter.pairing_section_description")}>

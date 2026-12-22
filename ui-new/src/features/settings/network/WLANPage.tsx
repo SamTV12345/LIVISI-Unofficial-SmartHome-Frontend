@@ -9,7 +9,7 @@ export const WLANPage = ()=>{
     const {t} = useTranslation();
 
     return <PageComponent title={t("ui_new.wlan.title")} to="/settings">
-        <div className="space-y-4 p-4 md:p-6">
+        <div className="space-y-4">
             <PageBox
                 variant="gray"
                 description={
@@ -47,7 +47,7 @@ export const WLANPage = ()=>{
                     onClick={() => {
                         void refresh();
                     }}
-                    className="rounded-md border border-gray-200 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
+                    className="rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink hover:bg-surface-soft"
                 >
                     {t("ui_new.common.refresh")}
                 </button>

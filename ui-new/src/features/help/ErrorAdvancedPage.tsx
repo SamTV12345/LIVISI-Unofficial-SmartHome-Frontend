@@ -43,8 +43,8 @@ export const ErrorAdvancedPage = ()=>{
         return allThings?.devices['00000000000000000000000000000000']
     },    [allThings])
 
-    return <PageComponent title={t("ui_new.errors.advanced_title")}>
-        <div className="space-y-4 p-4 md:p-6">
+    return <PageComponent title={t("ui_new.errors.advanced_title")} to="/help/errors">
+        <div className="space-y-4">
             <PageBox description={t("ui_new.errors.advanced_duration_description")} variant="gray">
             </PageBox>
             {

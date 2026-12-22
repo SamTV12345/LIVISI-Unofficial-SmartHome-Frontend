@@ -69,7 +69,8 @@ describe("scenario lifecycle", () => {
   it("creates a switched-off scenario and opens it", async () => {
     mount(<NewScenario />);
     const create = page.getByRole("button", { name: "Create scenario" });
-    await expect.element(create).toBeDisabled();
+    await userEvent.click(create);
+    expect(created).toHaveLength(0);
     await userEvent.fill(page.getByLabelText("Name"), "Evening");
     await userEvent.click(create);
     await expect.element(page.getByText("Editor of new-1")).toBeInTheDocument();

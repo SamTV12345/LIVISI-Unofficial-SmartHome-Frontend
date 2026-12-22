@@ -13,12 +13,16 @@ const page =
     async () => ({ Component: pick(await load()) })
 
 const homePage = page(
-    () => import('@/features/home/HomeScreen'),
-    (module) => module.HomeScreen,
+    () => import('@/features/home/HomePage'),
+    (module) => module.HomePage,
 )
-const deviceScreen = page(
-    () => import('@/features/devices/DeviceScreen'),
-    (module) => module.DeviceScreen,
+const devicesPage = page(
+    () => import('@/features/devices/DevicesPage'),
+    (module) => module.DevicesPage,
+)
+const roomPage = page(
+    () => import('@/features/rooms/RoomPage'),
+    (module) => module.RoomPage,
 )
 const selectDevicePage = page(
     () => import('@/features/devices/wizard/SelectDevicePage'),
@@ -52,9 +56,9 @@ const mobileAccessScreen = page(
     () => import('@/features/services/MobileAccessScreen'),
     (module) => module.MobileAccessScreen,
 )
-const scenarioScreen = page(
-    () => import('@/features/automation/ScenarioScreen'),
-    (module) => module.ScenarioScreen,
+const automationsPage = page(
+    () => import('@/features/automation/AutomationsPage'),
+    (module) => module.AutomationsPage,
 )
 const scenarioDetailScreen = page(
     () => import('@/features/automation/ScenarioDetailScreen'),
@@ -64,9 +68,9 @@ const statesScreen = page(
     () => import('@/features/states/StatesScreen'),
     (module) => module.StatesScreen,
 )
-const newsScreen = page(
-    () => import('@/features/messages/NewsScreen'),
-    (module) => module.NewsScreen,
+const newsPage = page(
+    () => import('@/features/messages/NewsPage'),
+    (module) => module.NewsPage,
 )
 const detailedMessageScreen = page(
     () => import('@/features/messages/DetailedMessageScreen'),
@@ -175,7 +179,7 @@ const notFoundPage = page(
 )
 
 const scenarioRoutes: RouteObject[] = [
-    { index: true, lazy: scenarioScreen },
+    { index: true, lazy: automationsPage },
     { path: ':id', lazy: scenarioDetailScreen },
 ]
 
@@ -197,7 +201,7 @@ export const routes: RouteObject[] = [
                     {
                         path: 'devices',
                         children: [
-                            { index: true, lazy: deviceScreen },
+                            { index: true, lazy: devicesPage },
                             { path: 'add', lazy: selectDevicePage },
                             { path: 'add/search', lazy: addDevicePage },
                             { path: 'add/:deviceId', lazy: deviceIntroPage },
@@ -206,6 +210,7 @@ export const routes: RouteObject[] = [
                             { path: ':id', lazy: deviceDetailPage },
                         ],
                     },
+                    { path: 'rooms/:id', lazy: roomPage },
                     { path: 'history/:deviceId', lazy: historyScreen },
                     {
                         path: 'services',
@@ -220,7 +225,7 @@ export const routes: RouteObject[] = [
                     {
                         path: 'news',
                         children: [
-                            { index: true, lazy: newsScreen },
+                            { index: true, lazy: newsPage },
                             { path: ':id', lazy: detailedMessageScreen },
                         ],
                     },

@@ -28,12 +28,12 @@ export const RemoveDevice = ({deviceId}: {deviceId: string}) => {
         }
     });
 
-    return <div className="mt-4 space-y-3 rounded-xl border border-red-200 bg-red-50/50 p-4">
-        <div className="text-sm font-semibold text-red-800">{t("ui_new.remove_device.title")}</div>
+    return <div className="space-y-3 rounded-2xl bg-surface p-5 md:p-6">
+        <div className="text-sm font-semibold text-alarm-text">{t("ui_new.remove_device.title")}</div>
         {!confirming && <PrimaryButton status="error" onClick={() => setConfirming(true)}>{t("ui_new.remove_device.remove")}</PrimaryButton>}
         {confirming && <>
-            <p className="text-sm text-red-700">{t("ui_new.remove_device.confirm")}</p>
-            {remove.isError && <p className="text-sm text-red-700" role="alert">{t("ui_new.remove_device.failed")}</p>}
+            <p className="text-sm text-alarm-text">{t("ui_new.remove_device.confirm")}</p>
+            {remove.isError && <p className="text-sm text-alarm-text" role="alert">{t("ui_new.remove_device.failed")}</p>}
             <div className="flex flex-col gap-2 sm:flex-row">
                 <PrimaryButton status="error" filled disabled={remove.isPending} onClick={() => remove.mutate({params: {path: {id: deviceId}}})}>{t("ui_new.remove_device.confirm_button")}</PrimaryButton>
                 <PrimaryButton status="warning" onClick={() => setConfirming(false)}>{t("ui_new.remove_device.cancel")}</PrimaryButton>

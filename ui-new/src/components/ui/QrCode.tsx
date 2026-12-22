@@ -20,7 +20,7 @@ export const QrCode = ({label, size, modules}: QrCodeProps) => {
         aria-label={label}
         viewBox={`0 0 ${side} ${side}`}
         shapeRendering="crispEdges"
-        className="mx-auto h-56 w-56 max-w-full rounded-lg bg-white"
+        className="mx-auto h-56 w-56 max-w-full rounded-lg bg-surface"
     >
         <path d={qrPath(size, modules)} fill="#111827"/>
     </svg>;

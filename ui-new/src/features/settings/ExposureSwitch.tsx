@@ -31,7 +31,7 @@ export const ExposureSwitch = ({protocol, name, active, onSwitched}: ExposureSwi
 
     return <ModernSection title={t("ui_new.exposure_switch.title", {name})} icon={<Power size={16}/>}>
         <div className="flex items-center justify-between gap-4">
-            <p className="text-sm text-gray-800 dark:text-slate-200">
+            <p className="text-sm text-ink">
                 {t(active ? "ui_new.exposure_switch.hint_on" : "ui_new.exposure_switch.hint_off", {name})}
             </p>
             <Switch
@@ -41,6 +41,6 @@ export const ExposureSwitch = ({protocol, name, active, onSwitched}: ExposureSwi
                 onChange={(enabled) => change.mutate({...path, body: {enabled}})}
             />
         </div>
-        {failed && <p role="alert" className="mt-3 text-sm text-red-600">{t("ui_new.exposure_switch.failed", {name})}</p>}
+        {failed && <p role="alert" className="mt-3 text-sm text-alarm-text">{t("ui_new.exposure_switch.failed", {name})}</p>}
     </ModernSection>;
 };

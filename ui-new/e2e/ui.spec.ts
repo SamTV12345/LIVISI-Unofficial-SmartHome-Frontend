@@ -17,7 +17,7 @@ const watch = (page: Page) => {
 test.afterEach(async ({request}) => mock(request).expectNoViolations());
 
 const pages: Array<[string, string | RegExp]> = [
-    ["/ui/home", /16 devices/],
+    ["/ui/home", /device is on\.|devices are on\./],
     ["/ui/devices", "Devices"],
     ["/ui/settings", /./],
     ["/ui/settings/deviceLocations", "Gästebad"],
@@ -25,7 +25,7 @@ const pages: Array<[string, string | RegExp]> = [
     ["/ui/settings/network", /./],
     ["/ui/settings/email", /./],
     ["/ui/settings/sentry", /./],
-    ["/ui/automation", /./],
+    ["/ui/automation", "Flur Licht"],
     ["/ui/news", /./],
     ["/ui/states", /./],
     ["/ui/help", /./]

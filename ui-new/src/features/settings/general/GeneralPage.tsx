@@ -33,12 +33,12 @@ const GeneralPageContent = () => {
         }
     });
     const field = (label: string, value: string | number, onChange: (text: string) => void) =>
-        <label className="block text-xs font-medium text-slate-700">{label}
+        <label className="block text-xs font-medium text-ink">{label}
             <Input value={value} onChange={(event) => onChange(event.target.value)}/>
         </label>;
 
     return <PageComponent title={t("ui_new.general.page_title")} to="/settings">
-        <div className="space-y-4 p-4 md:p-6">
+        <div className="space-y-4">
             <PageBox title={t("ui_new.general.home_title")} description={t("ui_new.general.home_description")} variant="gray"/>
             <PageBox>
                 <div className="space-y-3 p-2">
@@ -49,8 +49,8 @@ const GeneralPageContent = () => {
                     {field(t("ui_new.general.living_area"), config.livingArea, (text) => edit({livingArea: parseCount(text)}))}
                     {field(t("ui_new.general.floors"), config.numberOfFloors, (text) => edit({numberOfFloors: parseCount(text)}))}
                     {field(t("ui_new.general.persons"), config.numberOfPersons, (text) => edit({numberOfPersons: parseCount(text)}))}
-                    {save.isError && <p className="text-sm text-red-700" role="alert">{t("ui_new.general.failed")}</p>}
-                    {saved && <p className="text-sm text-emerald-700" role="status">{t("ui_new.general.saved")}</p>}
+                    {save.isError && <p className="text-sm text-alarm-text" role="alert">{t("ui_new.general.failed")}</p>}
+                    {saved && <p className="text-sm text-ok-ink" role="status">{t("ui_new.general.saved")}</p>}
                     <PrimaryButton status="success" filled
                                    disabled={save.isPending || !isHomeSetupValid(config) || !isHomeSetupChanged(stored.config, config)}
                                    onClick={() => save.mutate({body: {...stored, config}})}>

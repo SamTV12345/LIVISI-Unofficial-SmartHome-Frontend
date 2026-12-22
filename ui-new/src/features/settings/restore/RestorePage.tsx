@@ -1,8 +1,8 @@
 import {Suspense} from "react";
 import {useTranslation} from "react-i18next";
-import {CheckCircle2, DatabaseBackup, Hourglass, KeyRound, RotateCcw} from "lucide-react";
+import {CheckCircle2, DatabaseBackup, KeyRound, RotateCcw} from "lucide-react";
 import {PageComponent} from "@/components/ui/PageComponent";
-import {ModernHero, ModernSection} from "@/components/ui/ModernSurface";
+import {ModernSection} from "@/components/ui/ModernSurface";
 import {PrimaryButton} from "@/components/ui/PrimaryButton";
 import {PageSkeleton} from "@/app/layout/PageSkeleton";
 import {apiQueryClient} from "@/lib/api/openapiClient";
@@ -16,7 +16,7 @@ const RUNNING_POLL_MS = 2000;
 
 const KeysHint = () => {
     const {t} = useTranslation();
-    return <div className="flex gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-900 dark:bg-slate-900 dark:text-amber-200">
+    return <div className="flex gap-3 rounded-xl border border-warn bg-warn p-4 text-sm text-warn-ink">
         <KeyRound size={18} className="mt-0.5 shrink-0" aria-hidden/>
         <div>
             <div className="font-semibold">{t("ui_new.restore.keys_title")}</div>
@@ -29,16 +29,16 @@ const NextDevice = ({state}: {state: RestoreState}) => {
     const {t} = useTranslation();
     const next = nextToReset(state.devices);
     if (!next) {
-        return <p className="rounded-lg bg-gray-50 p-4 text-sm text-slate-600 dark:bg-slate-950 dark:text-slate-300">{t("ui_new.restore.nothing_left")}</p>;
+        return <p className="rounded-lg bg-surface-soft p-4 text-sm text-ink-soft">{t("ui_new.restore.nothing_left")}</p>;
     }
-    return <div className="rounded-lg border border-cyan-100 bg-cyan-50/60 p-4 dark:border-cyan-900 dark:bg-slate-950" data-testid="restore-next">
-        <div className="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">{t("ui_new.restore.next_title")}</div>
-        <div className="mt-1 text-lg font-semibold text-gray-900 dark:text-slate-100">{next.name}</div>
-        <div className="text-sm text-slate-600 dark:text-slate-300">
+    return <div className="rounded-lg border border-line-strong bg-surface-soft p-4" data-testid="restore-next">
+        <div className="text-xs uppercase tracking-wide text-ink-soft">{t("ui_new.restore.next_title")}</div>
+        <div className="mt-1 text-lg font-semibold text-ink">{next.name}</div>
+        <div className="text-sm text-ink-soft">
             {[next.type, next.room].filter(Boolean).join(" · ")}
         </div>
-        <p className="mt-2 text-sm text-gray-800 dark:text-slate-200">{t("ui_new.restore.next_body")}</p>
-        {next.reason && <p className="mt-2 text-sm text-red-700 dark:text-red-400">{t("ui_new.restore.failed_reason", {reason: next.reason})}</p>}
+        <p className="mt-2 text-sm text-ink">{t("ui_new.restore.next_body")}</p>
+        {next.reason && <p className="mt-2 text-sm text-alarm-text">{t("ui_new.restore.failed_reason", {reason: next.reason})}</p>}
     </div>;
 };
 
@@ -69,33 +69,30 @@ const RestorePageContent = () => {
         </ModernSection>
     );
 
-    return <PageComponent title={t("ui_new.restore.page_title")} to="/settings">
-        <div className="space-y-5 p-4 md:p-6">
-            <ModernHero
-                title={t("ui_new.restore.page_title")}
-                subtitle={t("ui_new.restore.hero_subtitle")}
-                badges={state ? [
-                    {label: t("ui_new.restore.badge_open", {count: open}), icon: <Hourglass size={14}/>},
-                    {label: t("ui_new.restore.badge_restored", {count: restored}), icon: <CheckCircle2 size={14}/>}
-                ] : []}
-            />
-
+    return <PageComponent title={t("ui_new.restore.page_title")} to="/settings" subtitle={<>
+        {t("ui_new.restore.hero_subtitle")}
+        {state && <span className="mt-1 flex gap-4 font-semibold text-ink">
+            <span>{t("ui_new.restore.badge_open", {count: open})}</span>
+            <span>{t("ui_new.restore.badge_restored", {count: restored})}</span>
+        </span>}
+    </>}>
+        <div className="space-y-5">
             {!state && !error && <PageSkeleton cards={2}/>}
 
             {problem === "NOTHING_SAVED" && (
                 <ModernSection title={t("ui_new.restore.nothing_saved_title")} icon={<DatabaseBackup size={16}/>}>
-                    <p className="text-sm text-gray-800 dark:text-slate-200">{t("ui_new.restore.nothing_saved_body")}</p>
+                    <p className="text-sm text-ink">{t("ui_new.restore.nothing_saved_body")}</p>
                 </ModernSection>
             )}
             {error && problem !== "NOTHING_SAVED" && (
-                <p role="alert" className="text-sm text-red-600">{t("ui_new.restore.load_failed")}</p>
+                <p role="alert" className="text-sm text-alarm-text">{t("ui_new.restore.load_failed")}</p>
             )}
 
             {state && stage === "plan" && <>
                 <KeysHint/>
                 <ModernSection title={t("ui_new.restore.plan_title")} description={t("ui_new.restore.plan_description")}>
                     <RestoreDeviceList devices={state.devices}/>
-                    {startProblem && <p role="alert" className="mt-3 text-sm text-red-600">
+                    {startProblem && <p role="alert" className="mt-3 text-sm text-alarm-text">
                         {startProblem === "NOTHING_TO_RESTORE" ? t("ui_new.restore.nothing_to_restore") : t("ui_new.restore.start_failed")}
                     </p>}
                     <div className="mt-4">
@@ -112,7 +109,7 @@ const RestorePageContent = () => {
                     <NextDevice state={state}/>
                     <div className="mt-4">
                         <PrimaryButton disabled={stop.isPending} onClick={() => stop.mutate({})}>{t("ui_new.restore.stop")}</PrimaryButton>
-                        {stop.isError && <p role="alert" className="mt-2 text-sm text-red-600">{t("ui_new.restore.stop_failed")}</p>}
+                        {stop.isError && <p role="alert" className="mt-2 text-sm text-alarm-text">{t("ui_new.restore.stop_failed")}</p>}
                     </div>
                 </ModernSection>
                 <ModernSection title={t("ui_new.restore.progress_title")}>
@@ -123,7 +120,7 @@ const RestorePageContent = () => {
 
             {state && stage === "done" && <>
                 <ModernSection title={t("ui_new.restore.done_title")} icon={<CheckCircle2 size={16}/>}>
-                    <p className="text-sm text-gray-800 dark:text-slate-200">
+                    <p className="text-sm text-ink">
                         {countOf(state.devices, "manual") > 0 ? t("ui_new.restore.done_body_manual") : t("ui_new.restore.done_body")}
                     </p>
                 </ModernSection>

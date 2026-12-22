@@ -7,5 +7,5 @@ type LinkProps = {
 }
 
 export const Link:FC<LinkProps> = ({children,href})=>{
-    return <a className="text-green-green" target="_blank" rel="nofollower" href={href}>{children}</a>
+    return <a className="text-brand-text" target="_blank" rel="nofollower" href={href}>{children}</a>
 }

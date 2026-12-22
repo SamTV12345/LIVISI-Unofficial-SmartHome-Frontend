@@ -1,7 +1,7 @@
 import {Suspense, useMemo} from "react";
-import {HardDrive, Wrench} from "lucide-react";
+import {Wrench} from "lucide-react";
 import {PageComponent} from "@/components/ui/PageComponent";
-import {ModernHero, ModernSection} from "@/components/ui/ModernSurface";
+import {ModernSection} from "@/components/ui/ModernSurface";
 import {PageSkeleton} from "@/app/layout/PageSkeleton";
 import {apiQueryClient} from "@/lib/api/openapiClient";
 import type {components} from "@/lib/api/schema";
@@ -114,42 +114,27 @@ const DeviceDriversContent = () => {
     const {t} = useTranslation();
     const {data} = apiQueryClient.useSuspenseQuery("get", "/product");
     const drivers = useMemo(() => normalizeDrivers(data ?? []), [data]);
-    const versionedCount = useMemo(() => drivers.filter((entry) => entry.version !== "-").length, [drivers]);
 
     return (
-        <PageComponent title={t("ui_new.device_drivers.page_title")} to="/settings">
-            <div className="space-y-5 p-4 md:p-6">
-                <ModernHero
-                    title={t("ui_new.device_drivers.hero_title")}
-                    subtitle={t("ui_new.device_drivers.hero_subtitle")}
-                    badges={[
-                        {label: t("ui_new.device_drivers.installed_badge", {count: drivers.length}), icon: <HardDrive size={14}/>}
-                    ]}
-                    stats={[
-                        {label: t("ui_new.device_drivers.stats_installed"), value: drivers.length},
-                        {label: t("ui_new.device_drivers.stats_with_version"), value: versionedCount},
-                        {label: t("ui_new.device_drivers.stats_source"), value: "/product"},
-                        {label: t("ui_new.common.status"), value: t("ui_new.common.active")}
-                    ]}
-                />
-
+        <PageComponent title={t("ui_new.device_drivers.page_title")} to="/settings" subtitle={t("ui_new.device_drivers.hero_subtitle")}>
+            <div className="space-y-5">
                 <ModernSection
                     title={t("ui_new.device_drivers.section_title")}
                     description={t("ui_new.device_drivers.section_description")}
                     icon={<Wrench size={18}/>}
                 >
                     {drivers.length === 0 && (
-                        <div className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-slate-600">
+                        <div className="rounded-lg border border-line bg-surface-soft px-3 py-2 text-sm text-ink-soft">
                             {t("ui_new.device_drivers.empty")}
                         </div>
                     )}
 
                     {drivers.length > 0 && (
-                        <div className="divide-y divide-gray-100">
+                        <div className="divide-y divide-line">
                             {drivers.map((driver) => (
                                 <div key={driver.id} className="py-3 first:pt-0 last:pb-0">
-                                    <div className="font-semibold text-slate-900">{driver.name}</div>
-                                    <div className="text-sm text-slate-500">{t("ui_new.common.version")} {driver.version}</div>
+                                    <div className="font-semibold text-ink">{driver.name}</div>
+                                    <div className="text-sm text-ink-soft">{t("ui_new.common.version")} {driver.version}</div>
                                 </div>
                             ))}
                         </div>

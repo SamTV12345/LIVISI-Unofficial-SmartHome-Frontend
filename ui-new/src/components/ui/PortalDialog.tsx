@@ -22,7 +22,7 @@ export const PortalDialog:FC<PortalDialogProps> = ({deviceDialogOpen,className,s
                 }}><X/></button>
                 <Dialog.Title className="DialogTitle text-xl">{title}</Dialog.Title>
                 <Dialog.Description></Dialog.Description>
-                {description&&<Dialog.Description className="DialogDescription text-sm text-gray-500">
+                {description&&<Dialog.Description className="DialogDescription text-sm text-ink-soft">
                     {description}
                 </Dialog.Description>
                 }

@@ -8,9 +8,9 @@ export const AboutPage = () => {
     const {t} = useTranslation();
 
     return <PageComponent title={t("ui_new.help.about_project_title")} to="/help">
-        <div className="space-y-4 p-4 md:p-6">
+        <div className="space-y-4">
             <PageBox title={t("ui_new.about.project_title")}>
-                <a className="break-all text-cyan-700 hover:underline" target="_blank" rel="noreferrer" href={PROJECT}>{PROJECT}</a>
+                <a className="break-all text-brand-text hover:underline" target="_blank" rel="noreferrer" href={PROJECT}>{PROJECT}</a>
             </PageBox>
             <PageBox title={t("ui_new.about.developer_title")}>SamTV12345</PageBox>
         </div>

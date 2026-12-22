@@ -8,8 +8,11 @@ import { worker } from "@/test/msw/browser";
 import { TestProviders } from "@/test/renderWithProviders";
 import { i18next } from "@/language/i18n";
 import { queryClient } from "@/app/queryClient";
+import { useAllThings } from "@/app/allThings";
 
 let root: Root | null = null;
+
+const Loaded = () => <EditDevice device={useAllThings().devices.d1} />;
 
 describe("EditDevice", () => {
   const saved: Array<{ id: string; body: any }> = [];
@@ -40,7 +43,7 @@ describe("EditDevice", () => {
     root.render(
       <TestProviders>
         <MemoryRouter>
-          <EditDevice deviceId="d1" />
+          <Loaded />
         </MemoryRouter>
       </TestProviders>
     );
@@ -65,7 +68,18 @@ describe("EditDevice", () => {
 
   it("sends nothing for an empty name", async () => {
     await userEvent.fill(page.getByLabelText("Name"), "  ");
-    await expect.element(page.getByRole("button", { name: "Save" })).toBeDisabled();
+    await userEvent.click(page.getByRole("button", { name: "Save" }));
+    await expect.element(page.getByLabelText("Name")).toBeInvalid();
     expect(saved).toEqual([]);
+  });
+
+  it("keeps what was typed when the controller refuses", async () => {
+    worker.use(http.put("/device/:id", () => new HttpResponse("no", { status: 502 })));
+    await userEvent.fill(page.getByLabelText("Name"), "Reading lamp");
+    await userEvent.selectOptions(page.getByRole("combobox"), "b");
+    await userEvent.click(page.getByRole("button", { name: "Save" }));
+    await expect.element(page.getByRole("alert")).toBeInTheDocument();
+    await expect.element(page.getByLabelText("Name")).toHaveValue("Reading lamp");
+    await expect.element(page.getByRole("combobox")).toHaveValue("b");
   });
 });
