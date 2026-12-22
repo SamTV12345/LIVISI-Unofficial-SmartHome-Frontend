@@ -9,7 +9,6 @@
   "healthid": "Gesundheit",
   "entertainmentid": "Unterhaltung",
   "statesid": "Zustände",
-  "sign-in": "Login",
   "PSS": "Zwischenstecker",
   "PSSO": "Zwischenstecker Outdoor",
   "WDS": "Fensterkontakt",
@@ -1851,7 +1850,6 @@
   "year": "JAHR",
   "YesterdayText": "Gestern",
   "ZoneTag": "Bereich",
-  "oidc-login": "Anmelden",
   "ui_new": {
     "about": {
       "developer_title": "Entwickler",
@@ -2330,17 +2328,14 @@
       "type_label": "Raumtyp"
     },
     "login": {
-      "password_description": "Passwort für die Anmeldung.",
       "password_label": "Passwort",
-      "password_placeholder": "Passwort",
       "remember_me": "Angemeldet bleiben",
       "submit": "Anmelden",
       "toast_failed_description": "Bitte Anmeldedaten prüfen.",
       "toast_failed_title": "Anmeldung fehlgeschlagen",
       "toast_too_many": "Zu viele Versuche. Bitte in einer Minute noch einmal probieren.",
-      "username_description": "Benutzername für die Anmeldung.",
       "username_label": "Benutzername",
-      "username_placeholder": "Benutzername"
+      "oidc": "Mit deinem Konto anmelden"
     },
     "mobile_access": {
       "description_p1": "Sicherer Zugriff auf Geräte und Szenarien von unterwegs.",

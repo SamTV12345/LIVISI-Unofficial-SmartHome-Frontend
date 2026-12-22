@@ -1,165 +1,79 @@
+import {useActionState, useEffect, useState} from "react";
 import {useTranslation} from "react-i18next";
 import {useNavigate} from "react-router-dom";
-import {useServerConfig} from "@/lib/api/serverConfig";
-import {
-    FormControl,
-    FormDescription,
-    FormField,
-    FormItem,
-    FormLabel,
-    Form,
-    FormMessage
-} from "@/components/ui/Form";
-import {z} from "zod";
-import {Input} from "@/components/ui/Input";
-import {zodResolver} from "@hookform/resolvers/zod";
-import {Button} from "@/components/ui/Button";
-import {OIDCLogin} from "@/features/auth/OIDCButton";
-import {useToast} from "@/lib/useToast";
-import {SubmitHandler, useForm} from "react-hook-form";
 import {Checkbox} from "@/components/ui/CheckBox";
-import {FC, useEffect} from "react";
-import {ApiError, apiQueryClient} from "@/lib/api/openapiClient";
-import {setAuthorizationHeader} from "@/lib/api/authHeaderStore";
+import {LOGIN_BUTTON} from "@/features/auth/loginStyles";
+import {OIDCLogin} from "@/features/auth/OIDCButton";
 import {takeReturnTo} from "@/features/auth/returnTo";
+import {setAuthorizationHeader} from "@/lib/api/authHeaderStore";
+import {ApiError, apiQueryClient} from "@/lib/api/openapiClient";
+import {useServerConfig} from "@/lib/api/serverConfig";
 
-const formSchema = z.object({
-    username: z.string().min(2, {
-        message: "Username must be at least 2 characters.",
-    }),
-    password: z.string().min(2, {
-        message: "Password must be at least 2 characters.",
-    }),
-    rememberMe: z.boolean()
-})
+const FIELD = "min-h-12 w-full rounded-xl border border-line-strong bg-surface-soft px-4 text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-text";
+const TOO_MANY = 429;
 
+const PasswordLogin = () => {
+    const {t} = useTranslation();
+    const navigate = useNavigate();
+    const login = apiQueryClient.useMutation("post", "/login");
+    // Kept here, because a form is emptied after its action, and a typo should not cost the name.
+    const [username, setUsername] = useState("");
+    const [rememberMe, setRememberMe] = useState(false);
 
-type LoginComponentProps = {
+    const [error, submit, pending] = useActionState(async (_: string | undefined, form: FormData) => {
+        const password = String(form.get("password"));
+        try {
+            await login.mutateAsync({body: {username, password}, parseAs: "text", signal: AbortSignal.timeout(15_000)});
+        } catch (failure) {
+            const tooMany = failure instanceof ApiError && failure.status === TOO_MANY;
+            return tooMany
+                ? t("ui_new.login.toast_too_many")
+                : `${t("ui_new.login.toast_failed_title")}. ${t("ui_new.login.toast_failed_description")}`;
+        }
+        const credentials = btoa(`${username}:${password}`);
+        (rememberMe ? localStorage : sessionStorage).setItem("auth", credentials);
+        setAuthorizationHeader(`Basic ${credentials}`);
+        void navigate(takeReturnTo(), {replace: true});
+        return undefined;
+    }, undefined);
 
-}
+    return <form action={submit} className="flex flex-col gap-5">
+        <label className="flex flex-col gap-1.5 font-medium">
+            {t("ui_new.login.username_label")}
+            <input name="username" autoComplete="username" autoCapitalize="none" required value={username} onChange={(event) => setUsername(event.target.value)} className={FIELD}/>
+        </label>
+        <label className="flex flex-col gap-1.5 font-medium">
+            {t("ui_new.login.password_label")}
+            <input name="password" type="password" autoComplete="current-password" required className={FIELD}/>
+        </label>
+        <label className="flex min-h-11 cursor-pointer items-center gap-3">
+            <Checkbox checked={rememberMe} onCheckedChange={(checked) => setRememberMe(checked === true)}/>
+            {t("ui_new.login.remember_me")}
+        </label>
+        {error && <p role="alert" className="rounded-xl bg-alarm px-4 py-3 font-medium text-alarm-ink">{error}</p>}
+        <button type="submit" disabled={pending} className={LOGIN_BUTTON}>{t("ui_new.login.submit")}</button>
+    </form>;
+};
 
-export const LoginComponent:FC<LoginComponentProps> = () => {
-    const {t} = useTranslation()
-    const navigate = useNavigate()
-    const configModel = useServerConfig()
-    const login = apiQueryClient.useMutation("post", "/login")
-    const {toast} = useToast()
-
-    const form = useForm<z.infer<typeof formSchema>>({
-        resolver: zodResolver(formSchema),
-        defaultValues: {
-            username: "",
-            password: "",
-            rememberMe: false
-        },
-    })
-
-    const onSubmit: SubmitHandler<z.infer<typeof formSchema>> = (data, p) => {
-        p?.preventDefault()
-        login.mutate({body: data, parseAs: "text", signal: AbortSignal.timeout(15_000)}, {
-            onSuccess: () => {
-                const basicAuthString = btoa(data.username + ":" + data.password)
-                if (data.rememberMe){
-                    localStorage.setItem("auth", basicAuthString)
-                }
-                else{
-                    sessionStorage.setItem("auth", basicAuthString)
-                }
-                setAuthorizationHeader('Basic ' + basicAuthString);
-                setTimeout(()=>navigate(takeReturnTo(), {replace: true}), 1000)
-            },
-            onError: (error: unknown) => {
-                const tooMany = error instanceof ApiError && error.status === 429
-                toast({
-                    title: t("ui_new.login.toast_failed_title"),
-                    description: t(tooMany ? "ui_new.login.toast_too_many" : "ui_new.login.toast_failed_description"),
-                })
-            }
-        })
-    }
+export const LoginComponent = () => {
+    const {t} = useTranslation();
+    const navigate = useNavigate();
+    const {authMode, oidcConfig} = useServerConfig();
 
     useEffect(() => {
-        if (configModel.authMode === "none") {
-            navigate("/")
-        }
-    }, [configModel.authMode, navigate])
+        if (authMode === "none") void navigate("/");
+    }, [authMode, navigate]);
 
-    return <section className="min-h-full">
-        <div className="login-screen-shell mx-auto flex flex-col items-center justify-center px-6 py-8 lg:py-0">
-            <a href="https://github.com/SamTV12345/LIVISI-Unofficial-SmartHome-Frontend" target="_blank" className="mb-6 flex items-center text-2xl font-semibold text-ink">
-                <i className="fa-solid fa-music mr-5"></i>
-                Unofficial LIVISI Gateway
-            </a>
-            <div
-                className="w-full rounded-xl border border-line-strong bg-white/95 shadow-xl backdrop-blur-sm md:mt-0 sm:max-w-md xl:p-0">
-                <div className="p-6 space-y-4 md:space-y-6 sm:p-8">
-                    <h1 className="text-xl font-bold leading-tight tracking-tight text-ink md:text-2xl">
-                        {t('sign-in')}
-                    </h1>
-                    {configModel.authMode === "basic" && <Form {...form}>
-                        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 text-ink">
-                            <FormField
-                                control={form.control}
-                                name="username"
-                                render={({ field }) => (
-                                    <FormItem className="rounded-lg border border-line-strong bg-white/70 p-3">
-                                        <FormLabel>{t("ui_new.login.username_label")}</FormLabel>
-                                        <FormControl>
-                                            <Input placeholder={t("ui_new.login.username_placeholder")} className="border-line-strong bg-surface" {...field} />
-                                        </FormControl>
-                                        <FormDescription>
-                                            {t("ui_new.login.username_description")}
-                                        </FormDescription>
-                                        <FormMessage />
-                                    </FormItem>
-
-                                )}
-                            />
-                            <FormField
-                                control={form.control}
-                                name="password"
-                                render={({ field }) => (
-                                    <FormItem className="rounded-lg border border-line-strong bg-white/70 p-3">
-                                        <FormLabel>{t("ui_new.login.password_label")}</FormLabel>
-                                        <FormControl>
-                                            <Input placeholder={t("ui_new.login.password_placeholder")} type="password" className="border-line-strong bg-surface" {...field} />
-                                        </FormControl>
-                                        <FormDescription>
-                                            {t("ui_new.login.password_description")}
-                                        </FormDescription>
-                                        <FormMessage />
-                                    </FormItem>
-
-                                )}
-                            />
-                            <FormField
-                                control={form.control}
-                                name="rememberMe"
-                                render={({ field }) => (
-                                    <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md">
-                                        <FormControl>
-                                            <Checkbox
-                                                checked={field.value}
-                                                onCheckedChange={field.onChange}
-                                                className="bg-surface"
-                                            />
-                                        </FormControl>
-                                        <div className="space-y-1 leading-none">
-                                            <FormLabel>
-                                                {t("ui_new.login.remember_me")}
-                                            </FormLabel>
-                                        </div>
-                                    </FormItem>
-                                )}
-                            />
-                            <Button type="submit" className="w-full">{t("ui_new.login.submit")}</Button>
-                        </form>
-                    </Form>}
-                    {configModel.authMode === "oidc" && configModel.oidcConfig &&
-                        <OIDCLogin/>
-                    }
-                </div>
+    return <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-4 py-8">
+        <title>{`${t("ui_new.login.submit")} – SmartHome`}</title>
+        <div className="overflow-hidden rounded-2xl bg-surface">
+            <header className="bg-linear-to-r from-band-from to-band-to px-6 py-7 text-white md:px-8">
+                <h1 className="text-2xl font-semibold tracking-tight">Unofficial LIVISI Gateway</h1>
+            </header>
+            <div className="p-6 md:p-8">
+                {authMode === "basic" && <PasswordLogin/>}
+                {authMode === "oidc" && oidcConfig && <OIDCLogin/>}
             </div>
         </div>
-    </section>
-}
+    </main>;
+};

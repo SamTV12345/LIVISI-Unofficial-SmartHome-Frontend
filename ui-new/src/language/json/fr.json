@@ -477,17 +477,14 @@
       "type_label": "Type de pièce"
     },
     "login": {
-      "password_description": "Mot de passe de connexion.",
       "password_label": "Mot de passe",
-      "password_placeholder": "Mot de passe",
       "remember_me": "Rester connecté",
       "submit": "Se connecter",
       "toast_failed_description": "Vérifiez vos identifiants.",
       "toast_failed_title": "Échec de connexion",
       "toast_too_many": "Trop de tentatives. Veuillez réessayer dans une minute.",
-      "username_description": "Nom d'utilisateur de connexion.",
       "username_label": "Nom d'utilisateur",
-      "username_placeholder": "Nom d'utilisateur"
+      "oidc": "Se connecter avec votre compte"
     },
     "mobile_access": {
       "description_p1": "Accès distant sécurisé aux appareils et scénarios.",

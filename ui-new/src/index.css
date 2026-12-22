@@ -87,6 +87,8 @@
   --color-brand: var(--brand);
   --color-brand-ink: var(--brand-ink);
   --color-brand-text: var(--brand-text);
+  --color-band-from: var(--band-from);
+  --color-band-to: var(--band-to);
   --color-on: var(--on);
   --color-on-ink: var(--on-ink);
   --color-on-text: var(--on-text);
@@ -173,14 +175,4 @@ input[type=email].active, input[type=email]:active, input[type=email]:focus, inp
 
 .network-img {
   width: 60%;
-}
-
-.login-screen-shell {
-  min-height: calc(100vh - 40px);
-}
-
-@media (max-width: 1000px) {
-  .login-screen-shell {
-    min-height: 100vh;
-  }
 }
