@@ -1,6 +1,6 @@
 use axum::Json;
-use axum::extract::{Request, State};
-use axum::http::{StatusCode, header};
+use axum::extract::{ConnectInfo, Request, State};
+use axum::http::{HeaderMap, StatusCode, header};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 use base64::Engine;
@@ -10,6 +10,7 @@ use jsonwebtoken::{Algorithm, DecodingKey, Validation, decode, decode_header};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::env::var;
+use std::net::{IpAddr, SocketAddr};
 use std::str::FromStr;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -19,6 +20,7 @@ use crate::web::constants::{
     AUTH_MODE, BASIC_AUTH, OIDC_AUDIENCE, OIDC_AUTH, OIDC_AUTHORITY, OIDC_CLIENT_ID,
     OIDC_REDIRECT_URI, OIDC_SCOPE, PASSWORD_BASIC, USERNAME_BASIC,
 };
+use crate::web::login_brake::{LoginBrake, Refused, client_of};
 
 #[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
@@ -76,6 +78,15 @@ pub(crate) struct OidcConfigModel {
 pub(crate) struct BasicAuthRuntime {
     username: String,
     password: String,
+    brake: Arc<LoginBrake>,
+}
+
+impl BasicAuthRuntime {
+    fn check(&self, client: IpAddr, username: &str, password: &str) -> Result<(), Refused> {
+        self.brake.check(client, (username, password), || {
+            username == self.username && password == self.password
+        })
+    }
 }
 
 #[derive(Clone)]
@@ -367,6 +378,7 @@ pub(crate) async fn build_auth_runtime_from(lookup: Lookup<'_>) -> Result<AuthRu
         AuthMode::Basic => Ok(AuthRuntime::Basic(BasicAuthRuntime {
             username: required(USERNAME_BASIC)?,
             password: required(PASSWORD_BASIC)?,
+            brake: Arc::default(),
         })),
         AuthMode::Oidc => {
             let oidc_config = OidcConfigModel {
@@ -442,30 +454,37 @@ fn bearer_unauthorized_response() -> Response {
         .into_response()
 }
 
-fn validate_basic_credentials(authorization: &str, runtime: &BasicAuthRuntime) -> bool {
-    let Some(encoded_part) = authorization.strip_prefix("Basic ") else {
-        return false;
-    };
+fn too_many_attempts_response(wait: Duration) -> Response {
+    (
+        StatusCode::TOO_MANY_REQUESTS,
+        [(header::RETRY_AFTER, wait.as_secs().max(1).to_string())],
+        Json(json!("Too many attempts")),
+    )
+        .into_response()
+}
 
-    let decoded = match general_purpose::STANDARD.decode(encoded_part) {
-        Ok(data) => data,
-        Err(_) => return false,
-    };
+fn validate_basic_credentials(
+    client: IpAddr,
+    authorization: &str,
+    runtime: &BasicAuthRuntime,
+) -> Result<(), Refused> {
+    let encoded_part = authorization.strip_prefix("Basic ").ok_or(Refused::Wrong)?;
 
-    let decoded = match String::from_utf8(decoded) {
-        Ok(data) => data,
-        Err(_) => return false,
-    };
+    let decoded = general_purpose::STANDARD
+        .decode(encoded_part)
+        .map_err(|_| Refused::Wrong)?;
+    let decoded = String::from_utf8(decoded).map_err(|_| Refused::Wrong)?;
 
     let mut parts = decoded.splitn(2, ':');
     let username = parts.next().unwrap_or_default();
     let password = parts.next().unwrap_or_default();
 
-    username == runtime.username && password == runtime.password
+    runtime.check(client, username, password)
 }
 
 pub(crate) async fn auth_middleware(
     State(auth_runtime): State<AuthRuntime>,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
     request: Request,
     next: Next,
 ) -> Response {
@@ -476,10 +495,11 @@ pub(crate) async fn auth_middleware(
                 return basic_unauthorized_response();
             };
 
-            if validate_basic_credentials(&authorization, &runtime) {
-                next.run(request).await
-            } else {
-                basic_unauthorized_response()
+            let client = client_of(request.headers(), peer);
+            match validate_basic_credentials(client, &authorization, &runtime) {
+                Ok(()) => next.run(request).await,
+                Err(Refused::Wrong) => basic_unauthorized_response(),
+                Err(Refused::TooMany(wait)) => too_many_attempts_response(wait),
             }
         }
         AuthRuntime::Oidc(runtime) => {
@@ -507,6 +527,8 @@ pub(crate) async fn get_api_config(State(state): State<AppState>) -> impl IntoRe
 
 pub(crate) async fn login(
     State(state): State<AppState>,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
     Json(auth): Json<LoginRequest>,
 ) -> Response {
     let AuthRuntime::Basic(runtime) = &state.auth_runtime else {
@@ -517,13 +539,13 @@ pub(crate) async fn login(
             .into_response();
     };
 
-    if auth.username == runtime.username && auth.password == runtime.password {
-        return (StatusCode::OK, Json(json!("Login successful"))).into_response();
+    match runtime.check(client_of(&headers, peer), &auth.username, &auth.password) {
+        Ok(()) => (StatusCode::OK, Json(json!("Login successful"))).into_response(),
+        Err(Refused::Wrong) => (
+            StatusCode::UNAUTHORIZED,
+            Json(json!("Username or password incorrect")),
+        )
+            .into_response(),
+        Err(Refused::TooMany(wait)) => too_many_attempts_response(wait),
     }
-
-    (
-        StatusCode::UNAUTHORIZED,
-        Json(json!("Username or password incorrect")),
-    )
-        .into_response()
 }

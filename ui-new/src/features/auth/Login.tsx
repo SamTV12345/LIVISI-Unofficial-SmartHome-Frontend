@@ -19,7 +19,7 @@ import {useToast} from "@/lib/useToast";
 import {SubmitHandler, useForm} from "react-hook-form";
 import {Checkbox} from "@/components/ui/CheckBox";
 import {FC, useEffect} from "react";
-import {apiQueryClient} from "@/lib/api/openapiClient";
+import {ApiError, apiQueryClient} from "@/lib/api/openapiClient";
 import {setAuthorizationHeader} from "@/lib/api/authHeaderStore";
 import {takeReturnTo} from "@/features/auth/returnTo";
 
@@ -68,10 +68,11 @@ export const LoginComponent:FC<LoginComponentProps> = () => {
                 setAuthorizationHeader('Basic ' + basicAuthString);
                 setTimeout(()=>navigate(takeReturnTo(), {replace: true}), 1000)
             },
-            onError: () => {
+            onError: (error: unknown) => {
+                const tooMany = error instanceof ApiError && error.status === 429
                 toast({
                     title: t("ui_new.login.toast_failed_title"),
-                    description: t("ui_new.login.toast_failed_description"),
+                    description: t(tooMany ? "ui_new.login.toast_too_many" : "ui_new.login.toast_failed_description"),
                 })
             }
         })

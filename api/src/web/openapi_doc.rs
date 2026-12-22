@@ -272,7 +272,8 @@ fn post_action_doc() {}
     responses(
         (status = 200, description = "Login successful", body = String),
         (status = 400, description = "Login endpoint only available in basic auth mode", body = String),
-        (status = 401, description = "Username or password incorrect", body = String)
+        (status = 401, description = "Username or password incorrect", body = String),
+        (status = 429, description = "Too many attempts", body = String)
     )
 )]
 fn post_login_doc() {}

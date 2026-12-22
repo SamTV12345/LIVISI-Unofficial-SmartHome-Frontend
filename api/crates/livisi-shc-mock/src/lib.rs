@@ -371,6 +371,21 @@ pub const MOCK_PNG: &[u8] = &[
     0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a, 0xff, 0xfe, 0x00, 0x80,
 ];
 
+/// The answer a test asked for with [`MockShc::fail`], if it asked for one here.
+fn asked_to_fail(inner: &mut Inner, method: &Method, path: &str) -> Option<Response> {
+    let index = inner.failures.iter().position(|f| {
+        (f.method == "*" || f.method == method.as_str()) && (f.path == "*" || f.path == path)
+    })?;
+    let failure = inner.failures[index].clone();
+    if let Some(remaining) = inner.failures[index].remaining.as_mut() {
+        *remaining -= 1;
+        if *remaining == 0 {
+            inner.failures.remove(index);
+        }
+    }
+    Some(json_response(failure.status, failure.body))
+}
+
 /// The plugin part of the resource server: a hash that changes with the plugins, the index of
 /// the available plugins and the bundles asked for by `id=<plugin>@<version>`.
 fn plugin_resource(plugins: &[Value], segments: &[&str], query: Option<&str>) -> Option<Response> {
@@ -540,6 +555,9 @@ async fn handle(State(shared): State<Arc<Shared>>, request: Request<Body>) -> Re
     }
 
     if matches!(segments.first(), Some(&"images" | &"resources")) {
+        if let Some(response) = asked_to_fail(inner, &parts.method, &path) {
+            return response;
+        }
         if path.ends_with(".png") {
             return (
                 StatusCode::OK,
@@ -574,17 +592,8 @@ async fn handle(State(shared): State<Arc<Shared>>, request: Request<Body>) -> Re
         violate(inner, format!("{what}: no Accept header for JSON"));
     }
 
-    if let Some(index) = inner.failures.iter().position(|f| {
-        (f.method == "*" || f.method == parts.method.as_str()) && (f.path == "*" || f.path == path)
-    }) {
-        let failure = inner.failures[index].clone();
-        if let Some(remaining) = inner.failures[index].remaining.as_mut() {
-            *remaining -= 1;
-            if *remaining == 0 {
-                inner.failures.remove(index);
-            }
-        }
-        return json_response(failure.status, failure.body);
+    if let Some(response) = asked_to_fail(inner, &parts.method, &path) {
+        return response;
     }
 
     route(

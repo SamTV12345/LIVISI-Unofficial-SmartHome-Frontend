@@ -1,3 +1,6 @@
+use std::sync::Arc;
+use std::time::Duration;
+
 use async_trait::async_trait;
 use axum::extract::{Path, State};
 use axum::http::{StatusCode, header};
@@ -5,6 +8,7 @@ use axum::response::{IntoResponse, Redirect, Response};
 use include_dir::{Dir, include_dir};
 use livisi_postgres::PostgresAssetsRepository;
 use path_clean::clean;
+use tokio::sync::Semaphore;
 
 use crate::application::AppState;
 
@@ -107,47 +111,99 @@ pub(crate) async fn get_resources(
     get_cached_remote_asset(state, "resources", tail).await
 }
 
-async fn get_cached_remote_asset(state: AppState, prefix: &str, tail: String) -> Response {
-    let requested_path = clean(format!("/{}/{}", prefix, tail));
-    let requested_str = requested_path.to_string_lossy().replace('\\', "/");
+/// How the files of the SHC's resource server are fetched. Anybody may ask for one, as an `<img>`
+/// cannot log in, so the SHC is only asked for a few at a time.
+#[derive(Clone)]
+pub struct AssetSource {
+    client: reqwest::Client,
+    permits: Arc<Semaphore>,
+}
 
-    if !requested_str.starts_with(&format!("/{}", prefix)) {
-        return (StatusCode::BAD_REQUEST, "Invalid path").into_response();
+const ASSETS_AT_ONCE: usize = 4;
+const ASSET_PATIENCE: Duration = Duration::from_secs(10);
+
+impl Default for AssetSource {
+    fn default() -> Self {
+        Self {
+            client: reqwest::Client::new(),
+            permits: Arc::new(Semaphore::new(ASSETS_AT_ONCE)),
+        }
     }
+}
+
+impl AssetSource {
+    /// The file, or the status to answer with when there is none.
+    async fn fetch(&self, url: &str) -> Result<Vec<u8>, StatusCode> {
+        let fetched = tokio::time::timeout(ASSET_PATIENCE, async {
+            let _permit = self.permits.acquire().await;
+            let response = self.client.get(url).send().await?;
+            let status = response.status();
+            let content_type = response
+                .headers()
+                .get(header::CONTENT_TYPE)
+                .and_then(|value| value.to_str().ok())
+                .unwrap_or_default();
+            if !is_asset(status, content_type) {
+                return Ok(Err(status));
+            }
+            Ok::<_, reqwest::Error>(Ok(response.bytes().await?.to_vec()))
+        })
+        .await;
+        match fetched {
+            Ok(Ok(Ok(data))) => Ok(data),
+            Ok(Ok(Err(status))) if status.is_success() || status == StatusCode::NOT_FOUND => {
+                Err(StatusCode::NOT_FOUND)
+            }
+            Ok(Ok(Err(status))) => {
+                log::warn!("The SHC answered {status} for a remote asset");
+                Err(StatusCode::BAD_GATEWAY)
+            }
+            Ok(Err(err)) => {
+                log::error!("Could not fetch remote asset: {}", err);
+                Err(StatusCode::BAD_GATEWAY)
+            }
+            Err(_) => Err(StatusCode::GATEWAY_TIMEOUT),
+        }
+    }
+}
+
+/// Whether an answer of the SHC is the file that was asked for. A page is what a web server hands
+/// out when it does not have the file.
+fn is_asset(status: StatusCode, content_type: &str) -> bool {
+    status.is_success() && !content_type.starts_with("text/html")
+}
+
+/// The path of a file on the resource server. What would make many names out of one file, such as
+/// a query, is refused: each name is kept as a file of its own.
+fn asset_path(prefix: &str, tail: &str) -> Option<String> {
+    let path = clean(format!("/{prefix}/{tail}"));
+    let path = path.to_string_lossy().replace('\\', "/");
+    let is_plain = !path.contains(['?', '#', '%']) && !path.contains(char::is_control);
+    (is_plain && path.starts_with(&format!("/{prefix}/"))).then_some(path)
+}
+
+async fn get_cached_remote_asset(state: AppState, prefix: &str, tail: String) -> Response {
+    let Some(path) = asset_path(prefix, &tail) else {
+        return (StatusCode::BAD_REQUEST, "Invalid path").into_response();
+    };
 
     // Assets are bytes (PNG, JPG, fonts), so they must not go through a String. The SHC is no longer
     // developed: a file that was fetched once is kept for good.
-    if let Some(cached_data) = state.assets.get(&requested_str).await {
-        return (
-            [(header::CONTENT_TYPE, content_type_from_path(&requested_str))],
-            cached_data,
-        )
-            .into_response();
-    }
-
-    let shc_path = format!(
-        "{}{}",
-        state.resource_base_url,
-        requested_str.replace('\\', "/")
-    );
-    let data = match reqwest::get(shc_path).await {
-        Ok(response) => match response.bytes().await {
-            Ok(body) => body.to_vec(),
-            Err(err) => {
-                log::error!("Could not read remote asset body: {}", err);
-                return (StatusCode::BAD_GATEWAY, "Could not read remote asset").into_response();
+    let data = match state.assets.get(&path).await {
+        Some(cached) => cached,
+        None => {
+            let url = format!("{}{}", state.resource_base_url, path);
+            match state.asset_source.fetch(&url).await {
+                Ok(data) => {
+                    state.assets.put(&path, &data).await;
+                    data
+                }
+                Err(status) => return (status, "No such asset").into_response(),
             }
-        },
-        Err(err) => {
-            log::error!("Could not fetch remote asset: {}", err);
-            return (StatusCode::BAD_GATEWAY, "Could not fetch remote asset").into_response();
         }
     };
-
-    state.assets.put(&requested_str, &data).await;
-
     (
-        [(header::CONTENT_TYPE, content_type_from_path(&requested_str))],
+        [(header::CONTENT_TYPE, content_type_from_path(&path))],
         data,
     )
         .into_response()
@@ -184,5 +240,30 @@ fn content_type_from_path(path: &str) -> &'static str {
         "image/x-icon"
     } else {
         "application/octet-stream"
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn one_file_has_one_name() {
+        let path = |tail| asset_path("images", tail);
+        assert_eq!(path("a/b.svg").as_deref(), Some("/images/a/b.svg"));
+        assert_eq!(path("a/./x/../b.svg").as_deref(), Some("/images/a/b.svg"));
+        // As it arrives here, already decoded once.
+        for tail in ["b.svg?1", "b.svg#1", "%62.svg", "b.svg\n", "../device", "."] {
+            assert_eq!(path(tail), None, "{tail:?}");
+        }
+        assert_eq!(asset_path("images", "../imagesque/b.svg"), None);
+    }
+
+    #[test]
+    fn neither_an_error_nor_a_page_is_an_asset() {
+        assert!(is_asset(StatusCode::OK, "image/png"));
+        assert!(is_asset(StatusCode::OK, ""));
+        assert!(!is_asset(StatusCode::OK, "text/html; charset=utf-8"));
+        assert!(!is_asset(StatusCode::NOT_FOUND, "image/png"));
     }
 }

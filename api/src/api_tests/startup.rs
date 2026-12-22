@@ -66,8 +66,9 @@ async fn it_reports_ready_once_the_registry_is_filled() {
     let gateway = Gateway::start().await;
     let ready = assert_ok(gateway.get("/health/ready").await);
     assert_eq!(ready["status"], "ready");
-    assert_eq!(ready["counts"]["devices"], 16);
-    assert_eq!(ready["counts"]["locations"], 7);
+    assert_eq!(ready["checks"]["devicesLoaded"], true);
+    // Everybody may ask, so it does not tell what is in the home.
+    assert!(ready.get("counts").is_none(), "{ready}");
     assert_eq!(ready["checks"]["statusLoaded"], true);
     let live = assert_ok(gateway.get("/health/live").await);
     assert_eq!(live["status"], "ok");

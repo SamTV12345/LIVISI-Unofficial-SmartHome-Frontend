@@ -2328,6 +2328,7 @@
       "submit": "Anmelden",
       "toast_failed_description": "Bitte Anmeldedaten prüfen.",
       "toast_failed_title": "Anmeldung fehlgeschlagen",
+      "toast_too_many": "Zu viele Versuche. Bitte in einer Minute noch einmal probieren.",
       "username_description": "Benutzername für die Anmeldung.",
       "username_label": "Benutzername",
       "username_placeholder": "Benutzername"

@@ -475,6 +475,7 @@
       "submit": "Se connecter",
       "toast_failed_description": "Vérifiez vos identifiants.",
       "toast_failed_title": "Échec de connexion",
+      "toast_too_many": "Trop de tentatives. Veuillez réessayer dans une minute.",
       "username_description": "Nom d'utilisateur de connexion.",
       "username_label": "Nom d'utilisateur",
       "username_placeholder": "Nom d'utilisateur"

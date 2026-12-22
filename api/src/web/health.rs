@@ -60,14 +60,13 @@ pub(crate) async fn liveness_probe() -> Response {
 /// lock is not held while the response is built.
 struct ReadinessState {
     status_loaded: bool,
-    devices: usize,
-    locations: usize,
+    devices_loaded: bool,
+    locations_loaded: bool,
     user_storage_loaded: bool,
     email_loaded: bool,
-    interactions: usize,
-    messages: usize,
 }
 
+/// Open to everybody, so it tells whether the home is loaded but nothing about what is in it.
 pub(crate) async fn readiness_probe(State(state): State<AppState>) -> Response {
     if IS_SHUTTING_DOWN.load(Ordering::Relaxed) {
         return (
@@ -84,17 +83,15 @@ pub(crate) async fn readiness_probe(State(state): State<AppState>) -> Response {
 
     let snapshot = state.home.read(|data| ReadinessState {
         status_loaded: data.status.is_some(),
-        devices: data.devices.len(),
-        locations: data.locations.len(),
+        devices_loaded: !data.devices.is_empty(),
+        locations_loaded: !data.locations.is_empty(),
         user_storage_loaded: data.user_storage.is_some(),
         email_loaded: data.email.is_some(),
-        interactions: data.interactions.len(),
-        messages: data.messages.len(),
     });
 
     let has_core_state = snapshot.status_loaded
-        || snapshot.devices > 0
-        || snapshot.locations > 0
+        || snapshot.devices_loaded
+        || snapshot.locations_loaded
         || snapshot.user_storage_loaded
         || snapshot.email_loaded;
 
@@ -104,16 +101,10 @@ pub(crate) async fn readiness_probe(State(state): State<AppState>) -> Response {
         "timestamp": Utc::now().to_rfc3339(),
         "checks": {
             "statusLoaded": snapshot.status_loaded,
-            "devicesLoaded": snapshot.devices > 0,
-            "locationsLoaded": snapshot.locations > 0,
+            "devicesLoaded": snapshot.devices_loaded,
+            "locationsLoaded": snapshot.locations_loaded,
             "userStorageLoaded": snapshot.user_storage_loaded,
             "emailLoaded": snapshot.email_loaded
-        },
-        "counts": {
-            "devices": snapshot.devices,
-            "locations": snapshot.locations,
-            "interactions": snapshot.interactions,
-            "messages": snapshot.messages
         }
     });
 
