@@ -1,6 +1,5 @@
 import {describe, expect, it} from "vitest";
-import {homeOverview, homeScenarios, recentChanges} from "@/features/home/homeModel";
-import {sparklinePath} from "@/features/home/sparkline";
+import {homeAreas, homeOverview, homeScenarios, recentChanges} from "@/features/home/homeModel";
 import {aDevice} from "@/test/devices";
 import type {Interaction} from "@/models/Interaction";
 
@@ -38,22 +37,19 @@ describe("home at a glance", () => {
     });
 });
 
-describe("sparkline", () => {
-    const at = (minute: number, value: number) => ({timeString: `2026-12-21T10:${String(minute).padStart(2, "0")}:00Z`, value});
-
-    it("goes from edge to edge by time, and up when it gets warmer", () => {
-        const path = sparklinePath([at(0, 18), at(15, 20), at(20, 22)], 100, 40);
-        expect(path).toBe("M0.0 37.0 L75.0 20.0 L100.0 3.0");
-    });
-
-    it("keeps the noise of a sensor flat", () => {
-        const heights = sparklinePath([at(0, 21), at(10, 21.1)], 100, 40)?.match(/ [\d.]+(?= |$)/g)?.map(Number) ?? [];
-        expect(Math.abs(heights[0] - heights[1])).toBeLessThan(2);
-    });
-
-    it("draws nothing without a course", () => {
-        expect(sparklinePath([], 100, 40)).toBeUndefined();
-        expect(sparklinePath([at(0, 20)], 100, 40)).toBeUndefined();
-        expect(sparklinePath([at(0, 20), at(0, 21)], 100, 40)).toBeUndefined();
+describe("homeAreas", () => {
+    it("puts the devices into the parts of the home, in the order of the original app", () => {
+        const areas = homeAreas([
+            aDevice("holiday", "VariableActuator", {name: "Urlaub", states: {value: false}}),
+            aDevice("pc", "PSS", {name: "PC", states: {onState: true}}),
+            aDevice("garden", "PSSO", {name: "Garten", states: {onState: true}}),
+            aDevice("door", "WDS", {name: "Haustür", states: {isOpen: false}}),
+            aDevice("room", "VRCC", {name: "Raumklima", states: {temperature: 20}}),
+            aDevice("valve", "RST", {name: "Heizkörper"}),
+            aDevice("controller", "SHCA", {name: "Zentrale"})
+        ]);
+        expect(areas.map(({area, devices}) => [area, devices.map((device) => device.id)])).toEqual([
+            ["climate", ["room"]], ["doors", ["door"]], ["outside", ["garden"]], ["energy", ["pc"]], ["states", ["holiday"]]
+        ]);
     });
 });

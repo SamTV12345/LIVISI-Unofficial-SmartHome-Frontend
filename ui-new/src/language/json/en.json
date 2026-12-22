@@ -18,7 +18,7 @@
       "edit_rules_description": "Edit IF/THEN rules and add new rules.",
       "edit_rules_title": "Edit Rules",
       "edit_subtitle": "Changes are based directly on Livisi interactions.",
-      "edit_title": "Edit Automation",
+      "edit_title": "Edit scenario",
       "enabled": "Scenario active",
       "enabled_readonly_hint": "This option is read-only.",
       "execute": "Execute",
@@ -33,24 +33,24 @@
       "id_missing": "ID missing",
       "no_action": "No action",
       "no_trigger": "No trigger",
-      "page_title": "Automations",
+      "page_title": "Scenarios",
       "rule_validation_label": "Rule Validation",
       "rules_invalid": "Invalid rules: {{message}}",
       "running": "Running",
       "save": "Save",
-      "save_failed": "The automation could not be saved.",
-      "save_success": "Automation saved.",
+      "save_failed": "The scenario could not be saved.",
+      "save_success": "Scenario saved.",
       "saving": "Saving …",
       "search_label": "Search",
       "search_placeholder": "Name, description, or ID",
       "show_on_home": "Show on the home page",
       "then": "Then",
-      "trigger_failed": "The automation could not be started.",
-      "trigger_success": "Automation started.",
+      "trigger_failed": "The scenario could not be started.",
+      "trigger_success": "Scenario started.",
       "valid_from": "Valid from",
       "valid_to": "Valid until",
       "when": "If",
-      "new_title": "New automation",
+      "new_title": "New scenario",
       "new_name": "Name",
       "new_create": "Create scenario",
       "new_failed": "The scenario could not be created.",
@@ -70,13 +70,13 @@
       "page_subtitle": "What your home does by itself.",
       "new_cancel": "Cancel",
       "scenes": "Scenes to tap",
-      "all": "All automations",
+      "all": "All scenarios",
       "run_now": "Run {{name}} now",
       "switch_label": "Switch {{name}} on or off",
       "more_rules_one": "and one more rule",
       "more_rules_other": "and {{count}} more rules",
-      "none_yet": "No automations yet.",
-      "none_found": "No automation matches.",
+      "none_yet": "No scenarios yet.",
+      "none_found": "No scenario matches.",
       "missing_device": "removed device"
     },
     "common": {
@@ -190,7 +190,10 @@
       "filter_problems": "With a problem ({{count}})",
       "no_room": "No room",
       "none_yet": "No devices yet.",
-      "none_found": "No device matches. Check the spelling or the filter."
+      "none_found": "No device matches. Check the spelling or the filter.",
+      "order": "Arrange devices",
+      "by_room": "Location",
+      "by_kind": "Device type"
     },
     "email": {
       "address_description": "Address of the SMTP server.",
@@ -233,8 +236,8 @@
       "provider_webhook_description": "Send alerts to any compatible webhook endpoint.",
       "save_failed": "Sentry settings could not be saved.",
       "save_success": "Sentry settings saved.",
-      "sensors_description": "Optionally limit sentry mode to specific sensors.",
-      "sensors_hint": "If you leave all sensors unchecked, every supported sensor is monitored.",
+      "sensors_description": "Optionally limit the door and window messages to specific sensors.",
+      "sensors_hint": "If you leave all of them unchecked, every door and window sensor is watched. Smoke alarms and low batteries are always reported.",
       "sensors_title": "Sensors",
       "telegram_bot_token": "Bot Token",
       "telegram_chat_id": "Chat ID",
@@ -481,17 +484,14 @@
       "type_label": "Room type"
     },
     "login": {
-      "password_description": "Password for login.",
       "password_label": "Password",
-      "password_placeholder": "Password",
       "remember_me": "Remember me",
       "submit": "Log in",
       "toast_failed_description": "Please check your credentials.",
       "toast_failed_title": "Login Failed",
       "toast_too_many": "Too many attempts. Please try again in a minute.",
-      "username_description": "Username for login.",
       "username_label": "Username",
-      "username_placeholder": "Username"
+      "oidc": "Log in with your account"
     },
     "mobile_access": {
       "description_p1": "Secure remote access to devices and scenarios.",
@@ -508,14 +508,16 @@
       "title": "Mobile Access"
     },
     "nav": {
-      "automation": "Automations",
+      "automation": "Scenarios",
       "devices": "Devices",
-      "home": "Overview",
+      "home": "Home",
       "news": "Messages",
       "offline": "No live connection",
       "settings": "Settings",
       "brand": "Home",
-      "main": "Main menu"
+      "main": "Main menu",
+      "states": "States",
+      "help": "Help"
     },
     "network": {
       "adapter": "Adapter",
@@ -846,7 +848,7 @@
     "remove_device": {
       "title": "Remove device",
       "remove": "Remove device",
-      "confirm": "The device is deleted from the controller and its automations lose it. This cannot be undone.",
+      "confirm": "The device is deleted from the controller and its scenarios lose it. This cannot be undone.",
       "confirm_button": "Remove permanently",
       "cancel": "Cancel",
       "failed": "The device could not be removed."
@@ -1069,7 +1071,8 @@
       "heating_now": "Heating now",
       "humidity": "Humidity",
       "humidity_value": "{{value}} humidity",
-      "humid": "{{value}}, please air the room"
+      "humid": "{{value}}, please air the room",
+      "target_label": "Target temperature"
     },
     "switching": {
       "turn_on": "Switch on",
@@ -1120,6 +1123,39 @@
       "devices": "Devices in this room",
       "empty": "There are no devices in this room.",
       "not_found": "Room not found"
+    },
+    "area": {
+      "light": "Lighting",
+      "climate": "Climate",
+      "security": "Security",
+      "doors": "Doors & windows",
+      "outside": "Outside",
+      "energy": "Energy",
+      "states": "States"
+    },
+    "area_summary": {
+      "all_off": "Everything is off",
+      "on_one": "{{names}} is on",
+      "on_other": "{{names}} are on",
+      "from_to": "{{from}} to {{to}}",
+      "devices_one": "One device",
+      "devices_other": "{{count}} devices",
+      "none_active": "None active",
+      "active": "Active: {{names}}"
+    },
+    "user_states": {
+      "title": "States",
+      "subtitle": "Notes of your own, such as “holiday”, that scenarios can go by.",
+      "none": "No states of your own yet.",
+      "all_values": "All values of all devices"
+    },
+    "heating_mode": {
+      "title": "Mode",
+      "Auto": "Automatic",
+      "Auto_hint": "Follows the heating plan",
+      "Manu": "Manual",
+      "Manu_hint": "Keeps the temperature you set",
+      "failed": "The mode could not be changed."
     }
   }
 }

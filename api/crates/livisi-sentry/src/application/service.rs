@@ -44,19 +44,19 @@ impl SentryService {
         Ok(settings)
     }
 
-    /// Notifies about `alert` when sentry mode is on and watches the device.
+    /// Notifies about a contact when sentry mode is on and watches it.
     /// Not watching, or a provider that is not configured properly, is not an
     /// error: there is nothing to retry.
-    pub async fn notify(&self, alert: &SentryAlert) -> Result<(), SendError> {
+    pub async fn notify_about_contact(&self, alert: &SentryAlert) -> Result<(), SendError> {
         if !self.settings().monitors_device(&alert.device_id) {
             return Ok(());
         }
-        self.notify_about_gateway(alert).await
+        self.notify_always(alert).await
     }
 
-    /// Notifies about something that is not about a single device, so the watched devices do not
-    /// matter.
-    pub async fn notify_about_gateway(&self, alert: &SentryAlert) -> Result<(), SendError> {
+    /// Notifies whichever contacts are watched. The choice of contacts says nothing about smoke, a
+    /// low battery or the gateway itself.
+    pub async fn notify_always(&self, alert: &SentryAlert) -> Result<(), SendError> {
         let settings = self.settings();
         if !settings.enabled {
             return Ok(());
@@ -162,26 +162,32 @@ mod tests {
     #[tokio::test]
     async fn nothing_is_sent_while_sentry_mode_is_off() {
         let (service, notifier) = service(SentrySettings::default()).await;
-        service.notify(&alert("door")).await.unwrap();
+        service.notify_about_contact(&alert("door")).await.unwrap();
         assert!(notifier.0.lock().unwrap().is_empty());
     }
 
     #[tokio::test]
-    async fn only_watched_devices_are_reported() {
+    async fn only_watched_contacts_are_reported() {
         let (service, notifier) = service(enabled(&["door"])).await;
-        service.notify(&alert("window")).await.unwrap();
-        service.notify(&alert("door")).await.unwrap();
+        service
+            .notify_about_contact(&alert("window"))
+            .await
+            .unwrap();
+        service.notify_about_contact(&alert("door")).await.unwrap();
         assert_eq!(*notifier.0.lock().unwrap(), vec!["door".to_string()]);
     }
 
     #[tokio::test]
-    async fn trouble_of_the_gateway_is_reported_whatever_devices_are_watched() {
+    async fn smoke_and_trouble_are_reported_whatever_contacts_are_watched() {
         let (service, notifier) = service(enabled(&["door"])).await;
-        service.notify_about_gateway(&alert("")).await.unwrap();
+        service
+            .notify_always(&alert("smoke detector"))
+            .await
+            .unwrap();
         assert_eq!(notifier.0.lock().unwrap().len(), 1);
 
         let (service, notifier) = self::service(SentrySettings::default()).await;
-        service.notify_about_gateway(&alert("")).await.unwrap();
+        service.notify_always(&alert("")).await.unwrap();
         assert!(notifier.0.lock().unwrap().is_empty(), "sentry mode is off");
     }
 
@@ -190,7 +196,7 @@ mod tests {
         let mut settings = enabled(&[]);
         settings.provider = NotificationProviderConfig::Webhook(WebhookProviderConfig::default());
         let (service, notifier) = service(settings).await;
-        assert!(service.notify(&alert("door")).await.is_ok());
+        assert!(service.notify_about_contact(&alert("door")).await.is_ok());
         assert!(notifier.0.lock().unwrap().is_empty());
     }
 

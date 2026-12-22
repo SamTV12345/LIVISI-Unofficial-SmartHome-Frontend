@@ -29,6 +29,8 @@ export const isShown = (device: Device): boolean => TYPES.includes(device.type);
 
 export const kindOf = (device: Device): DeviceKind => KINDS[device.type] ?? "plug";
 
+const USER_STATE = "VariableActuator";
+
 type StateValue = {value?: unknown, lastChanged?: string};
 type FoundState<T> = {capabilityId: string, value: T, lastChanged?: string};
 
@@ -110,13 +112,13 @@ export const lastChangeOf = (device: Device): string | undefined => {
     return latest;
 };
 
-export type RoomGroup = {id: string, name: string | undefined, devices: Device[]};
+export type DeviceGroup = {id: string, name: string | undefined, devices: Device[]};
 
 const byName = (a: Device, b: Device) => a.config.name.localeCompare(b.config.name);
 
 /** The devices by room, rooms and devices by name; devices without a room come last. */
-export const groupByRoom = (devices: Device[]): RoomGroup[] => {
-    const groups = new Map<string, RoomGroup>();
+export const groupByRoom = (devices: Device[]): DeviceGroup[] => {
+    const groups = new Map<string, DeviceGroup>();
     for (const device of devices) {
         const id = device.locationData?.id ?? "";
         const group = groups.get(id) ?? {id, name: device.locationData?.config.name, devices: []};
@@ -127,6 +129,12 @@ export const groupByRoom = (devices: Device[]): RoomGroup[] => {
         .map((group) => ({...group, devices: group.devices.sort(byName)}))
         .sort((a, b) => a.name === undefined ? 1 : b.name === undefined ? -1 : a.name.localeCompare(b.name));
 };
+
+/** The devices by what they are. The name of a kind is a matter of the language, so the caller has it. */
+export const groupByKind = (devices: Device[], nameOf: (kind: DeviceKind) => string): DeviceGroup[] =>
+    [...new Set(devices.map(kindOf))]
+        .map((kind) => ({id: kind, name: nameOf(kind), devices: devices.filter((device) => kindOf(device) === kind).sort(byName)}))
+        .sort((a, b) => a.name.localeCompare(b.name));
 
 /** Whether all the words of the search are in the text, in any order. */
 export const matchesSearch = (text: string, search: string): boolean =>
@@ -164,6 +172,14 @@ export const switchCommand = (device: Device): SwitchCommand | undefined => {
         return brightness && {capabilityId: brightness.capabilityId, namespace: HUE_NAMESPACE, property: "brightness", on: brightness.value > 0, valueFor: level};
     }
     return undefined;
+};
+
+/** A state the user made up, like "on holiday". It is no thing in a room, but scenarios can ask for it. */
+export const isUserState = (device: Device): boolean => device.type === USER_STATE;
+
+export const userStateCommand = (device: Device): SwitchCommand | undefined => {
+    const state = isUserState(device) ? booleanState(device, "value") : undefined;
+    return state && {capabilityId: state.capabilityId, namespace: device.product, property: "value", on: state.value, valueFor: (on) => on};
 };
 
 /** The siren of a smoke detector can be switched, too. It is no light, so it is not in `switchCommand`. */

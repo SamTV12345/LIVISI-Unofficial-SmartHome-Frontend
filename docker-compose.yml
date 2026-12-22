@@ -1,20 +1,24 @@
-version: '3'
 services:
     postgres:
-      image: postgres:18-alpine
+      image: postgres:19-alpine
       environment:
         - POSTGRES_DB=smarthome
         - POSTGRES_USER=smarthome
         - POSTGRES_PASSWORD=smarthome
       volumes:
-        - postgres-data:/var/lib/postgresql/data
+        - postgres-data:/var/lib/postgresql
+      healthcheck:
+        test: pg_isready -h 127.0.0.1 -U smarthome
+        interval: 2s
+        retries: 30
       ports:
         - "5432:5432"
 
     gateway:
       image: samuel19982/gateway:latest
       depends_on:
-        - postgres
+        postgres:
+          condition: service_healthy
       ports:
         - "80:8000"
       environment:

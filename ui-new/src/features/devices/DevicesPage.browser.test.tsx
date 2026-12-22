@@ -127,4 +127,15 @@ describe("DevicesPage", () => {
         await expect.element(tile(/^Heizkörper/)).toBeInTheDocument();
         await expect.element(tile(/^PC/)).not.toBeInTheDocument();
     });
+
+    it("sorts the devices by what they are, and folds a group", async () => {
+        await page.viewport(...DESKTOP);
+        show();
+        await userEvent.click(page.getByRole("button", {name: "Gerätetyp"}));
+        await expect.element(page.getByRole("region", {name: "Steckdose"})).toMatchTextContent("Büro");
+        await expect.element(tile(/^PC/)).toBeVisible();
+        await userEvent.click(page.getByRole("heading", {name: "Steckdose"}));
+        await expect.element(tile(/^PC/)).not.toBeInTheDocument();
+        await expect.element(tile(/^Heizkörper/)).toBeVisible();
+    });
 });

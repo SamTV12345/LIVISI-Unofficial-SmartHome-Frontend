@@ -1,4 +1,5 @@
-import {booleanState, climateOf, isOn, isShown, kindOf, lastChangeOf} from "@/features/devices/deviceModel";
+import {booleanState, climateOf, isOn, isShown, isUserState, kindOf, lastChangeOf, type DeviceKind} from "@/features/devices/deviceModel";
+import {BEWEGUNGSMELDER_OUTDOOR, ZWISCHENSTECKER_OUTDOOR} from "@/lib/FieldConstants";
 import type {Device} from "@/models/Device";
 import type {Interaction} from "@/models/Interaction";
 
@@ -32,6 +33,39 @@ export const homeOverview = (devices: Device[]): HomeOverview => {
         openContacts: contacts.filter((device) => booleanState(device, "isOpen")?.value)
     };
 };
+
+/** The parts of the home, in the order and by the names of the controller's own app. */
+export const AREAS = ["light", "climate", "security", "doors", "outside", "energy", "states"] as const;
+export type Area = (typeof AREAS)[number];
+
+const AREA_OF_KIND: Record<DeviceKind, Area | undefined> = {
+    climate: "climate",
+    // Its room already tells the same.
+    radiator: undefined,
+    plug: "energy",
+    lightSwitch: "light",
+    dimmer: "light",
+    hue: "light",
+    shutter: "doors",
+    contact: "doors",
+    motion: "security",
+    smoke: "security",
+    remote: undefined
+};
+
+const OUTSIDE: string[] = [ZWISCHENSTECKER_OUTDOOR, BEWEGUNGSMELDER_OUTDOOR];
+
+export const areaOf = (device: Device): Area | undefined => {
+    if (isUserState(device)) return "states";
+    if (!isShown(device)) return undefined;
+    return OUTSIDE.includes(device.type) ? "outside" : AREA_OF_KIND[kindOf(device)];
+};
+
+/** The areas there is something in, with their devices by room. */
+export const homeAreas = (devices: Device[]): Array<{area: Area, devices: Device[]}> =>
+    AREAS
+        .map((area) => ({area, devices: devices.filter((device) => areaOf(device) === area).sort(inOrder)}))
+        .filter(({devices: found}) => found.length > 0);
 
 export type RecentChange = {device: Device, time: string};
 

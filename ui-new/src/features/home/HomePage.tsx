@@ -1,14 +1,14 @@
 import {Link} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {useAllThings} from "@/app/allThings";
-import {groupByRoom, isShown} from "@/features/devices/deviceModel";
+import {isShown} from "@/features/devices/deviceModel";
 import {statusText} from "@/features/devices/deviceTexts";
 import {deviceLink} from "@/features/devices/useSelectedDevice";
-import {ClimateCard} from "@/features/home/ClimateCard";
-import {homeOverview, homeScenarios, recentChanges, type HomeOverview} from "@/features/home/homeModel";
-import {PowerTile} from "@/features/home/PowerTile";
+import {AreaBand} from "@/features/home/AreaBand";
+import {homeAreas, homeOverview, homeScenarios, recentChanges, type HomeOverview} from "@/features/home/homeModel";
 import {ProblemBanner} from "@/features/home/ProblemBanner";
 import {ScenarioButtons} from "@/features/home/ScenarioButtons";
+import {useOpenAreas} from "@/features/home/useOpenAreas";
 import {formatTime} from "@/lib/timeUtils";
 import type {Device} from "@/models/Device";
 
@@ -61,6 +61,8 @@ export const HomePage = () => {
     const overview = homeOverview(devices);
     const headline = useHeadline(overview);
     const contacts = useContactsText(overview);
+    const areas = homeAreas(devices);
+    const {open, toggle} = useOpenAreas();
 
     return <div className="flex flex-col gap-6 pt-6 md:gap-8 md:pt-8">
         <title>{`${t("ui_new.nav.home")} – SmartHome`}</title>
@@ -74,16 +76,12 @@ export const HomePage = () => {
 
         <ProblemBanner devices={devices.filter(isShown)}/>
 
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {overview.climates.map((device) => <ClimateCard key={device.id} device={device}/>)}
-            {groupByRoom(overview.switchables).map((group) => (
-                <section key={group.id} aria-labelledby={`switches-${group.id}`} className="flex flex-col gap-3.5 rounded-2xl bg-surface p-5">
-                    <h2 id={`switches-${group.id}`} className="text-lg font-semibold tracking-tight">{group.name ?? t("ui_new.devices.no_room")}</h2>
-                    <div className="grid flex-1 grid-cols-2 gap-2.5">
-                        {group.devices.map((device) => <PowerTile key={device.id} device={device}/>)}
-                    </div>
-                </section>
-            ))}
+        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+            {areas.length > 0 && <div className="overflow-hidden rounded-2xl">
+                {areas.map(({area, devices: inArea}, index) => (
+                    <AreaBand key={area} area={area} devices={inArea} shade={index / Math.max(1, areas.length - 1)} open={open.includes(area)} onToggle={() => toggle(area)}/>
+                ))}
+            </div>}
             <RecentChanges devices={devices}/>
         </div>
 

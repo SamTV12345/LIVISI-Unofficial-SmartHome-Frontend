@@ -18,10 +18,12 @@ const climate = (id: string, room: string, temperature: number, setpointTemperat
     aDevice(id, "VRCC", {name: "Raumklima", room, states: {temperature, setpointTemperature, humidity}});
 const plug = (name: string, onState: boolean) => aDevice(name, "PSS", {name, room: "Büro", states: {onState}});
 
+const area = (name: string) => page.getByRole("button", {name: new RegExp(`^${name}`)});
+
 describe("HomePage", () => {
     beforeEach(async () => {
+        localStorage.clear();
         await i18next.changeLanguage("de");
-        worker.use(http.get("/data/capability", () => HttpResponse.json([])));
     });
 
     afterEach(() => unmount());
@@ -38,7 +40,8 @@ describe("HomePage", () => {
 
     it("shows every room with its climate and leads to it", async () => {
         show(aHome([climate("a", "Bad", 21.2, 21, 75)]));
-        await expect.element(page.getByText("21,2°")).toBeInTheDocument();
+        await userEvent.click(area("Klima"));
+        await expect.element(page.getByText("21,2°", {exact: true})).toBeInTheDocument();
         await expect.element(page.getByText("75 %, bitte lüften")).toBeInTheDocument();
         await userEvent.click(page.getByRole("link", {name: "Bad"}));
         await expect.element(page.getByTestId("address")).toHaveTextContent("/rooms/Bad");
@@ -51,13 +54,14 @@ describe("HomePage", () => {
             return HttpResponse.json({});
         }));
         show(aHome([climate("a", "Bad", 21, 21)]));
+        await userEvent.click(area("Klima"));
         const warmer = page.getByRole("button", {name: "Bad wärmer"});
         await userEvent.click(warmer);
         await userEvent.click(warmer);
         await expect.element(page.getByText("Soll 22,0°")).toBeInTheDocument();
         await expect.poll(() => sent).toHaveLength(1);
         expect(sent[0]).toMatchObject({target: "/capability/a-setpointTemperature", namespace: "core.RWE", params: {setpointTemperature: {value: 22}}});
-        await expect.element(page.getByText("Heizt")).toBeInTheDocument();
+        await expect.element(page.getByText("Heizt", {exact: true})).toBeInTheDocument();
     });
 
     it("shows a switch as switched at once, before the controller has answered", async () => {
@@ -70,6 +74,7 @@ describe("HomePage", () => {
             return HttpResponse.json({});
         }));
         show(aHome([plug("PC", false)]));
+        await userEvent.click(area("Energie"));
         const pc = page.getByRole("switch", {name: "PC schalten"});
         await userEvent.click(pc);
         await expect.element(pc).toBeChecked();
@@ -83,6 +88,7 @@ describe("HomePage", () => {
     it("goes back and says so when the controller refuses", async () => {
         worker.use(http.post("/action", () => new HttpResponse("no", {status: 502})));
         show(aHome([plug("PC", false)]));
+        await userEvent.click(area("Energie"));
         const pc = page.getByRole("switch", {name: "PC schalten"});
         await userEvent.click(pc);
         await expect.element(page.getByText("Schalten fehlgeschlagen")).toBeInTheDocument();
@@ -114,15 +120,39 @@ describe("HomePage", () => {
         expect(started).toEqual(["s1"]);
     });
 
-    it("draws the course of the day only where there is one", async () => {
-        worker.use(http.get("/data/capability", ({request}) => {
-            const known = new URL(request.url).searchParams.get("entityId") === "RWE.VRCC.sn-a.RoomTemperature";
-            const row = (hour: string, dataValue: string) => ({eventType: "StateChanged", eventTime: `2026-12-21T${hour}:00:00Z`, dataName: "x", dataValue, entityId: "e"});
-            return HttpResponse.json(known ? [row("12", "21"), row("10", "19")] : []);
+    it("tells how things are while the areas are closed", async () => {
+        show(aHome([
+            climate("a", "Bad", 21.2, 21), climate("b", "Büro", 18, 21), plug("PC", true),
+            aDevice("door", "WDS", {name: "Haustür", room: "Flur", states: {isOpen: true}}),
+            aDevice("holiday", "VariableActuator", {name: "Urlaub", states: {value: true}})
+        ]));
+        await expect.element(area("Klima")).toMatchTextContent("18,0° bis 21,2°, eine Heizung läuft");
+        await expect.element(area("Türen & Fenster")).toMatchTextContent("Haustür");
+        await expect.element(area("Energie")).toMatchTextContent("PC ist an");
+        await expect.element(area("Zustände")).toMatchTextContent("Aktiv: Urlaub");
+        await expect.element(page.getByRole("switch")).not.toBeInTheDocument();
+    });
+
+    it("keeps an area open for the next visit", async () => {
+        show(aHome([plug("PC", true)]));
+        await userEvent.click(area("Energie"));
+        unmount();
+        show(aHome([plug("PC", true)]));
+        await expect.element(area("Energie")).toHaveAttribute("aria-expanded", "true");
+        await expect.element(page.getByRole("switch", {name: "PC schalten"})).toBeInTheDocument();
+    });
+
+    it("sets a state of the user's own", async () => {
+        const sent: unknown[] = [];
+        worker.use(http.post("/action", async ({request}) => {
+            sent.push(await request.json());
+            return HttpResponse.json({});
         }));
-        show(aHome([climate("a", "Bad", 21, 21), climate("b", "Büro", 21, 21)]));
-        await expect.element(page.getByRole("img", {name: "Temperatur der letzten 24 Stunden"})).toBeInTheDocument();
-        expect(page.getByRole("img").elements()).toHaveLength(1);
+        show(aHome([aDevice("holiday", "VariableActuator", {name: "Urlaub", states: {value: false}})]));
+        await userEvent.click(area("Zustände"));
+        await userEvent.click(page.getByRole("switch", {name: "Urlaub schalten"}));
+        await expect.poll(() => sent).toHaveLength(1);
+        expect(sent[0]).toMatchObject({target: "/capability/holiday-value", params: {value: {value: true}}});
     });
 
     it("helps on in an empty home", async () => {

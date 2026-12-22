@@ -1,10 +1,10 @@
 # Sentry Mode
 
-`Sentry Mode` sends door and window contact changes to a configurable notification provider.
+`Sentry Mode` sends door and window contact changes, smoke alarms and low batteries to a configurable notification provider.
 
 ## Current Scope
 
-- Supported sensor type: `WDS`
+- Supported sensor type: `WDS`. Smoke alarms and low batteries are reported for every device.
 - Trigger source: realtime `isOpen` changes from the websocket stream
 - Persistence: PostgreSQL
 - Providers:
@@ -38,6 +38,7 @@ Optional configuration:
 ### Behavior
 
 - If `monitored_device_ids` is empty, all supported `WDS` sensors are monitored.
+- Smoke alarms and low batteries are reported whatever is in `monitored_device_ids`.
 - If `enabled` is `false`, no notification is sent.
 - Notifications are sent when a sensor changes between open and closed.
 

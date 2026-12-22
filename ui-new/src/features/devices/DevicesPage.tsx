@@ -4,17 +4,20 @@ import {useTranslation} from "react-i18next";
 import {Plus, Search} from "lucide-react";
 import {useAllThings} from "@/app/allThings";
 import {PageComponent} from "@/components/ui/PageComponent";
+import {PageTabs} from "@/components/ui/PageTabs";
 import {Segmented} from "@/components/ui/Segmented";
 import {Input} from "@/components/ui/TextInput";
 import {DeviceBoard} from "@/features/devices/DeviceBoard";
-import {devicesWithProblem, groupByRoom, isShown, kindOf, matchesSearch, problemOf} from "@/features/devices/deviceModel";
+import {devicesWithProblem, groupByKind, groupByRoom, isShown, kindOf, matchesSearch, problemOf} from "@/features/devices/deviceModel";
 
 type Filter = "all" | "problems";
+type Order = "room" | "kind";
 
 export const DevicesPage = () => {
     const {t} = useTranslation();
     const things = useAllThings();
     const [filter, setFilter] = useState<Filter>("all");
+    const [order, setOrder] = useState<Order>("room");
     const [search, setSearch] = useState("");
     // Typing stays quick, however many tiles there are to draw.
     const deferredSearch = useDeferredValue(search);
@@ -35,6 +38,15 @@ export const DevicesPage = () => {
             <Plus size={18} aria-hidden/>{t("ui_new.add_device.open")}
         </Link>}
     >
+        <PageTabs<Order>
+            label={t("ui_new.devices.order")}
+            value={order}
+            onChange={setOrder}
+            options={[
+                {value: "room", label: t("ui_new.devices.by_room")},
+                {value: "kind", label: t("ui_new.devices.by_kind")}
+            ]}
+        />
         <div className="flex flex-wrap items-center gap-3">
             <label className="relative min-w-0 flex-1 basis-64">
                 <Search size={20} aria-hidden className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-ink-soft"/>
@@ -51,9 +63,11 @@ export const DevicesPage = () => {
             />}
         </div>
         {found.length > 0
-            ? <DeviceBoard groups={groupByRoom(found)} heading={({id, name}) => name
-                ? <Link to={`/rooms/${id}`} className="hover:underline">{name}</Link>
-                : t("ui_new.devices.no_room")}/>
+            ? order === "room"
+                ? <DeviceBoard groups={groupByRoom(found)} heading={({id, name}) => name
+                    ? <Link to={`/rooms/${id}`} className="hover:underline">{name}</Link>
+                    : t("ui_new.devices.no_room")}/>
+                : <DeviceBoard showRoom groups={groupByKind(found, (kind) => t(`ui_new.device_kind.${kind}`))} heading={({name}) => name}/>
             : <p className="rounded-2xl bg-surface p-8 text-center text-ink-soft">
                 {t(devices.length === 0 ? "ui_new.devices.none_yet" : "ui_new.devices.none_found")}
             </p>}

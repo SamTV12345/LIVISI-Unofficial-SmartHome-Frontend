@@ -9,6 +9,7 @@ test("a tap on a plug reaches the controller and stays after a reload", async ({
     const api = mock(request);
     await api.clear();
     await page.goto("/ui/home");
+    await page.getByRole("button", {name: /^Energy/}).click();
     const plug = page.getByRole("switch", {name: "Switch PC"});
     const before = await plug.getAttribute("aria-checked");
     const after = before === "true" ? "false" : "true";
@@ -22,6 +23,7 @@ test("a tap on a plug reaches the controller and stays after a reload", async ({
 
 test("the way from the overview to a room and to one of its devices", async ({page}) => {
     await page.goto("/ui/home");
+    await page.getByRole("button", {name: /^Climate/}).click();
     await page.getByRole("link", {name: "Wintergarten", exact: true}).click();
     await expect(page.getByRole("heading", {level: 1, name: "Wintergarten"})).toBeVisible();
     await page.getByRole("button", {name: /^Heizkörperthermostat/}).click();
@@ -54,7 +56,7 @@ test.describe("on a phone", () => {
         await expect(page).toHaveURL(/\/ui\/devices$/);
     });
 
-    for (const path of ["home", "devices", "automation", "news", "settings", "settings/matter", "settings/network", "states"]) {
+    for (const path of ["home", "devices", "automation", "news", "settings", "settings/matter", "settings/network", "states", "states/all", "help"]) {
         test(`/ui/${path} fits the width of the screen`, async ({page}) => {
             await page.goto(`/ui/${path}`);
             await expect(page.getByRole("heading", {level: 1})).toBeVisible({timeout: 15_000});

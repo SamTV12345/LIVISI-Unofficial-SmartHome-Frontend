@@ -9,7 +9,6 @@
   "healthid": "Gesundheit",
   "entertainmentid": "Unterhaltung",
   "statesid": "Zustände",
-  "sign-in": "Login",
   "PSS": "Zwischenstecker",
   "PSSO": "Zwischenstecker Outdoor",
   "WDS": "Fensterkontakt",
@@ -1851,7 +1850,6 @@
   "year": "JAHR",
   "YesterdayText": "Gestern",
   "ZoneTag": "Bereich",
-  "oidc-login": "Anmelden",
   "ui_new": {
     "about": {
       "developer_title": "Entwickler",
@@ -1871,7 +1869,7 @@
       "edit_rules_description": "WENN/DANN-Regeln bearbeiten und neue Regeln hinzufügen.",
       "edit_rules_title": "Regeln bearbeiten",
       "edit_subtitle": "Änderungen basieren direkt auf Livisi-Interaktionen.",
-      "edit_title": "Automation bearbeiten",
+      "edit_title": "Szenario bearbeiten",
       "enabled": "Szenario aktiv",
       "enabled_readonly_hint": "Diese Option ist schreibgeschützt.",
       "execute": "Ausführen",
@@ -1886,24 +1884,24 @@
       "id_missing": "ID fehlt",
       "no_action": "Keine Aktion",
       "no_trigger": "Kein Trigger",
-      "page_title": "Automationen",
+      "page_title": "Szenarien",
       "rule_validation_label": "Regel-Validierung",
       "rules_invalid": "Regeln ungültig: {{message}}",
       "running": "Läuft",
       "save": "Speichern",
-      "save_failed": "Automation konnte nicht gespeichert werden.",
-      "save_success": "Automation gespeichert.",
+      "save_failed": "Szenario konnte nicht gespeichert werden.",
+      "save_success": "Szenario gespeichert.",
       "saving": "Speichert …",
       "search_label": "Suche",
       "search_placeholder": "Name, Beschreibung oder ID",
       "show_on_home": "Auf der Startseite anzeigen",
       "then": "Dann",
-      "trigger_failed": "Automation konnte nicht ausgelöst werden.",
-      "trigger_success": "Automation wurde ausgelöst.",
+      "trigger_failed": "Szenario konnte nicht ausgelöst werden.",
+      "trigger_success": "Szenario wurde ausgelöst.",
       "valid_from": "Gültig ab",
       "valid_to": "Gültig bis",
       "when": "Wenn",
-      "new_title": "Neue Automation",
+      "new_title": "Neues Szenario",
       "new_name": "Name",
       "new_create": "Szenario anlegen",
       "new_failed": "Das Szenario konnte nicht angelegt werden.",
@@ -1923,13 +1921,13 @@
       "page_subtitle": "Was dein Zuhause von selbst macht.",
       "new_cancel": "Abbrechen",
       "scenes": "Szenen zum Antippen",
-      "all": "Alle Automationen",
+      "all": "Alle Szenarien",
       "run_now": "{{name}} jetzt ausführen",
       "switch_label": "{{name}} ein- oder ausschalten",
       "more_rules_one": "und eine weitere Regel",
       "more_rules_other": "und {{count}} weitere Regeln",
-      "none_yet": "Noch keine Automationen.",
-      "none_found": "Keine Automation passt dazu.",
+      "none_yet": "Noch keine Szenarien.",
+      "none_found": "Kein Szenario passt dazu.",
       "missing_device": "entferntes Gerät"
     },
     "common": {
@@ -2036,7 +2034,10 @@
       "filter_problems": "Mit Problem ({{count}})",
       "no_room": "Ohne Raum",
       "none_yet": "Noch keine Geräte.",
-      "none_found": "Kein Gerät passt dazu. Prüfe die Schreibweise oder den Filter."
+      "none_found": "Kein Gerät passt dazu. Prüfe die Schreibweise oder den Filter.",
+      "order": "Geräte ordnen",
+      "by_room": "Ort",
+      "by_kind": "Gerätetyp"
     },
     "email": {
       "address_description": "Adresse des SMTP-Servers.",
@@ -2079,8 +2080,8 @@
       "provider_webhook_description": "Benachrichtigungen an jeden kompatiblen Webhook senden.",
       "save_failed": "Sentry-Einstellungen konnten nicht gespeichert werden.",
       "save_success": "Sentry-Einstellungen wurden gespeichert.",
-      "sensors_description": "Optional nur bestimmte Sensoren überwachen.",
-      "sensors_hint": "Wenn keine Sensoren ausgewählt sind, werden alle unterstützten Sensoren überwacht.",
+      "sensors_description": "Hier kannst du die Meldungen über Türen und Fenster auf bestimmte Sensoren beschränken.",
+      "sensors_hint": "Ohne Auswahl werden alle Tür- und Fenstersensoren überwacht. Rauchalarm und schwache Batterien werden immer gemeldet.",
       "sensors_title": "Sensoren",
       "telegram_bot_token": "Bot-Token",
       "telegram_chat_id": "Chat-ID",
@@ -2291,7 +2292,7 @@
       "scenario_done": "Ausgeführt",
       "scenario_failed": "fehlgeschlagen",
       "recent": "Zuletzt",
-      "all_messages": "Alle Meldungen"
+      "all_messages": "Alle Nachrichten"
     },
     "imprint": {
       "email_title": "E-Mail",
@@ -2327,17 +2328,14 @@
       "type_label": "Raumtyp"
     },
     "login": {
-      "password_description": "Passwort für die Anmeldung.",
       "password_label": "Passwort",
-      "password_placeholder": "Passwort",
       "remember_me": "Angemeldet bleiben",
       "submit": "Anmelden",
       "toast_failed_description": "Bitte Anmeldedaten prüfen.",
       "toast_failed_title": "Anmeldung fehlgeschlagen",
       "toast_too_many": "Zu viele Versuche. Bitte in einer Minute noch einmal probieren.",
-      "username_description": "Benutzername für die Anmeldung.",
       "username_label": "Benutzername",
-      "username_placeholder": "Benutzername"
+      "oidc": "Mit deinem Konto anmelden"
     },
     "mobile_access": {
       "description_p1": "Sicherer Zugriff auf Geräte und Szenarien von unterwegs.",
@@ -2354,14 +2352,16 @@
       "title": "Mobiler Zugriff"
     },
     "nav": {
-      "automation": "Automationen",
+      "automation": "Szenarien",
       "devices": "Geräte",
-      "home": "Übersicht",
-      "news": "Meldungen",
+      "home": "Home",
+      "news": "Nachrichten",
       "offline": "Keine Live-Verbindung",
       "settings": "Einstellungen",
       "brand": "Zuhause",
-      "main": "Hauptmenü"
+      "main": "Hauptmenü",
+      "states": "Zustände",
+      "help": "Hilfe"
     },
     "network": {
       "adapter": "Adapter",
@@ -2402,8 +2402,8 @@
       "content_title": "Inhalt",
       "message_fallback_title": "Nachricht",
       "message_id_missing": "Nachrichten-ID fehlt",
-      "none": "Keine Meldungen.",
-      "page_title": "Meldungen",
+      "none": "Keine Nachrichten.",
+      "page_title": "Nachrichten",
       "mark_all_read": "Alle als gelesen markieren",
       "delete_all": "Alle löschen",
       "delete_all_confirm": "Alle Nachrichten endgültig löschen?",
@@ -2414,7 +2414,7 @@
       "today": "Heute",
       "yesterday": "Gestern",
       "unread": "ungelesen",
-      "filter": "Meldungen filtern",
+      "filter": "Nachrichten filtern",
       "filter_all": "Alle",
       "filter_todo": "Zu erledigen ({{count}})",
       "none_todo": "Alles erledigt."
@@ -2549,7 +2549,7 @@
         "homekit": "HomeKit",
         "homekit_hint": "Apple Home",
         "email": "E-Mail",
-        "email_hint": "Meldungen per Mail",
+        "email_hint": "Nachrichten per Mail",
         "monitoring": "Sentry-Modus",
         "monitoring_hint": "Alarm per Telegram oder Webhook",
         "services": "Dienste",
@@ -2699,7 +2699,7 @@
     "remove_device": {
       "title": "Gerät entfernen",
       "remove": "Gerät entfernen",
-      "confirm": "Das Gerät wird aus der Zentrale gelöscht, auch seine Automationen verlieren es. Das lässt sich nicht rückgängig machen.",
+      "confirm": "Das Gerät wird aus der Zentrale gelöscht, auch seine Szenarien verlieren es. Das lässt sich nicht rückgängig machen.",
       "confirm_button": "Endgültig entfernen",
       "cancel": "Abbrechen",
       "failed": "Das Gerät konnte nicht entfernt werden."
@@ -2922,7 +2922,8 @@
       "heating_now": "Heizt gerade",
       "humidity": "Luftfeuchte",
       "humidity_value": "{{value}} Luftfeuchte",
-      "humid": "{{value}}, bitte lüften"
+      "humid": "{{value}}, bitte lüften",
+      "target_label": "Zieltemperatur"
     },
     "switching": {
       "turn_on": "Einschalten",
@@ -2973,6 +2974,39 @@
       "devices": "Geräte im Raum",
       "empty": "In diesem Raum sind keine Geräte.",
       "not_found": "Raum nicht gefunden"
+    },
+    "area": {
+      "light": "Beleuchtung",
+      "climate": "Klima",
+      "security": "Sicherheit",
+      "doors": "Türen & Fenster",
+      "outside": "Draußen",
+      "energy": "Energie",
+      "states": "Zustände"
+    },
+    "area_summary": {
+      "all_off": "Alles aus",
+      "on_one": "{{names}} ist an",
+      "on_other": "{{names}} sind an",
+      "from_to": "{{from}} bis {{to}}",
+      "devices_one": "Ein Gerät",
+      "devices_other": "{{count}} Geräte",
+      "none_active": "Keiner aktiv",
+      "active": "Aktiv: {{names}}"
+    },
+    "user_states": {
+      "title": "Zustände",
+      "subtitle": "Eigene Merker wie „Urlaub“, nach denen sich Szenarien richten können.",
+      "none": "Noch keine eigenen Zustände.",
+      "all_values": "Alle Werte aller Geräte"
+    },
+    "heating_mode": {
+      "title": "Modus",
+      "Auto": "Automatisch",
+      "Auto_hint": "Folgt dem Heizplan",
+      "Manu": "Manuell",
+      "Manu_hint": "Behält die eingestellte Temperatur",
+      "failed": "Der Modus konnte nicht geändert werden."
     }
   }
 }

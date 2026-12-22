@@ -149,20 +149,19 @@ impl HomeEvents for BusHomeEvents {
 /// Sentry mode listens to what the home says about contacts, batteries and smoke, and to what the
 /// gateway says about its bridges.
 pub fn subscribe_sentry(bus: &EventBus, sentry: Arc<SentryService>) {
-    notify_on::<HeardContactChanged>(bus, NOTIFY_ON_CONTACT_CHANGED, sentry.clone(), |e| {
-        e.0.into()
-    });
-    notify_on::<HeardBatteryLow>(bus, NOTIFY_ON_BATTERY_LOW, sentry.clone(), |e| e.0.into());
-    notify_on::<HeardSmokeAlarm>(bus, NOTIFY_ON_SMOKE_ALARM, sentry.clone(), |e| e.0.into());
-    bus.subscribe::<BridgeStopped, _, _>(NOTIFY_ON_BRIDGE_STOPPED, move |event, _| {
-        let sentry = sentry.clone();
+    let contacts = sentry.clone();
+    bus.subscribe::<HeardContactChanged, _, _>(NOTIFY_ON_CONTACT_CHANGED, move |event, _| {
+        let sentry = contacts.clone();
         async move {
             sentry
-                .notify_about_gateway(&event.0.into())
+                .notify_about_contact(&event.0.into())
                 .await
                 .map_err(handler_error)
         }
     });
+    always_notify_on::<HeardBatteryLow>(bus, NOTIFY_ON_BATTERY_LOW, sentry.clone(), |e| e.0.into());
+    always_notify_on::<HeardSmokeAlarm>(bus, NOTIFY_ON_SMOKE_ALARM, sentry.clone(), |e| e.0.into());
+    always_notify_on::<BridgeStopped>(bus, NOTIFY_ON_BRIDGE_STOPPED, sentry, |e| e.0.into());
 }
 
 fn handler_error(error: SendError) -> HandlerError {
@@ -172,7 +171,8 @@ fn handler_error(error: SendError) -> HandlerError {
     }
 }
 
-fn notify_on<E: Event>(
+/// For what matters whichever contacts are watched.
+fn always_notify_on<E: Event>(
     bus: &EventBus,
     name: &'static str,
     sentry: Arc<SentryService>,
@@ -180,7 +180,12 @@ fn notify_on<E: Event>(
 ) {
     bus.subscribe::<E, _, _>(name, move |event, _| {
         let sentry = sentry.clone();
-        async move { sentry.notify(&to_alert(event)).await.map_err(handler_error) }
+        async move {
+            sentry
+                .notify_always(&to_alert(event))
+                .await
+                .map_err(handler_error)
+        }
     });
 }
 
