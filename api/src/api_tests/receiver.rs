@@ -62,6 +62,9 @@ async fn what_the_receiver_hears_can_be_read_in_the_gateway() {
     };
     raw[3..].copy_from_slice(&crc.to_be_bytes());
     whiten(&mut raw);
+    let start = [0x51, 0x6E, 0x51, 0x6E];
+    // The answer to it is in the same recording.
+    let raw = [&start[..], &raw, &[0xF7; 11], &start, &raw].concat();
     let heard = |raw: Vec<u8>| Message::Heard {
         age_ms: 0,
         dbm: -64,
@@ -86,14 +89,16 @@ async fn what_the_receiver_hears_can_be_read_in_the_gateway() {
     assert_eq!(receiver["packets"][0]["raw"], "010203");
     assert_eq!(receiver["packets"][0]["content"], json!(null));
     assert_eq!(receiver["packets"][1]["content"], "6869");
-    assert_eq!(receiver["packets"][1]["dbm"], -64);
+    assert_eq!(receiver["packets"][1]["dbm"], json!(null));
+    assert_eq!(receiver["packets"][2]["content"], "6869");
+    assert_eq!(receiver["packets"][2]["dbm"], -64);
 
     drop(stream);
     let gone = gateway
         .eventually("/receiver", |answer| answer["receiver"]["board"].is_null())
         .await;
     // What was heard stays.
-    assert_eq!(gone["receiver"]["packets"].as_array().unwrap().len(), 2);
+    assert_eq!(gone["receiver"]["packets"].as_array().unwrap().len(), 3);
 }
 
 #[tokio::test]

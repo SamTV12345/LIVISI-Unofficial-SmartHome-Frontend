@@ -29,7 +29,7 @@ pub struct Packet {
 }
 
 const KEPT_PACKETS: usize = 64;
-/// Much shorter than a packet, which takes some 50 ms.
+/// Much shorter than a recording, which takes some 100 ms.
 const LOOK_EVERY: Duration = Duration::from_millis(2);
 const SILENCE: i16 = i16::MIN;
 
@@ -52,7 +52,7 @@ pub async fn hear(mut chip: Chip) {
         frequency_hz: frame::FREQUENCY_HZ,
         bits_per_second: frame::BITS_PER_SECOND,
         deviation_hz: frame::DEVIATION_HZ,
-        sync: frame::SYNC,
+        sync: frame::PREAMBLE,
     };
     loop {
         match chip.listen(&settings, frame::RAW_LEN as u8) {
@@ -71,12 +71,12 @@ async fn listen(chip: &mut Chip) -> Error {
     let mut raw = [0; frame::RAW_LEN];
     loop {
         match look(chip, &mut raw) {
-            Ok(Some(dbm)) => keep(Packet {
+            Ok(Some(dbm)) if frame::is_packet(&raw) => keep(Packet {
                 heard_at: Instant::now(),
                 dbm,
                 raw: raw.to_vec(),
             }),
-            Ok(None) => {}
+            Ok(_) => {}
             Err(error) => return error,
         }
         Timer::after(LOOK_EVERY).await;
@@ -90,10 +90,10 @@ fn look(chip: &mut Chip, raw: &mut [u8]) -> Result<Option<i16>, Error> {
 
 /// When there is no more room, the oldest packet has to go.
 fn keep(packet: Packet) {
-    let readable = frame::decode(&packet.raw).is_some();
     info!(
-        "Heard a packet, {} dBm, checksum right: {readable}",
-        packet.dbm
+        "Heard something, {} dBm, readable packets: {}",
+        packet.dbm,
+        frame::packets(&packet.raw).len()
     );
     if PACKETS.is_full() && PACKETS.try_receive().is_ok() {
         LOST.fetch_add(1, Ordering::Relaxed);

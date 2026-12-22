@@ -63,7 +63,8 @@ pub(crate) struct BoardView {
 pub(crate) struct Packet {
     pub number: u64,
     pub at: DateTime<Utc>,
-    pub dbm: i16,
+    /// Only known for the first packet of a recording.
+    pub dbm: Option<i16>,
     /// What the device sent, if the checksum is right. It is still encrypted.
     pub content: Option<String>,
     /// What was on air, for when it cannot be made sense of.
@@ -208,18 +209,29 @@ impl Receiver {
         let mut heard = self.heard();
         match message {
             Message::Heard { age_ms, dbm, raw } => {
-                heard.packet_count += 1;
-                let packet = Packet {
-                    number: heard.packet_count,
-                    at: Utc::now() - TimeDelta::milliseconds(age_ms.into()),
-                    dbm,
-                    content: frame::decode(&raw).map(|content| link::to_hex(&content)),
-                    raw: link::to_hex(&raw),
-                };
-                if heard.packets.len() == KEPT_PACKETS {
-                    heard.packets.pop_front();
+                let at = Utc::now() - TimeDelta::milliseconds(age_ms.into());
+                let raw_text = link::to_hex(&raw);
+                let mut packets = frame::packets(&raw)
+                    .into_iter()
+                    .map(|(bit, content)| (bit, Some(link::to_hex(&content))))
+                    .collect::<Vec<_>>();
+                if packets.is_empty() {
+                    packets.push((0, None));
                 }
-                heard.packets.push_back(packet);
+                for (nth, (bit, content)) in packets.into_iter().enumerate() {
+                    heard.packet_count += 1;
+                    let packet = Packet {
+                        number: heard.packet_count,
+                        at: at + time_on_air(bit),
+                        dbm: (nth == 0).then_some(dbm),
+                        content,
+                        raw: raw_text.clone(),
+                    };
+                    if heard.packets.len() == KEPT_PACKETS {
+                        heard.packets.pop_front();
+                    }
+                    heard.packets.push_back(packet);
+                }
             }
             Message::Alive {
                 strongest_dbm,
@@ -235,6 +247,10 @@ impl Receiver {
             }
         }
     }
+}
+
+fn time_on_air(bits: usize) -> TimeDelta {
+    TimeDelta::milliseconds(bits as i64 * 1000 / i64::from(frame::BITS_PER_SECOND))
 }
 
 async fn read_part(stream: &mut TcpStream) -> Result<Vec<u8>, String> {

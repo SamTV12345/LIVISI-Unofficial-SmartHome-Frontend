@@ -918,11 +918,14 @@ export interface components {
             at: string;
             /** @description What the device sent, still encrypted; `null` when the checksum is wrong. */
             content?: string | null;
-            /** Format: int32 */
-            dbm: number;
+            /**
+             * Format: int32
+             * @description `null` for an answer in the recording of another packet.
+             */
+            dbm?: number | null;
             /** Format: int64 */
             number: number;
-            /** @description The bytes on air after the sync word. */
+            /** @description The recording it was found in: the bytes on air after the preamble. */
             raw: string;
         };
         RestoreDeviceDoc: {

@@ -17,6 +17,9 @@ const RX_GAIN_REGISTER: u16 = 0x08AC;
 const BOOSTED_GAIN: u8 = 0x96;
 const RX_DONE: u16 = 0x0002;
 const ALL_INTERRUPTS: u16 = 0xFFFF;
+/// The part of the status that says what the chip is doing.
+const CHIP_MODE: u8 = 0x70;
+const RECEIVING: u8 = 0x50;
 const WAIT_STEP_US: u32 = 10;
 const LONGEST_WAIT_US: u32 = 100_000;
 
@@ -26,8 +29,19 @@ pub enum Error {
     Pin,
     /// The chip did not get ready. Most likely it is not there.
     Busy,
-    /// The bits of `GetDeviceErrors`.
-    Device(u16),
+    /// It is there but does not listen: its status, and the bits of `GetDeviceErrors`.
+    Deaf {
+        status: u8,
+        errors: u16,
+    },
+}
+
+/// Where the clock of the chip comes from. Boards differ, even between revisions.
+#[derive(Clone, Copy)]
+enum Clock {
+    /// An oscillator that the chip has to switch on.
+    Tcxo,
+    Crystal,
 }
 
 pub struct Listening {
@@ -62,6 +76,13 @@ where
 
     /// Resets the chip and lets it listen for packets of `length` bytes, one after the other.
     pub fn listen(&mut self, settings: &Listening, length: u8) -> Result<(), Error> {
+        match self.listen_with(Clock::Tcxo, settings, length) {
+            Err(Error::Deaf { .. }) => self.listen_with(Clock::Crystal, settings, length),
+            done => done,
+        }
+    }
+
+    fn listen_with(&mut self, clock: Clock, settings: &Listening, length: u8) -> Result<(), Error> {
         self.reset.set_low().map_err(|_| Error::Pin)?;
         self.delay.delay_ms(2);
         self.reset.set_high().map_err(|_| Error::Pin)?;
@@ -69,7 +90,9 @@ where
 
         self.command(&[0x80, 0x00])?; // SetStandby, on the internal oscillator
         self.command(&[0x07, 0x00, 0x00])?; // ClearDeviceErrors: without its crystal it woke up with one
-        self.command(&[0x97, 0x02, 0x00, 0x01, 0x40])?; // SetDio3AsTcxoCtrl: 1.8 V, 5 ms to settle
+        if let Clock::Tcxo = clock {
+            self.command(&[0x97, 0x02, 0x00, 0x01, 0x40])?; // SetDio3AsTcxoCtrl: 1.8 V, 5 ms to settle
+        }
         self.command(&[0x89, 0x7F])?; // Calibrate everything
         self.delay.delay_ms(5);
         self.command(&[0x96, 0x01])?; // SetRegulatorMode: DC-DC
@@ -108,12 +131,19 @@ where
         self.command(&[0x08, high, low, high, low, 0, 0, 0, 0])?; // SetDioIrqParams: on DIO1
         self.clear_interrupts()?;
 
+        self.command(&[0x82, 0xFF, 0xFF, 0xFF])?; // SetRx, without an end
+        self.delay.delay_ms(10);
+        let mut status = [0];
+        self.query(&[0xC0], &mut status)?; // GetStatus
+        if status[0] & CHIP_MODE == RECEIVING {
+            return Ok(());
+        }
         let mut errors = [0; 3];
         self.query(&[0x17], &mut errors)?; // GetDeviceErrors
-        match u16::from_be_bytes([errors[1], errors[2]]) {
-            0 => self.command(&[0x82, 0xFF, 0xFF, 0xFF]), // SetRx, without an end
-            bits => Err(Error::Device(bits)),
-        }
+        Err(Error::Deaf {
+            status: status[0],
+            errors: u16::from_be_bytes([errors[1], errors[2]]),
+        })
     }
 
     /// The packet that came in, if there is one, and how strong it was in dBm.
@@ -168,6 +198,9 @@ where
     }
 
     fn wait(&mut self) -> Result<(), Error> {
+        // It takes the chip up to 600 ns to show that it is busy. Told something before that, it
+        // does not listen.
+        self.delay.delay_us(1);
         for _ in 0..LONGEST_WAIT_US / WAIT_STEP_US {
             if self.busy.is_low().map_err(|_| Error::Pin)? {
                 return Ok(());
@@ -193,7 +226,7 @@ fn dbm(raw: u8) -> i16 {
 
 #[cfg(test)]
 mod tests {
-    use std::cell::RefCell;
+    use std::cell::{Cell, RefCell};
     use std::collections::VecDeque;
     use std::convert::Infallible;
     use std::rc::Rc;
@@ -208,6 +241,16 @@ mod tests {
     struct Chip {
         told: Rc<RefCell<Vec<Vec<u8>>>>,
         answers: Rc<RefCell<VecDeque<Vec<u8>>>>,
+        /// It has just been told something and does not show yet that it is busy with it.
+        settling: Rc<Cell<bool>>,
+        /// Does not listen while its clock comes from a TCXO, or not at all.
+        deaf: Rc<Cell<Option<Deaf>>>,
+    }
+
+    #[derive(Clone, Copy, PartialEq)]
+    enum Deaf {
+        WithTcxo,
+        Always,
     }
 
     impl SpiType for Chip {
@@ -217,11 +260,16 @@ mod tests {
     impl SpiDevice for Chip {
         fn transaction(&mut self, operations: &mut [Operation<'_, u8>]) -> Result<(), Infallible> {
             let mut told = Vec::new();
+            // The real chip simply loses such a command.
+            assert!(!self.settling.replace(true), "told too early");
             for operation in operations {
                 match operation {
                     Operation::Write(bytes) => told.extend_from_slice(bytes),
                     Operation::Read(bytes) => {
-                        let answer = self.answers.borrow_mut().pop_front().unwrap_or_default();
+                        let answer = match told[..] {
+                            [0xC0] => vec![self.status()],
+                            _ => self.answers.borrow_mut().pop_front().unwrap_or_default(),
+                        };
                         for (byte, answer) in bytes.iter_mut().zip(answer) {
                             *byte = answer;
                         }
@@ -231,6 +279,23 @@ mod tests {
             }
             self.told.borrow_mut().push(told);
             Ok(())
+        }
+    }
+
+    impl Chip {
+        fn status(&self) -> u8 {
+            let tcxo = self
+                .told
+                .borrow()
+                .iter()
+                .rev()
+                .take_while(|t| t[0] != 0x80)
+                .any(|t| t[0] == 0x97);
+            match self.deaf.get() {
+                Some(Deaf::Always) => 0x22,
+                Some(Deaf::WithTcxo) if tcxo => 0x22,
+                _ => 0x52,
+            }
         }
     }
 
@@ -260,14 +325,23 @@ mod tests {
         }
     }
 
-    struct NoDelay;
+    struct Pause(Rc<Cell<bool>>);
 
-    impl DelayNs for NoDelay {
-        fn delay_ns(&mut self, _: u32) {}
+    impl DelayNs for Pause {
+        fn delay_ns(&mut self, ns: u32) {
+            if ns >= 600 {
+                self.0.set(false);
+            }
+        }
     }
 
-    fn radio(chip: &Chip, ready: bool) -> Sx1262<Chip, Pin, Pin, NoDelay> {
-        Sx1262::new(chip.clone(), Pin { low: ready }, Pin { low: true }, NoDelay)
+    fn radio(chip: &Chip, ready: bool) -> Sx1262<Chip, Pin, Pin, Pause> {
+        Sx1262::new(
+            chip.clone(),
+            Pin { low: ready },
+            Pin { low: true },
+            Pause(chip.settling.clone()),
+        )
     }
 
     const SETTINGS: Listening = Listening {
@@ -294,7 +368,7 @@ mod tests {
             [0x8B, 0x01, 0xA0, 0xAA, 0, 0x0B, 0, 0x4E, 0]
         );
         assert!(told.contains(&vec![0x0D, 0x06, 0xC0, 0x9A, 0x7D]));
-        assert_eq!(told.last().unwrap()[..], [0x82, 0xFF, 0xFF, 0xFF]);
+        assert_eq!(told[told.len() - 2][..], [0x82, 0xFF, 0xFF, 0xFF]);
     }
 
     #[test]
@@ -336,13 +410,31 @@ mod tests {
     }
 
     #[test]
-    fn a_missing_chip_and_a_broken_crystal_are_reported() {
+    fn a_missing_chip_is_reported() {
         let chip = Chip::default();
         assert_eq!(radio(&chip, false).listen(&SETTINGS, 64), Err(Error::Busy));
-        chip.answers.borrow_mut().push_back(vec![0, 0, 0x20]);
+    }
+
+    #[test]
+    fn a_board_without_a_tcxo_listens_with_its_crystal() {
+        let chip = Chip::default();
+        chip.deaf.set(Some(Deaf::WithTcxo));
+        assert_eq!(radio(&chip, true).listen(&SETTINGS, 64), Ok(()));
+    }
+
+    #[test]
+    fn a_chip_that_does_not_listen_is_reported() {
+        let chip = Chip::default();
+        chip.deaf.set(Some(Deaf::Always));
+        chip.answers
+            .borrow_mut()
+            .extend([vec![0, 0, 0x20], vec![0, 0, 0x20]]);
         assert_eq!(
             radio(&chip, true).listen(&SETTINGS, 64),
-            Err(Error::Device(0x20))
+            Err(Error::Deaf {
+                status: 0x22,
+                errors: 0x20
+            })
         );
     }
 }
