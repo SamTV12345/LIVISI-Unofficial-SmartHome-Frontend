@@ -133,7 +133,8 @@ async fn alerts_reach_the_webhook_even_after_a_failed_attempt() {
     sentry
         .update_settings(SentrySettings {
             enabled: true,
-            monitored_device_ids: vec![],
+            // Watching one door only must not silence smoke and batteries.
+            monitored_device_ids: vec!["another-door".to_string()],
             provider: NotificationProviderConfig::Webhook(WebhookProviderConfig {
                 url,
                 bearer_token: "secret".to_string(),
@@ -179,6 +180,22 @@ async fn alerts_reach_the_webhook_even_after_a_failed_attempt() {
         request.contains("Batterie schwach: Front Door"),
         "{request}"
     );
+
+    bus.publish(&crate::event_bus::HeardSmokeAlarm(
+        livisi_sentry::domain::SmokeAlarmRaised {
+            device_id: "smoke-1".to_string(),
+            device_name: "Smoke detector".to_string(),
+            location_name: None,
+            occurred_at: "2026-12-20T10:00:00Z".to_string(),
+        },
+    ))
+    .await
+    .unwrap();
+    let request = tokio::time::timeout(Duration::from_secs(10), webhook.recv())
+        .await
+        .expect("the smoke alarm was never reported")
+        .unwrap();
+    assert!(request.contains("Rauchalarm: Smoke detector"), "{request}");
 
     bus.publish(&crate::event_bus::BridgeStopped(
         livisi_sentry::domain::BridgeStopped {

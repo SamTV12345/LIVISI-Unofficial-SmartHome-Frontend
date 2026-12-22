@@ -39,18 +39,23 @@ Save this as `docker-compose.yml`, fill in the three values in angle brackets an
 ```yaml
 services:
   postgres:
-    image: postgres:17-alpine
+    image: postgres:19-alpine
     environment:
       - POSTGRES_DB=smarthome
       - POSTGRES_USER=smarthome
       - POSTGRES_PASSWORD=smarthome
     volumes:
-      - postgres-data:/var/lib/postgresql/data
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: pg_isready -h 127.0.0.1 -U smarthome
+      interval: 2s
+      retries: 30
 
   gateway:
     image: samuel19982/gateway:latest
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
     ports:
       - "80:8000"
     environment:
@@ -71,6 +76,29 @@ Then open `http://<ip-of-your-server>/ui/`.
 
 > [!WARNING]
 > With `AUTH_MODE=none` everybody who reaches the gateway can control your home. Choose [another mode](#login) before you make it reachable from the internet.
+
+<details>
+<summary><b>Coming from an older PostgreSQL</b></summary>
+
+PostgreSQL 19 does not open the data of an older version. It refuses to start and leaves the old data as it is. Take your settings along like this, **before** you change the `docker-compose.yml`:
+
+```bash
+docker compose stop gateway
+docker compose exec -T postgres pg_dump -U smarthome smarthome > smarthome.sql
+docker compose down
+```
+
+Check that `smarthome.sql` is not empty. Then change the image and the volume path as above, give the volume a new name (e.g. `postgres-data-19`, in both places) and run:
+
+```bash
+docker compose up -d --wait postgres
+docker compose exec -T postgres psql -U smarthome smarthome < smarthome.sql
+docker compose up -d
+```
+
+Delete the old volume only when everything works.
+
+</details>
 
 ## Configuration
 
@@ -110,8 +138,7 @@ The UI is then on port 8000.
 
 Under `Settings -> Sentry Mode` you turn it on and choose where the messages go: to Telegram or to a webhook of your own.
 
-> [!IMPORTANT]
-> Leave all sensors unchecked to hear from every device. As soon as you choose some, messages come from those only, and **smoke alarms and low batteries of all other devices are not reported**.
+Doors and windows can be limited to the sensors you choose; without a choice all of them are watched. Smoke alarms and low batteries are reported in any case, as long as sentry mode is on.
 
 <details>
 <summary><b>Setting up Telegram</b></summary>
