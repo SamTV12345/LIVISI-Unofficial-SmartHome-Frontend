@@ -36,6 +36,16 @@ describe("applyRealtimeMessage", () => {
     });
 
     describe("capability events", () => {
+        it.each([
+            ["MotionDetected", {luminance: 61}],
+            ["ButtonPressed", {index: 4, keyPressCounter: 26, lastPressedButtonIndex: 4, type: "ShortPress"}]
+        ])("does not take what comes along with %s for a state", (type, properties) => {
+            const current = things();
+            expect(applyRealtimeMessage(current, message({type, properties}))).toEqual({
+                nextAllThings: current, patched: false, needsRefresh: false
+            });
+        });
+
         it("updates the state value and its timestamp", () => {
             const current = things();
             const result = applyRealtimeMessage(current, message({properties: {onState: true}}));

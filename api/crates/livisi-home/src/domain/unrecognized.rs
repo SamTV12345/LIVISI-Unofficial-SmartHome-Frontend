@@ -123,7 +123,7 @@ mod tests {
 
     #[test]
     fn unknown_properties_are_reported_and_the_event_still_goes_on() {
-        let payload = event("/capability/c", r#"{"motionDetectedCount":7}"#);
+        let payload = event("/capability/c", r#"{"tiltCount":7}"#);
         let received = Received::read(&payload);
         assert!(received.event.is_some());
         let unrecognized = received.unrecognized.unwrap();

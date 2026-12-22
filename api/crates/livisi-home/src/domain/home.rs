@@ -205,6 +205,7 @@ impl Home {
                                         if cap_s.id == found_id {
                                             match &socket_event.properties {
                                                 None => {}
+                                                Some(_) if socket_event.is_occurrence() => {}
                                                 Some(props) => {
                                                     match props {
                                                         Properties::HumidityChange(h) => {
@@ -307,14 +308,28 @@ impl Home {
                                                                 );
                                                             }
                                                         }
+                                                        // These are kept under their own names.
+                                                        Properties::MotionDetectedCount(_)
+                                                        | Properties::Luminance(_)
+                                                        | Properties::WindowReduction(_)
+                                                        | Properties::OnOff(_)
+                                                        | Properties::Brightness(_)
+                                                        | Properties::ColorTemperature(_)
+                                                        | Properties::LastButtonPress(_)
+                                                        | Properties::Daylight(_) => {
+                                                            if let Ok(raw) = serde_json::to_value(props) {
+                                                                merge_raw_capability_properties(
+                                                                    &mut cap_s.state,
+                                                                    &raw,
+                                                                );
+                                                            }
+                                                        }
                                                         // Every property the SHC can report has a
                                                         // typed variant above only when we bothered
-                                                        // to model it; a capability we have not (a
-                                                        // Hue light's `onOff`/`brightness`/`hue`/
-                                                        // `saturation`/`colorTemperature`, reported
-                                                        // under `BrightnessOnOff`/`Brightness`/...,
-                                                        // never under `onState`) falls through to
-                                                        // the untagged catch-all `Value`. Without
+                                                        // to model it; one we have not (a Hue
+                                                        // light's `hue` and `saturation`) falls
+                                                        // through to the untagged catch-all
+                                                        // `Value`. Without
                                                         // this, such a capability's cached state
                                                         // would never change between full refreshes
                                                         // (once at boot, once a day), even though
@@ -557,9 +572,9 @@ fn upsert_capability_value(
 }
 
 /// Merges a capability-change event's raw properties into its cached state,
-/// for property names none of the typed `Properties` variants cover (a Hue
-/// light's `onOff`, `brightness`, `hue`, `saturation`, `colorTemperature`;
-/// anything else the SHC might report that we have not modelled). The SHC
+/// under the names they have there. That is for the typed `Properties` without
+/// a special meaning for the home, and for whatever else the SHC might report
+/// that we have not modelled (a Hue light's `hue` and `saturation`). The SHC
 /// sends each property either as a bare primitive (`{"onOff": true}`, as the
 /// typed variants above also assume) or wrapped (`{"onOff": {"value": true,
 /// "lastChanged": "..."}}`, the shape the REST snapshot already uses); both
@@ -823,9 +838,30 @@ mod tests {
         assert_eq!(
             extract_boolean_capability_value(value),
             Some(true),
-            "a Hue light's onOff change has no dedicated Properties variant and must fall back \
-             to the generic merge, or the cache goes stale until the next full refresh"
+            "without it the cache goes stale until the next full refresh"
         );
+    }
+
+    /// The motion detector has a capability of its own for the brightness. What came along with a
+    /// movement would stay here and contradict it later.
+    #[test]
+    fn what_comes_along_with_an_occurrence_is_no_state() {
+        let mut data = hue_on_off_device_data();
+        for (kind, properties) in [
+            ("MotionDetected", json!({ "luminance": 61 })),
+            (
+                "ButtonPressed",
+                json!({ "index": 4, "keyPressCounter": 26, "lastPressedButtonIndex": 4, "type": "ShortPress" }),
+            ),
+        ] {
+            let mut event = capability_event(properties);
+            event.r#type = kind.to_string();
+            let _ = data.handle_socket_event(&mut event);
+            // Whoever listens still learns which device it was.
+            assert_eq!(event.device.as_deref(), Some("device-1"));
+        }
+        assert!(cached_value(&data, "device-1", "luminance").is_none());
+        assert!(cached_value(&data, "device-1", "index").is_none());
     }
 
     #[test]

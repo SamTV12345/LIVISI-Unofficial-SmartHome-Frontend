@@ -181,6 +181,9 @@ const patchCapabilityState = (
     };
 };
 
+/** They tell that something happened. What comes along (which button, how bright it was) is no state of the capability. */
+const OCCURRENCES = ["MotionDetected", "ButtonPressed"];
+
 const DEVICE_STATE_KEYS = ["isReachable", "isBatteryLow"];
 
 const patchDeviceState = (
@@ -361,6 +364,9 @@ export const applyRealtimeMessage = (
     }
 
     if (message.source?.startsWith("/capability/")) {
+        if (OCCURRENCES.includes(message.type)) {
+            return {nextAllThings: current, patched: false, needsRefresh: false};
+        }
         return patchCapabilityState(current, message);
     }
 
