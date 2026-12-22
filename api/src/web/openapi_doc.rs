@@ -645,6 +645,52 @@ fn start_restore_doc() {}
 fn stop_restore_doc() {}
 
 #[derive(Serialize, Deserialize, ToSchema)]
+pub struct ReceiverAnswerDoc {
+    /// `null` while the port for it is not open (`RADIO_PORT`).
+    pub receiver: Option<ReceiverDoc>,
+}
+
+#[derive(Serialize, Deserialize, ToSchema)]
+pub struct ReceiverDoc {
+    pub port: u16,
+    /// The key that has to be entered on the receiver.
+    pub key: String,
+    /// The receiver that is connected.
+    pub board: Option<ReceiverBoardDoc>,
+    /// What was heard last, the newest first.
+    pub packets: Vec<ReceiverPacketDoc>,
+}
+
+#[derive(Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ReceiverBoardDoc {
+    pub address: String,
+    pub connected_at: String,
+    /// The strongest signal in the last ten seconds, packet or not.
+    pub strongest_dbm: Option<i16>,
+    /// Packets the receiver had to throw away while it was not connected.
+    pub lost: u32,
+}
+
+#[derive(Serialize, Deserialize, ToSchema)]
+pub struct ReceiverPacketDoc {
+    pub number: u64,
+    pub at: String,
+    pub dbm: i16,
+    /// What the device sent, still encrypted; `null` when the checksum is wrong.
+    pub content: Option<String>,
+    /// The bytes on air after the sync word.
+    pub raw: String,
+}
+
+#[utoipa::path(
+    get,
+    path = "/receiver",
+    responses((status = 200, description = "The radio receiver and what it heard last", body = ReceiverAnswerDoc))
+)]
+fn get_receiver_doc() {}
+
+#[derive(Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct DeviceKeyDoc {
     pub serial_no: String,
@@ -910,6 +956,7 @@ fn get_capability_history_doc() {}
         get_restore_doc,
         start_restore_doc,
         stop_restore_doc,
+        get_receiver_doc,
         get_device_keys_doc,
         put_device_keys_doc,
         export_device_keys_doc,
@@ -936,6 +983,10 @@ fn get_capability_history_doc() {}
             DeviceKeysDoc,
             PairedDeviceDoc,
             DeviceKeysStoredDoc,
+            ReceiverAnswerDoc,
+            ReceiverDoc,
+            ReceiverBoardDoc,
+            ReceiverPacketDoc,
             ExposureListDoc,
             ExposureDeviceDoc,
             ExposurePairingDoc,

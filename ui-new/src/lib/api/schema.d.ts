@@ -500,6 +500,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/receiver": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_receiver_doc"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/restore": {
         parameters: {
             query?: never;
@@ -871,6 +887,43 @@ export interface components {
             state?: unknown;
             type: string;
             version?: string | null;
+        };
+        ReceiverAnswerDoc: {
+            receiver?: components["schemas"]["ReceiverDoc"] | null;
+        };
+        ReceiverBoardDoc: {
+            address: string;
+            connectedAt: string;
+            /**
+             * Format: int32
+             * @description Packets the receiver had to throw away while it was not connected.
+             */
+            lost: number;
+            /**
+             * Format: int32
+             * @description The strongest signal in the last ten seconds, packet or not.
+             */
+            strongestDbm?: number | null;
+        };
+        ReceiverDoc: {
+            board?: components["schemas"]["ReceiverBoardDoc"] | null;
+            /** @description The key that has to be entered on the receiver. */
+            key: string;
+            /** @description What was heard last, the newest first. */
+            packets: components["schemas"]["ReceiverPacketDoc"][];
+            /** Format: int32 */
+            port: number;
+        };
+        ReceiverPacketDoc: {
+            at: string;
+            /** @description What the device sent, still encrypted; `null` when the checksum is wrong. */
+            content?: string | null;
+            /** Format: int32 */
+            dbm: number;
+            /** Format: int64 */
+            number: number;
+            /** @description The bytes on air after the sync word. */
+            raw: string;
         };
         RestoreDeviceDoc: {
             name: string;
@@ -2061,6 +2114,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    get_receiver_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The radio receiver and what it heard last */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceiverAnswerDoc"];
                 };
             };
         };

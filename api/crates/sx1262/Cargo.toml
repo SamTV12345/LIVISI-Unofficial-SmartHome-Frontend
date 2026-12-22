@@ -1,0 +1,8 @@
+[package]
+name = "sx1262"
+version = "0.1.0"
+edition = "2024"
+description = "Driver for the Semtech SX1262, as far as listening to FSK packets needs it. It cannot send."
+
+[dependencies]
+embedded-hal = "1"

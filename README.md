@@ -112,6 +112,7 @@ Delete the old volume only when everything works.
 | `MATTER_ENABLED`, `HOMEKIT_ENABLED` | `false` | Whether the bridge is on at the very first start. After that the switch in the settings counts. |
 | `MATTER_PORT` | `5540` | Port of the Matter bridge |
 | `HOMEKIT_PORT` | `5541` | Port of the HomeKit bridge |
+| `RADIO_PORT` | closed | Port for a [radio receiver](firmware/README.md), e.g. `5542` |
 
 ## Matter and HomeKit
 
@@ -274,6 +275,7 @@ Notes:
 |---|---|
 | `api` | The gateway, written in Rust |
 | `ui-new` | The web interface, written in React |
+| `firmware` | A radio receiver on an ESP32 that hears the devices directly |
 | `mobile` | The mobile app, written with Expo |
 | `docs` | Notes on the controller's API |
 

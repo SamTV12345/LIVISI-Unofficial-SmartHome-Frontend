@@ -162,6 +162,7 @@ async fn it_refuses_to_start_without_a_database() {
         events_port: None,
         matter: BRIDGE_OFF,
         homekit: BRIDGE_OFF,
+        radio_port: None,
         auth: AuthSettings::Variables(HashMap::new()),
     };
     let result = Application::build_with(
@@ -187,16 +188,21 @@ async fn settings_come_from_the_environment() {
         std::env::set_var("BASE_URL", "http://10.0.0.43:8080");
         std::env::remove_var("LISTEN_ADDR");
         std::env::remove_var("SHC_EVENTS_PORT");
+        std::env::remove_var("RADIO_PORT");
     }
     let defaults = Settings::from_env().unwrap();
     assert_eq!(defaults.listen, "0.0.0.0:8000");
     assert_eq!(defaults.events_port, None);
+    // Nobody gets a door for a radio receiver without asking for it.
+    assert_eq!(defaults.radio_port, None);
     unsafe {
         std::env::set_var("SHC_EVENTS_PORT", "1234");
+        std::env::set_var("RADIO_PORT", "5542");
         std::env::set_var("LISTEN_ADDR", "127.0.0.1:9999");
     }
     let custom = Settings::from_env().unwrap();
     assert_eq!(custom.events_port, Some(1234));
+    assert_eq!(custom.radio_port, Some(5542));
     assert_eq!(custom.listen, "127.0.0.1:9999");
     unsafe {
         std::env::set_var("SHC_EVENTS_PORT", "not-a-port");
@@ -236,6 +242,7 @@ async fn settings_come_from_the_environment() {
             "KV_PATH",
             "LISTEN_ADDR",
             "SHC_EVENTS_PORT",
+            "RADIO_PORT",
             "MATTER_ENABLED",
             "MATTER_PORT",
         ] {

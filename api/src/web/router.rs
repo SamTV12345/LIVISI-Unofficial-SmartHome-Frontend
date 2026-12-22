@@ -11,6 +11,7 @@ use crate::web::device_keys::{export_device_keys, get_device_keys, put_device_ke
 use crate::web::handlers::*;
 use crate::web::health::{liveness_probe, readiness_probe};
 use crate::web::plugin_texts::get_message_templates;
+use crate::web::receiver::get_receiver;
 use crate::web::restore::{get_restore, start_restore, stop_restore};
 use crate::web::ui::{get_images, get_resources, get_ui_file, index, root_redirect, ui_redirect};
 use crate::web::ws::start_connection;
@@ -30,6 +31,7 @@ pub fn build(state: AppState) -> Router {
         .route("/sentry/test", post(test_sentry_notification))
         .route("/device-keys", get(get_device_keys).put(put_device_keys))
         .route("/device-keys/export", get(export_device_keys))
+        .route("/receiver", get(get_receiver))
         .route("/restore", get(get_restore))
         .route("/restore/start", post(start_restore))
         .route("/restore/stop", post(stop_restore))

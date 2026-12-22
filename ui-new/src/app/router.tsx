@@ -124,6 +124,10 @@ const homekitPage = page(
     () => import('@/features/settings/homekit/HomeKitPage'),
     (module) => module.HomeKitPage,
 )
+const receiverPage = page(
+    () => import('@/features/settings/receiver/ReceiverPage'),
+    (module) => module.ReceiverPage,
+)
 const deviceKeysPage = page(
     () => import('@/features/settings/keys/DeviceKeysPage'),
     (module) => module.DeviceKeysPage,
@@ -255,6 +259,7 @@ export const routes: RouteObject[] = [
                             { path: 'homekit', lazy: homekitPage },
                             { path: 'restore', lazy: restorePage },
                             { path: 'keys', lazy: deviceKeysPage },
+                            { path: 'receiver', lazy: receiverPage },
                             { path: 'factory-reset', lazy: factoryResetPage },
                             { path: 'sentry', lazy: sentryPage },
                             { path: 'events', lazy: eventsPage },

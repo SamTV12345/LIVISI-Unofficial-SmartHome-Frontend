@@ -21,8 +21,8 @@ use livisi_infrastructure::Database;
 use livisi_notifiers::HttpNotifier;
 use livisi_postgres::{
     PostgresAssetsRepository, PostgresDeviceKeysRepository, PostgresExposureStore,
-    PostgresPluginTextsRepository, PostgresSettingsRepository, PostgresSnapshotRepository,
-    PostgresUnrecognizedEvents,
+    PostgresPluginTextsRepository, PostgresReceiverKey, PostgresSettingsRepository,
+    PostgresSnapshotRepository, PostgresUnrecognizedEvents,
 };
 use livisi_restore::RestoreService;
 use livisi_sentry::application::SentryService;
@@ -34,6 +34,7 @@ use tokio::sync::mpsc;
 use crate::cli::Args;
 use crate::event_bus::{BusHomeEvents, subscribe_sentry, subscribe_snapshots};
 use crate::exposure::{ChangeBus, ShcHomeAccess};
+use crate::receiver::Receiver;
 use crate::restore::{ControllerDiscovery, ControllerTarget, SnapshotBlueprints, spawn_finds};
 use crate::web::auth::{AuthRuntime, Lookup, build_auth_runtime_from, process_env};
 use crate::web::device_keys::DeviceKeyStore;
@@ -63,6 +64,8 @@ pub(crate) struct AppState {
     pub plugin_texts: Arc<dyn PluginTextStore>,
     /// The device keys the user keeps here so they cannot get lost.
     pub device_keys: Arc<dyn DeviceKeyStore>,
+    /// The door for a radio receiver, if it is open.
+    pub receiver: Option<Receiver>,
     pub unrecognized_events: PostgresUnrecognizedEvents,
     pub auth_runtime: AuthRuntime,
 }
@@ -94,6 +97,8 @@ pub(crate) struct Settings {
     pub events_port: Option<u16>,
     pub matter: BridgeSettings,
     pub homekit: BridgeSettings,
+    /// The port for a radio receiver; without one there is no way in for it.
+    pub radio_port: Option<u16>,
     pub auth: AuthSettings,
 }
 
@@ -111,19 +116,24 @@ impl Settings {
             base_url: var("BASE_URL").map_err(|_| "BASE_URL must be set".to_string())?,
             listen: var("LISTEN_ADDR").unwrap_or_else(|_| "0.0.0.0:8000".to_string()),
             database_url: None,
-            events_port: match var("SHC_EVENTS_PORT") {
-                Ok(port) => Some(
-                    port.trim()
-                        .parse()
-                        .map_err(|_| format!("SHC_EVENTS_PORT '{port}' is not a port"))?,
-                ),
-                Err(_) => None,
-            },
+            events_port: port_from_env("SHC_EVENTS_PORT")?,
+            radio_port: port_from_env("RADIO_PORT")?,
             matter: BridgeSettings::from_env("MATTER", livisi_matter::DEFAULT_PORT)?,
             homekit: BridgeSettings::from_env("HOMEKIT", livisi_homekit::DEFAULT_PORT)?,
             auth: AuthSettings::Environment,
         })
     }
+}
+
+fn port_from_env(name: &str) -> Result<Option<u16>, String> {
+    var(name)
+        .ok()
+        .map(|port| {
+            port.trim()
+                .parse()
+                .map_err(|_| format!("{name} '{port}' is not a port"))
+        })
+        .transpose()
 }
 
 /// A bridge to another ecosystem, as the environment describes it.
@@ -244,6 +254,13 @@ impl Application {
             },
             tokio::runtime::Handle::current(),
         );
+        let receiver = match settings.radio_port {
+            Some(port) => {
+                let key = PostgresReceiverKey::new(database.clone()).await?;
+                Some(Receiver::open(port, &key).await?)
+            }
+            None => None,
+        };
         let snapshots = Snapshots::new(
             Arc::new(PostgresSnapshotRepository::new(database).await?),
             Arc::new(HomeConfig(state)),
@@ -316,6 +333,7 @@ impl Application {
             resource_base_url: base_url.replace(":8080", ""),
             plugin_texts,
             device_keys,
+            receiver,
             unrecognized_events,
             auth_runtime: match settings.auth {
                 AuthSettings::Environment => {

@@ -93,6 +93,7 @@ const SettingsPageContent = () => {
         connect: [
             {key: "matter", to: "/settings/matter", value: <ExposureState protocol="matter"/>},
             {key: "homekit", to: "/settings/homekit", value: <ExposureState protocol="homekit"/>},
+            {key: "receiver", to: "/settings/receiver"},
             {key: "email", to: "/settings/email"},
             {key: "monitoring", to: "/settings/sentry"},
             {key: "services", to: "/services"}

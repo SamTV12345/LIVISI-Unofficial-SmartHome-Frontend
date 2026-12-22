@@ -150,6 +150,7 @@ async fn the_openapi_document_lists_the_routes() {
         "/events/deliveries",
         "/events/unrecognized",
         "/data/capability",
+        "/receiver",
         "/device-keys",
         "/device-keys/export",
     ] {
