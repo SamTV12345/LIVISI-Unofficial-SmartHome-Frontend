@@ -5,6 +5,11 @@ use serde_json::{Value, json};
 
 use super::*;
 
+/// A device while nothing has moved.
+fn expose(id: &str, device: &DeviceStore) -> Option<ExposedDevice> {
+    super::expose(id, device, &Movements::default())
+}
+
 fn home_with(devices: Value, states: Value) -> Home {
     let mut home = Home::default();
     let devices: DeviceResponse = serde_json::from_value(devices).unwrap();
@@ -83,11 +88,11 @@ fn a_contact_reports_open_and_unknown_kinds_are_left_out() {
     let home = home_with(
         json!([
             device("WDS", "d1", "c1", "Window"),
-            device("WSD2", "d2", "c2", "Smoke")
+            device("WSC2", "d2", "c2", "Remote")
         ]),
         json!([
             state("c1", "isOpen", json!(true)),
-            state("c2", "isSmokeAlarm", json!(false))
+            state("c2", "index", json!(1))
         ]),
     );
     assert_eq!(
@@ -95,6 +100,50 @@ fn a_contact_reports_open_and_unknown_kinds_are_left_out() {
         vec![Ability::Contact { open: true }]
     );
     assert!(expose("d2", &home.devices["d2"]).is_none());
+}
+
+#[test]
+fn both_generations_of_smoke_detectors_tell_smoke_and_a_low_battery() {
+    let mut home = home_with(
+        json!([
+            device("WSD", "d1", "c1", "Hall"),
+            device("WSD2", "d2", "c2", "Kitchen")
+        ]),
+        json!([
+            // The siren is a switch of the same device and not what is offered.
+            json!({ "id": "c1", "state": {
+                "onState": { "value": true, "lastChanged": "2024-01-01T00:00:00Z" },
+                "isSmokeAlarm": { "value": false, "lastChanged": "2024-01-01T00:00:00Z" }
+            } }),
+            state("c2", "isSmokeAlarm", json!(true))
+        ]),
+    );
+    let own = json!({ "isBatteryLow": { "value": true, "lastChanged": "2024-01-01T00:00:00Z" } });
+    home.devices.get_mut("d2").unwrap().state = serde_json::from_value(own).unwrap();
+    let smoke = |alarm, battery_low| vec![Ability::Smoke { alarm, battery_low }];
+    let abilities = |id: &str| expose(id, &home.devices[id]).unwrap().abilities;
+    assert_eq!(abilities("d1"), smoke(false, false));
+    assert_eq!(abilities("d2"), smoke(true, true));
+}
+
+#[test]
+fn both_motion_detectors_are_quiet_whatever_they_counted_before_the_gateway_started() {
+    let home = home_with(
+        json!([
+            device("WMD", "d1", "c1", "Hall"),
+            device("WMDO", "d2", "c2", "Garden")
+        ]),
+        json!([
+            state("c1", "motionDetectedCount", json!(7)),
+            state("c2", "motionDetectedCount", json!(0))
+        ]),
+    );
+    for id in ["d1", "d2"] {
+        assert_eq!(
+            expose(id, &home.devices[id]).unwrap().abilities,
+            vec![Ability::Motion { detected: false }]
+        );
+    }
 }
 
 #[test]

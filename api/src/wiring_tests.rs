@@ -73,6 +73,12 @@ async fn flaky_webhook() -> (String, mpsc::UnboundedReceiver<String>) {
 }
 
 fn home_with_front_door() -> HomeService {
+    let state = json!({ "isOpen": { "value": false, "lastChanged": "2024-01-01T00:00:00Z" } });
+    home_with("WDS", "Front Door", state)
+}
+
+/// One device (`device-1`) with one capability (`cap-1`).
+fn home_with(kind: &str, name: &str, state: serde_json::Value) -> HomeService {
     // Nothing here talks to a controller; the port is only needed to be built.
     let controller: Arc<dyn Controller> = Arc::new(ShcController::new(ShcClient::new(
         "http://127.0.0.1:1".to_string(),
@@ -80,19 +86,19 @@ fn home_with_front_door() -> HomeService {
     let home = HomeService::new(controller, HomeState::new());
     let devices: DeviceResponse = serde_json::from_value(json!([{
         "manufacturer": "RWE",
-        "type": "WDS",
+        "type": kind,
         "version": "1.0",
         "product": "SHC.RWE",
         "serialNumber": "serial-1",
         "id": "device-1",
         "location": "/location/loc-1",
         "capabilities": ["/capability/cap-1"],
-        "config": { "name": "Front Door" }
+        "config": { "name": name }
     }]))
     .unwrap();
     let states: CapabilityStateResponse = serde_json::from_value(json!([{
         "id": "cap-1",
-        "state": { "isOpen": { "value": false, "lastChanged": "2024-01-01T00:00:00Z" } }
+        "state": state
     }]))
     .unwrap();
     home.state().write(|data| {
@@ -310,6 +316,66 @@ async fn an_event_of_the_shc_reaches_whoever_listens_for_exposed_devices() {
     };
     assert_eq!(device.name, "Front Door");
     assert_eq!(device.abilities, vec![Ability::Contact { open: true }]);
+}
+
+/// The clock is stopped and jumps to the next thing anybody waits for.
+#[tokio::test(start_paused = true)]
+async fn a_movement_counts_for_a_minute_and_a_further_one_starts_it_anew() {
+    use livisi_exposure::application::StateChanges;
+    use livisi_exposure::domain::{Ability, StateChange};
+    use tokio::time::Instant;
+
+    let state =
+        json!({ "motionDetectedCount": { "value": 7, "lastChanged": "2024-01-01T00:00:00Z" } });
+    let (events_tx, events_rx) = mpsc::channel(8);
+    let changes = crate::exposure::ChangeBus::new();
+    let mut stream = changes.subscribe();
+    crate::ingest::spawn(
+        events_rx,
+        home_with("WMD", "Hall", state),
+        Arc::new(NoEvents),
+        LiveFeed::new(),
+        changes,
+        mpsc::unbounded_channel().0,
+        mpsc::channel(1).0,
+    );
+    let send = async |properties: serde_json::Value| {
+        let event = json!({
+            "type": "StateChanged",
+            "namespace": "core.RWE",
+            "desc": "/desc",
+            "source": "/capability/cap-1",
+            "timestamp": "2024-01-02T00:00:00Z",
+            "properties": properties
+        });
+        let event = Received::read(&event.to_string());
+        events_tx.send(event).await.unwrap();
+    };
+    let start = Instant::now();
+    // What the next listener hears, and after how many seconds.
+    let mut next = async || {
+        let StateChange::Changed(device) = stream.next().await.unwrap() else {
+            panic!("the device did not change");
+        };
+        let [Ability::Motion { detected }] = device.abilities[..] else {
+            panic!("not a motion detector: {device:?}");
+        };
+        (detected, start.elapsed().as_secs())
+    };
+
+    // The brightness alone, or the same count once more, is no movement.
+    send(json!({ "luminance": 40 })).await;
+    assert_eq!(next().await, (false, 0));
+    send(json!({ "motionDetectedCount": 7 })).await;
+    assert_eq!(next().await, (false, 0));
+
+    send(json!({ "motionDetectedCount": 8 })).await;
+    assert_eq!(next().await, (true, 0));
+    tokio::time::sleep(Duration::from_secs(40)).await;
+    // The detector starts counting from the front at some point.
+    send(json!({ "motionDetectedCount": 0 })).await;
+    assert_eq!(next().await, (true, 40));
+    assert_eq!(next().await, (false, 100));
 }
 
 /// Publishes nowhere; these tests do not look at the durable bus.

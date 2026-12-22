@@ -12,9 +12,7 @@ use livisi_restore::Found;
 use tokio::sync::mpsc;
 use tokio::task::JoinHandle;
 
-use livisi_exposure::domain::StateChange;
-
-use crate::exposure::{ChangeBus, expose};
+use crate::exposure::ChangeBus;
 use crate::web::ws::LiveFeed;
 
 pub fn spawn(
@@ -35,6 +33,7 @@ pub fn spawn(
             let Some(mut event) = received.event else {
                 continue;
             };
+            let count_before = ChangeBus::count_before(&home, &event.source);
             let changes = home.apply_controller_event(&mut event);
 
             // The UI must not wait for the database.
@@ -46,11 +45,8 @@ pub fn spawn(
             }
 
             // Whoever exposes devices learns what the event meant for one.
-            if let Some(id) = &event.device
-                && let Some(device) =
-                    home.read(|home| home.devices.get(id).and_then(|d| expose(id, d)))
-            {
-                exposure.publish(StateChange::Changed(device));
+            if let Some(id) = &event.device {
+                exposure.device_changed(&home, id, &count_before);
             }
 
             // A device or room added, removed or moved in the SHC itself (not

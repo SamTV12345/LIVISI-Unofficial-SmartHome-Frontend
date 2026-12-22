@@ -232,6 +232,15 @@ async fn a_foreign_homekit_controller_can_pair_and_use_the_bridge() {
     let home = Arc::new(FakeHome {
         devices: Mutex::new(vec![
             device("a-window", "Fenster", Ability::Contact { open: false }),
+            device(
+                "a-smoke",
+                "Rauchmelder",
+                Ability::Smoke {
+                    alarm: false,
+                    battery_low: false,
+                },
+            ),
+            device("a-motion", "Flur", Ability::Motion { detected: false }),
             device("b-plug", "Stecker", Ability::Switch { on: true }),
             device(
                 "c-heating",
@@ -357,11 +366,41 @@ async fn a_foreign_homekit_controller_can_pair_and_use_the_bridge() {
         json!({"1": "LIVISI Bridge", "2": "Stecker", "3": "Heizung", "4": "Fenster"})
     );
 
+    // Smoke and motion reach a controller that subscribed, and motion ends again.
+    controller.ok(json!(["forget_reconnects"])).await;
+    for id in ["a-motion", "a-smoke"] {
+        let id = DeviceId::from(id);
+        service.select(&protocol(), &id, true).await.unwrap();
+    }
+    controller.ok(json!(["reconnected"])).await;
+    announced.becomes((3, true)).await;
+    let accessories = controller.ok(json!(["accessories"])).await;
+    assert_eq!(accessories["5"], "Flur");
+    assert_eq!(accessories["6"], "Rauchmelder");
+    let smoke = |alarm| Ability::Smoke {
+        alarm,
+        battery_low: false,
+    };
+    let motion = |detected| Ability::Motion { detected };
+    for aid in [5, 6] {
+        let failed = controller.ok(json!(["subscribe", aid, MAIN])).await;
+        assert_eq!(failed, json!([]));
+    }
+    for (id, ability, event) in [
+        ("a-smoke", smoke(true), json!([6, MAIN, 1])),
+        ("a-motion", motion(true), json!([5, MAIN, true])),
+        ("a-motion", motion(false), json!([5, MAIN, false])),
+        ("a-smoke", smoke(false), json!([6, MAIN, 0])),
+    ] {
+        home.set(id, ability);
+        assert_eq!(controller.ok(json!(["event"])).await, event);
+    }
+
     // Removed in the app, the bridge can be set up again at once.
     controller.ok(json!(["unpair"])).await;
-    announced.becomes((2, false)).await;
+    announced.becomes((3, false)).await;
     controller.ok(json!(["pair", code.manual_code])).await;
-    announced.becomes((2, true)).await;
+    announced.becomes((3, true)).await;
 
     // Switched off, the bridge closes its port; switched on again, the pairing is still good.
     let open = async || TcpListener::bind(("0.0.0.0", port)).await.is_err();

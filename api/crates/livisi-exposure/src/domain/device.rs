@@ -48,6 +48,10 @@ pub enum Ability {
     Contact { open: bool },
     /// A light. `brightness` is a percentage (0-100) and `None` for a light that can only be switched.
     Light { on: bool, brightness: Option<u8> },
+    /// A smoke detector. Read only.
+    Smoke { alarm: bool, battery_low: bool },
+    /// A motion detector: whether something moved a moment ago. Read only.
+    Motion { detected: bool },
 }
 
 /// The kind of an [`Ability`], without its value.
@@ -57,6 +61,8 @@ pub enum AbilityKind {
     Thermostat,
     Contact,
     Light,
+    Smoke,
+    Motion,
 }
 
 impl Ability {
@@ -66,6 +72,8 @@ impl Ability {
             Self::Thermostat { .. } => AbilityKind::Thermostat,
             Self::Contact { .. } => AbilityKind::Contact,
             Self::Light { .. } => AbilityKind::Light,
+            Self::Smoke { .. } => AbilityKind::Smoke,
+            Self::Motion { .. } => AbilityKind::Motion,
         }
     }
 }

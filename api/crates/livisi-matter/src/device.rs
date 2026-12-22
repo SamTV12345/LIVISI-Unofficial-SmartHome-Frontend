@@ -16,10 +16,16 @@ use rs_matter::dm::clusters::app::thermostat::{
 use rs_matter::dm::clusters::decl::boolean_state;
 use rs_matter::dm::clusters::decl::bridged_device_basic_information::{self, KeepActiveRequest};
 use rs_matter::dm::clusters::decl::level_control as level_cluster;
+use rs_matter::dm::clusters::decl::occupancy_sensing::{
+    self, OccupancyBitmap, OccupancySensorTypeBitmap, OccupancySensorTypeEnum,
+};
 use rs_matter::dm::clusters::decl::on_off as on_off_cluster;
+use rs_matter::dm::clusters::decl::smoke_co_alarm::{
+    self, AlarmStateEnum, AllClear, EndOfServiceEnum, ExpressedStateEnum, LowBattery, SmokeAlarm,
+};
 use rs_matter::dm::clusters::decl::thermostat as thermostat_cluster;
 use rs_matter::dm::{Cluster, Dataver, HandlerContext, InvokeContext, ReadContext};
-use rs_matter::error::Error;
+use rs_matter::error::{Error, ErrorCode};
 use rs_matter::tlv::{TLVBuilderParent, Utf8StrBuilder};
 use rs_matter::utils::sync::MaybeSend;
 use rs_matter::utils::timers::{Duration as MatterDuration, Timer};
@@ -29,7 +35,7 @@ use tokio::sync::mpsc::UnboundedSender;
 /// What the home last told about one device, as far as Matter shows it.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Reported {
-    /// Switched on (a plug, a light) or open (a contact). `None` until the home has said anything.
+    /// Switched on (a plug, a light), open (a contact), smoke or motion detected. `None` until the home has said anything.
     pub on: Option<bool>,
     /// The brightness of a dimmable light, in percent.
     pub percent: Option<u8>,
@@ -37,6 +43,8 @@ pub struct Reported {
     pub temperature: Option<i16>,
     /// The temperature a thermostat is set to, in 0.01 °C.
     pub target: Option<i16>,
+    /// The battery of a smoke detector is running low.
+    pub battery_low: bool,
 }
 
 /// Matter's temperatures are whole hundredths of a degree.
@@ -385,6 +393,263 @@ impl boolean_state::ClusterHandler for ContactHandler {
     }
 }
 
+/// What a controller shows of a smoke detector.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct SmokeState {
+    alarm: bool,
+    battery_low: bool,
+}
+
+/// What a smoke detector has to say besides its new state. Controllers build their warnings on it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum SmokeNews {
+    Alarm,
+    LowBattery,
+    AllClear,
+}
+
+impl SmokeState {
+    /// The one thing to show first.
+    fn expressed(self) -> ExpressedStateEnum {
+        match self {
+            Self { alarm: true, .. } => ExpressedStateEnum::SmokeAlarm,
+            Self {
+                battery_low: true, ..
+            } => ExpressedStateEnum::BatteryAlert,
+            _ => ExpressedStateEnum::Normal,
+        }
+    }
+
+    // LIVISI knows only "smoke" and "no smoke", so smoke is always the highest level.
+    fn smoke(self) -> AlarmStateEnum {
+        if self.alarm {
+            AlarmStateEnum::Critical
+        } else {
+            AlarmStateEnum::Normal
+        }
+    }
+
+    fn battery(self) -> AlarmStateEnum {
+        if self.battery_low {
+            AlarmStateEnum::Warning
+        } else {
+            AlarmStateEnum::Normal
+        }
+    }
+
+    fn news_since(self, before: Self) -> Vec<SmokeNews> {
+        let mut news = Vec::new();
+        if self.alarm && !before.alarm {
+            news.push(SmokeNews::Alarm);
+        }
+        if self.battery_low && !before.battery_low {
+            news.push(SmokeNews::LowBattery);
+        }
+        if self != before && self.expressed() == ExpressedStateEnum::Normal {
+            news.push(SmokeNews::AllClear);
+        }
+        news
+    }
+}
+
+/// A smoke detector as the Smoke CO Alarm cluster, without its carbon monoxide part.
+#[derive(Clone)]
+pub struct SmokeHandler {
+    dataver: Dataver,
+    endpoint: u16,
+    shared: Arc<Shared>,
+}
+
+impl SmokeHandler {
+    pub fn new(dataver: Dataver, endpoint: u16, shared: Arc<Shared>) -> Self {
+        Self {
+            dataver,
+            endpoint,
+            shared,
+        }
+    }
+
+    pub const fn adapt(self) -> smoke_co_alarm::HandlerAdaptor<Self> {
+        smoke_co_alarm::HandlerAdaptor(self)
+    }
+
+    fn state(&self) -> SmokeState {
+        let reported = self.shared.reported();
+        SmokeState {
+            alarm: reported.on == Some(true),
+            battery_low: reported.battery_low,
+        }
+    }
+
+    fn tell(&self, ctx: impl HandlerContext, news: SmokeNews, state: SmokeState) {
+        let told = match news {
+            SmokeNews::Alarm => SmokeAlarm::emit_for(&ctx, self.endpoint, |event| {
+                event.alarm_severity_level(state.smoke())?.end()
+            }),
+            SmokeNews::LowBattery => LowBattery::emit_for(&ctx, self.endpoint, |event| {
+                event.alarm_severity_level(state.battery())?.end()
+            }),
+            SmokeNews::AllClear => AllClear::emit_for(&ctx, self.endpoint, |event| event.end()),
+        };
+        // The new state is there to read all the same.
+        if let Err(error) = told {
+            log::warn!("Matter could not be told {news:?} of a smoke detector: {error:?}");
+        }
+    }
+}
+
+impl smoke_co_alarm::ClusterHandler for SmokeHandler {
+    const CLUSTER: Cluster<'static> = smoke_co_alarm::FULL_CLUSTER
+        .with_features(smoke_co_alarm::Feature::SMOKE_ALARM.bits())
+        .with_attrs(with!(required; smoke_co_alarm::AttributeId::SmokeState))
+        .with_cmds(with!())
+        .with_events(with!(
+            smoke_co_alarm::EventId::SmokeAlarm
+                | smoke_co_alarm::EventId::LowBattery
+                | smoke_co_alarm::EventId::AllClear
+        ));
+
+    fn dataver(&self) -> u32 {
+        self.dataver.get()
+    }
+
+    fn dataver_changed(&self) {
+        self.dataver.changed();
+    }
+
+    fn expressed_state(&self, _ctx: impl ReadContext) -> Result<ExpressedStateEnum, Error> {
+        Ok(self.state().expressed())
+    }
+
+    fn smoke_state(&self, _ctx: impl ReadContext) -> Result<AlarmStateEnum, Error> {
+        Ok(self.state().smoke())
+    }
+
+    fn battery_alert(&self, _ctx: impl ReadContext) -> Result<AlarmStateEnum, Error> {
+        Ok(self.state().battery())
+    }
+
+    // The home does not tell the following three, and Matter insists on an answer.
+    fn test_in_progress(&self, _ctx: impl ReadContext) -> Result<bool, Error> {
+        Ok(false)
+    }
+
+    fn hardware_fault_alert(&self, _ctx: impl ReadContext) -> Result<bool, Error> {
+        Ok(false)
+    }
+
+    fn end_of_service_alert(&self, _ctx: impl ReadContext) -> Result<EndOfServiceEnum, Error> {
+        Ok(EndOfServiceEnum::Normal)
+    }
+
+    fn handle_self_test_request(&self, _ctx: impl InvokeContext) -> Result<(), Error> {
+        Err(ErrorCode::CommandNotFound.into())
+    }
+
+    async fn run(&self, ctx: impl HandlerContext) -> Result<(), Error> {
+        let mut told = self.state();
+        loop {
+            Timer::after(POLL).await;
+            let state = self.state();
+            if state == told {
+                continue;
+            }
+            self.dataver_changed();
+            for attribute in [
+                smoke_co_alarm::AttributeId::ExpressedState,
+                smoke_co_alarm::AttributeId::SmokeState,
+                smoke_co_alarm::AttributeId::BatteryAlert,
+            ] {
+                ctx.notify_attr_changed(self.endpoint, Self::CLUSTER.id, attribute as _);
+            }
+            for news in state.news_since(told) {
+                self.tell(&ctx, news, state);
+            }
+            told = state;
+        }
+    }
+}
+
+/// A motion detector as the Occupancy Sensing cluster of an occupancy sensor.
+#[derive(Clone)]
+pub struct MotionHandler {
+    dataver: Dataver,
+    endpoint: u16,
+    shared: Arc<Shared>,
+}
+
+impl MotionHandler {
+    pub fn new(dataver: Dataver, endpoint: u16, shared: Arc<Shared>) -> Self {
+        Self {
+            dataver,
+            endpoint,
+            shared,
+        }
+    }
+
+    pub const fn adapt(self) -> occupancy_sensing::HandlerAdaptor<Self> {
+        occupancy_sensing::HandlerAdaptor(self)
+    }
+
+    fn occupied(&self) -> OccupancyBitmap {
+        if self.shared.reported().on == Some(true) {
+            OccupancyBitmap::OCCUPIED
+        } else {
+            OccupancyBitmap::empty()
+        }
+    }
+}
+
+impl occupancy_sensing::ClusterHandler for MotionHandler {
+    const CLUSTER: Cluster<'static> = occupancy_sensing::FULL_CLUSTER
+        .with_features(occupancy_sensing::Feature::PASSIVE_INFRARED.bits())
+        .with_attrs(with!(required))
+        .with_events(with!());
+
+    fn dataver(&self) -> u32 {
+        self.dataver.get()
+    }
+
+    fn dataver_changed(&self) {
+        self.dataver.changed();
+    }
+
+    fn occupancy(&self, _ctx: impl ReadContext) -> Result<OccupancyBitmap, Error> {
+        Ok(self.occupied())
+    }
+
+    fn occupancy_sensor_type(
+        &self,
+        _ctx: impl ReadContext,
+    ) -> Result<OccupancySensorTypeEnum, Error> {
+        Ok(OccupancySensorTypeEnum::PIR)
+    }
+
+    fn occupancy_sensor_type_bitmap(
+        &self,
+        _ctx: impl ReadContext,
+    ) -> Result<OccupancySensorTypeBitmap, Error> {
+        Ok(OccupancySensorTypeBitmap::PIR)
+    }
+
+    async fn run(&self, ctx: impl HandlerContext) -> Result<(), Error> {
+        let mut told = self.occupied();
+        loop {
+            Timer::after(POLL).await;
+            let occupied = self.occupied();
+            if occupied != told {
+                told = occupied;
+                self.dataver_changed();
+                ctx.notify_attr_changed(
+                    self.endpoint,
+                    Self::CLUSTER.id,
+                    occupancy_sensing::AttributeId::Occupancy as _,
+                );
+            }
+        }
+    }
+}
+
 /// Matter allows 32 characters for a label.
 fn label(name: &str) -> String {
     name.chars().take(32).collect()
@@ -557,6 +822,76 @@ mod tests {
             true,
         );
         assert!(contact.closed());
+    }
+
+    fn smoke(alarm: bool, battery_low: bool) -> SmokeState {
+        SmokeState { alarm, battery_low }
+    }
+
+    #[test]
+    fn a_smoke_detector_shows_smoke_before_a_low_battery() {
+        let shared = Arc::new(Shared::default());
+        let detector = SmokeHandler::new(Dataver::new(1), 2, shared.clone());
+        assert_eq!(detector.state(), smoke(false, false));
+        shared.update(
+            Reported {
+                on: Some(true),
+                battery_low: true,
+                ..Default::default()
+            },
+            true,
+        );
+        assert_eq!(detector.state().expressed(), ExpressedStateEnum::SmokeAlarm);
+        assert_eq!(detector.state().smoke(), AlarmStateEnum::Critical);
+        assert_eq!(detector.state().battery(), AlarmStateEnum::Warning);
+        assert_eq!(
+            smoke(false, true).expressed(),
+            ExpressedStateEnum::BatteryAlert
+        );
+        assert_eq!(smoke(false, false).expressed(), ExpressedStateEnum::Normal);
+    }
+
+    #[test]
+    fn a_smoke_detector_tells_what_is_new_and_the_all_clear_only_once_everything_is_fine() {
+        use SmokeNews::{Alarm, AllClear, LowBattery};
+        for (before, now, news) in [
+            (smoke(false, false), smoke(true, false), vec![Alarm]),
+            (smoke(true, false), smoke(true, true), vec![LowBattery]),
+            (smoke(true, true), smoke(false, true), vec![]),
+            (smoke(false, true), smoke(false, false), vec![AllClear]),
+            (smoke(true, false), smoke(false, false), vec![AllClear]),
+            (smoke(false, false), smoke(false, false), vec![]),
+        ] {
+            assert_eq!(now.news_since(before), news, "{before:?} -> {now:?}");
+        }
+    }
+
+    #[test]
+    fn a_motion_detector_is_occupied_while_the_home_reports_motion() {
+        let shared = Arc::new(Shared::default());
+        let detector = MotionHandler::new(Dataver::new(1), 2, shared.clone());
+        assert_eq!(detector.occupied(), OccupancyBitmap::empty());
+        let reported = Reported {
+            on: Some(true),
+            ..Default::default()
+        };
+        shared.update(reported, true);
+        assert_eq!(detector.occupied(), OccupancyBitmap::OCCUPIED);
+    }
+
+    #[test]
+    fn the_detectors_offer_every_attribute_matter_wants_and_nothing_they_cannot_answer() {
+        fn attributes(cluster: &Cluster<'_>) -> Vec<u32> {
+            let ids = cluster.attributes().map(|attribute| attribute.id);
+            // From here on the global ones, which every cluster has.
+            ids.filter(|id| *id < 0xF000).collect()
+        }
+        // Expressed state, smoke, battery, test, hardware fault, end of service.
+        let smoke = <SmokeHandler as smoke_co_alarm::ClusterHandler>::CLUSTER;
+        assert_eq!(attributes(&smoke), [0, 1, 3, 5, 6, 7]);
+        assert_eq!(smoke.commands().count(), 0);
+        let motion = <MotionHandler as occupancy_sensing::ClusterHandler>::CLUSTER;
+        assert_eq!(attributes(&motion), [0, 1, 2]);
     }
 
     #[test]

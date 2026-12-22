@@ -202,7 +202,7 @@ impl Application {
         let changes = ChangeBus::new();
         let exposure_store = Arc::new(PostgresExposureStore::new(database.clone()).await?);
         let exposure = Arc::new(ExposureService::new(
-            Arc::new(ShcHomeAccess::new(home.clone())),
+            Arc::new(ShcHomeAccess::new(home.clone(), &changes)),
             Arc::new(changes.clone()),
             exposure_store.clone(),
         ));

@@ -16,6 +16,10 @@ use livisi_home::domain::interaction::{FieldValue, ValueItem};
 use livisi_home::domain::livisi_response_type::LivisResponseType;
 use tokio::sync::broadcast;
 
+mod motion;
+
+use motion::Movements;
+
 /// Plug sockets and in-wall switches: they have an `onState`.
 const SWITCH_TYPES: [&str; 4] = ["PSS", "PSSO", "ISS", "ISS2"];
 /// The room climate control holds the setpoint in `setpointTemperature`.
@@ -25,6 +29,12 @@ const THERMOSTAT_TYPE: &str = "VRCC";
 const RADIATOR_TYPE: &str = "RST";
 const RADIATOR_SETPOINT: &str = "pointTemperature";
 const CONTACT_TYPE: &str = "WDS";
+/// The first and the second generation of the smoke detector.
+const SMOKE_TYPES: [&str; 2] = ["WSD", "WSD2"];
+/// The motion detectors for inside and outside.
+const MOTION_TYPES: [&str; 2] = ["WMD", "WMDO"];
+/// Goes up with every movement.
+const MOTION_COUNT: &str = "motionDetectedCount";
 /// The in-wall dimmer: a `dimLevel` from 0 to 100.
 const DIMMER_TYPE: &str = "ISD2";
 /// Philips Hue lights behind the controller. A Luminaire has an upper and a lower light with
@@ -70,15 +80,16 @@ fn number(device: &DeviceStore, key: &str) -> Option<f32> {
     }
 }
 
-fn reachable(device: &DeviceStore) -> bool {
-    match device
-        .state
-        .as_ref()
-        .and_then(|state| state.get("isReachable"))
-    {
-        Some(value) => !matches!(field(value), Some(FieldValue::BooleanValue(false))),
-        None => true,
+/// What the device says about itself, rather than about what it measures.
+fn own_state(device: &DeviceStore, key: &str) -> Option<bool> {
+    match field(device.state.as_ref()?.get(key)?)? {
+        FieldValue::BooleanValue(value) => Some(*value),
+        _ => None,
     }
+}
+
+fn reachable(device: &DeviceStore) -> bool {
+    own_state(device, "isReachable") != Some(false)
 }
 
 fn percent(value: f32) -> u8 {
@@ -100,7 +111,7 @@ fn light(device: &DeviceStore) -> Option<Ability> {
 }
 
 /// The device in neutral terms, or `None` when it has nothing to expose.
-pub(crate) fn expose(id: &str, device: &DeviceStore) -> Option<ExposedDevice> {
+fn expose(id: &str, device: &DeviceStore, movements: &Movements) -> Option<ExposedDevice> {
     let ability = match device.r#type.as_str() {
         kind if SWITCH_TYPES.contains(&kind) => Ability::Switch {
             on: boolean(device, "onState")?,
@@ -123,6 +134,16 @@ pub(crate) fn expose(id: &str, device: &DeviceStore) -> Option<ExposedDevice> {
         CONTACT_TYPE => Ability::Contact {
             open: boolean(device, "isOpen")?,
         },
+        kind if SMOKE_TYPES.contains(&kind) => Ability::Smoke {
+            alarm: boolean(device, "isSmokeAlarm")?,
+            battery_low: own_state(device, "isBatteryLow") == Some(true),
+        },
+        kind if MOTION_TYPES.contains(&kind) => {
+            number(device, MOTION_COUNT)?;
+            Ability::Motion {
+                detected: movements.recent(id),
+            }
+        }
         kind if kind == DIMMER_TYPE || HUE_LIGHT_TYPES.contains(&kind) => light(device)?,
         _ => return None,
     };
@@ -217,11 +238,15 @@ fn action_for(device: &DeviceStore, command: Command) -> Result<ActionPost, Acce
 #[derive(Clone)]
 pub(crate) struct ShcHomeAccess {
     home: HomeService,
+    movements: Movements,
 }
 
 impl ShcHomeAccess {
-    pub(crate) fn new(home: HomeService) -> Self {
-        Self { home }
+    pub(crate) fn new(home: HomeService, changes: &ChangeBus) -> Self {
+        Self {
+            home,
+            movements: changes.movements.clone(),
+        }
     }
 }
 
@@ -231,7 +256,7 @@ impl HomeAccess for ShcHomeAccess {
         let mut devices: Vec<ExposedDevice> = self.home.read(|home| {
             home.devices
                 .iter()
-                .filter_map(|(id, device)| expose(id, device))
+                .filter_map(|(id, device)| expose(id, device, &self.movements))
                 .collect()
         });
         devices.sort_by(|a, b| a.name.cmp(&b.name).then_with(|| a.id.cmp(&b.id)));
@@ -259,17 +284,72 @@ impl HomeAccess for ShcHomeAccess {
 #[derive(Clone)]
 pub(crate) struct ChangeBus {
     sender: broadcast::Sender<StateChange>,
+    movements: Movements,
 }
+
+/// What a motion detector had counted before an event was applied to the home.
+pub(crate) struct CountBefore(Option<f32>);
 
 impl ChangeBus {
     pub(crate) fn new() -> Self {
         Self {
             sender: broadcast::channel(256).0,
+            movements: Movements::default(),
+        }
+    }
+
+    /// To be asked before the event of `source` (`/capability/...`) is applied, and handed to
+    /// [`Self::device_changed`] afterwards.
+    pub(crate) fn count_before(home: &HomeService, source: &str) -> CountBefore {
+        CountBefore(home.read(|home| {
+            home.devices
+                .values()
+                .filter(|device| MOTION_TYPES.contains(&device.r#type.as_str()))
+                .find(|device| {
+                    let capabilities = device.capabilities.as_ref();
+                    capabilities.is_some_and(|all| all.iter().any(|one| one == source))
+                })
+                .and_then(|device| number(device, MOTION_COUNT))
+        }))
+    }
+
+    /// Tells the listeners how a device is now, and once more when its movement is over.
+    pub(crate) fn device_changed(&self, home: &HomeService, id: &str, before: &CountBefore) {
+        // The count starts again at 0 at some point, so any other count is a movement. An event
+        // about something else, such as the brightness, leaves it as it was.
+        let moved = home.read(|home| {
+            home.devices
+                .get(id)
+                .filter(|device| MOTION_TYPES.contains(&device.r#type.as_str()))
+                .and_then(|device| number(device, MOTION_COUNT))
+                .is_some_and(|now| before.0 != Some(now))
+        });
+        if moved {
+            self.movements.saw(id);
+            let (bus, home, id) = (self.clone(), home.clone(), id.to_owned());
+            tokio::spawn(async move {
+                tokio::time::sleep(motion::HOLD).await;
+                // With another movement in between, the task of that one tells.
+                if !bus.movements.recent(&id) {
+                    bus.publish_device(&home, &id);
+                }
+            });
+        }
+        self.publish_device(home, id);
+    }
+
+    fn publish_device(&self, home: &HomeService, id: &str) {
+        let device = home.read(|home| {
+            let device = home.devices.get(id)?;
+            expose(id, device, &self.movements)
+        });
+        if let Some(device) = device {
+            self.publish(StateChange::Changed(device));
         }
     }
 
     /// Nobody listening is fine: nothing is kept for later.
-    pub(crate) fn publish(&self, change: StateChange) {
+    fn publish(&self, change: StateChange) {
         let _ = self.sender.send(change);
     }
 }

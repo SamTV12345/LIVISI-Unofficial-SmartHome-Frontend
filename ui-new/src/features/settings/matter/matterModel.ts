@@ -2,18 +2,12 @@ import type {components} from "@/lib/api/schema";
 
 export type MatterDevice = components["schemas"]["ExposureDeviceDoc"];
 
-export type DeviceKind = "light" | "contact" | "thermostat" | "switch";
+const KINDS = ["light", "contact", "smoke", "motion", "thermostat"] as const;
+export type DeviceKind = (typeof KINDS)[number] | "switch";
 
 /** What the person sees a device as; a light wins over a switch because a dimmer can be both. */
-export const deviceKind = (device: MatterDevice): DeviceKind => {
-    if (device.abilities.includes("light")) {
-        return "light";
-    }
-    if (device.abilities.includes("contact")) {
-        return "contact";
-    }
-    return device.abilities.includes("thermostat") ? "thermostat" : "switch";
-};
+export const deviceKind = (device: MatterDevice): DeviceKind =>
+    KINDS.find((kind) => device.abilities.includes(kind)) ?? "switch";
 
 export type RoomGroup = {
     /** `null` for devices without a room; shown last. */

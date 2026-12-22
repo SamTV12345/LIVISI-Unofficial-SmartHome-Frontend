@@ -485,6 +485,8 @@ fn ability_name(ability: &Ability) -> &'static str {
         Ability::Thermostat { .. } => "thermostat",
         Ability::Contact { .. } => "contact",
         Ability::Light { .. } => "light",
+        Ability::Smoke { .. } => "smoke",
+        Ability::Motion { .. } => "motion",
     }
 }
 

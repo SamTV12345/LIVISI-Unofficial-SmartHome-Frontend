@@ -1,7 +1,8 @@
 //! Adapter: shows the devices selected for `matter` to Matter controllers.
 //!
 //! The gateway is the Matter node (a bridge) and each selected device is a bridged endpoint:
-//! plugs, lights (dimmable or not), window contacts and the heating of a room.
+//! plugs, lights (dimmable or not), window contacts, smoke and motion detectors and the heating
+//! of a room.
 //! Everything that is not Matter lives behind the ports of `livisi-exposure`. The node listens on
 //! a port of its own and announces itself by mDNS only while at least one device is selected.
 
@@ -115,6 +116,8 @@ enum Kind {
     Contact,
     /// The heating of a room.
     Thermostat,
+    Smoke,
+    Motion,
 }
 
 fn kind_of(device: &ExposedDevice) -> Option<Kind> {
@@ -127,6 +130,8 @@ fn kind_of(device: &ExposedDevice) -> Option<Kind> {
         Ability::Light { .. } => Kind::Lamp,
         Ability::Contact { .. } => Kind::Contact,
         Ability::Thermostat { .. } => Kind::Thermostat,
+        Ability::Smoke { .. } => Kind::Smoke,
+        Ability::Motion { .. } => Kind::Motion,
     })
 }
 
@@ -146,6 +151,11 @@ fn reported_of(device: &ExposedDevice) -> Reported {
             }
             // For a contact the state is "open".
             Ability::Contact { open } => reported.on = Some(*open),
+            Ability::Smoke { alarm, battery_low } => {
+                reported.on = Some(*alarm);
+                reported.battery_low = *battery_low;
+            }
+            Ability::Motion { detected } => reported.on = Some(*detected),
             Ability::Thermostat { current, target } => {
                 reported.temperature = current.map(centi_degrees);
                 reported.target = target.map(centi_degrees);
@@ -313,6 +323,8 @@ fn serve(
                 LevelHooks::new(shared.clone(), commands),
             ),
             Kind::Contact => Hooks::Contact,
+            Kind::Smoke => Hooks::Smoke,
+            Kind::Motion => Hooks::Motion,
             Kind::Thermostat => Hooks::Thermostat(ThermostatDevice::new(shared.clone(), commands)),
         };
         bridged.push(Bridged {
@@ -510,6 +522,17 @@ mod tests {
             kind(vec![Ability::Contact { open: false }]),
             Some(Kind::Contact)
         );
+        assert_eq!(
+            kind(vec![Ability::Smoke {
+                alarm: false,
+                battery_low: false
+            }]),
+            Some(Kind::Smoke)
+        );
+        assert_eq!(
+            kind(vec![Ability::Motion { detected: false }]),
+            Some(Kind::Motion)
+        );
     }
 
     #[test]
@@ -558,6 +581,24 @@ mod tests {
                 ..Default::default()
             }
         );
+        assert_eq!(
+            reported(vec![Ability::Smoke {
+                alarm: true,
+                battery_low: true
+            }]),
+            Reported {
+                on: Some(true),
+                battery_low: true,
+                ..Default::default()
+            }
+        );
+        assert_eq!(
+            reported(vec![Ability::Motion { detected: true }]),
+            Reported {
+                on: Some(true),
+                ..Default::default()
+            }
+        );
         // For a contact the state is "open".
         assert_eq!(
             reported(vec![Ability::Contact { open: true }]),
@@ -596,11 +637,11 @@ mod tests {
         assert_eq!(pairing_info(&store).await, Ok(None));
     }
 
-    /// Starts the node for real, with the heating of a room next to a lamp. `rs-matter` checks the
+    /// Starts the node for real, with the heating of a room, a lamp and the detectors. `rs-matter` checks the
     /// configuration of each cluster while the node starts and panics on a wrong one, which would
     /// take the Matter thread down; nothing else runs this check.
     #[tokio::test(flavor = "multi_thread")]
-    async fn the_node_starts_and_keeps_running_with_a_thermostat() {
+    async fn the_node_starts_and_keeps_running() {
         // The node talks IPv6; where the machine has none (some sandboxes) there is nothing to test.
         if std::net::UdpSocket::bind("[::]:0").is_err() {
             eprintln!("skipped: this machine has no IPv6");
@@ -609,7 +650,7 @@ mod tests {
         let store: Arc<dyn ProtocolStore> = Arc::new(Memory::default());
         let pairing = pairing(store.as_ref()).await.unwrap();
         let (commands, _inbox) = mpsc::unbounded_channel();
-        let bridged: Vec<Bridged> = [(2, "heating"), (3, "lamp")]
+        let bridged: Vec<Bridged> = [(2, "heating"), (3, "lamp"), (4, "smoke"), (5, "motion")]
             .into_iter()
             .map(|(endpoint, name)| {
                 let shared = Arc::new(Shared::default());
@@ -621,14 +662,17 @@ mod tests {
                     },
                     true,
                 );
-                let hooks = if endpoint == 2 {
-                    Hooks::Thermostat(ThermostatDevice::new(shared.clone(), commands.clone()))
-                } else {
-                    Hooks::Lamp(LightHooks::new(
+                let hooks = match name {
+                    "heating" => {
+                        Hooks::Thermostat(ThermostatDevice::new(shared.clone(), commands.clone()))
+                    }
+                    "smoke" => Hooks::Smoke,
+                    "motion" => Hooks::Motion,
+                    _ => Hooks::Lamp(LightHooks::new(
                         shared.clone(),
                         commands.clone(),
                         Command::SetLight,
-                    ))
+                    )),
                 };
                 Bridged {
                     endpoint,
