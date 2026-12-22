@@ -6,6 +6,7 @@ import { createRoot, Root } from "react-dom/client";
 import { SettingsPage } from "@/features/settings/SettingsPage";
 import { allThingsQueryKey } from "@/app/allThings";
 import { queryClient } from "@/app/queryClient";
+import { apiQueryClient } from "@/lib/api/openapiClient";
 import type { AllThingsResponse } from "@/models/AllThings";
 import { worker } from "@/test/msw/browser";
 import { TestProviders } from "@/test/renderWithProviders";
@@ -70,6 +71,10 @@ describe("SettingsPage", () => {
 
     await userEvent.click(ejectUsbButton);
 
+    // The button is also disabled while the request is running. Ending there would let its answer
+    // arrive in the next test.
+    const usbStorage = apiQueryClient.queryOptions("get", "/usb_storage").queryKey;
+    await expect.poll(() => queryClient.getQueryData(usbStorage)).toEqual({ external_storage: false });
     await expect.element(page.getByRole("button", { name: /eject usb/i })).toBeDisabled();
   });
 
