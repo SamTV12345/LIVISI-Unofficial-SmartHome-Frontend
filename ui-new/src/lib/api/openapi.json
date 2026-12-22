@@ -1547,6 +1547,17 @@
           "sgtin"
         ],
         "properties": {
+          "device": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PairedDeviceDoc",
+                "description": "The paired device with this serial number; `null` when there is none."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "serialNo": {
             "type": "string"
           },
@@ -1558,7 +1569,9 @@
       "DeviceKeysDoc": {
         "type": "object",
         "required": [
-          "devices"
+          "devices",
+          "missing",
+          "homeKnown"
         ],
         "properties": {
           "devices": {
@@ -1567,6 +1580,17 @@
               "$ref": "#/components/schemas/DeviceKeyDoc"
             },
             "description": "The devices a key is stored for; the keys themselves are not listed."
+          },
+          "homeKnown": {
+            "type": "boolean",
+            "description": "Whether the devices of the home are known; if not, a key without a device says nothing."
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PairedDeviceDoc"
+            },
+            "description": "The paired devices that come with a key, but no key is stored for them."
           }
         }
       },
@@ -2264,6 +2288,35 @@
             "type": "string"
           },
           "scope": {
+            "type": "string"
+          }
+        }
+      },
+      "PairedDeviceDoc": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "type",
+          "serialNo"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "room": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "serialNo": {
+            "type": "string"
+          },
+          "type": {
             "type": "string"
           }
         }

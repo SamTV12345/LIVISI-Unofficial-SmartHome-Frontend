@@ -161,8 +161,14 @@
       "upload_failed": "La liste n'a pas pu être enregistrée.",
       "download_failed": "La liste n'a pas pu être téléchargée.",
       "load_failed": "Les clés n'ont pas pu être chargées.",
-      "list_title": "Appareils enregistrés",
-      "empty": "Aucune clé enregistrée pour l'instant."
+      "list_title": "Clés enregistrées",
+      "empty": "Aucune clé enregistrée pour l'instant.",
+      "missing_title_one": "Une clé manque",
+      "missing_title_other": "{{count}} clés manquent",
+      "missing_description": "Ces appareils sont appairés mais absents de votre liste. Sans clé, il sera peut-être impossible de les appairer à nouveau après une réinitialisation de la centrale.",
+      "none_missing": "Tous les appareils radio appairés ont une clé.",
+      "not_paired": "Aucun appareil appairé",
+      "home_unknown": "Les appareils de la centrale ne sont pas connus pour le moment. Les clés manquantes ne pourront être indiquées que lorsqu'elle sera de nouveau joignable."
     },
     "devices": {
       "title": "Appareils",

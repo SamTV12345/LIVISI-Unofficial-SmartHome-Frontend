@@ -2014,8 +2014,14 @@
       "upload_failed": "Die Liste konnte nicht gespeichert werden.",
       "download_failed": "Die Liste konnte nicht heruntergeladen werden.",
       "load_failed": "Die Geräteschlüssel konnten nicht geladen werden.",
-      "list_title": "Gespeicherte Geräte",
-      "empty": "Noch keine Schlüssel gespeichert."
+      "list_title": "Gespeicherte Schlüssel",
+      "empty": "Noch keine Schlüssel gespeichert.",
+      "missing_title_one": "Ein Schlüssel fehlt",
+      "missing_title_other": "{{count}} Schlüssel fehlen",
+      "missing_description": "Diese Geräte sind gekoppelt, aber in deiner Liste nicht enthalten. Ohne Schlüssel lassen sie sich nach einem Zurücksetzen der Zentrale womöglich nicht wieder anlernen.",
+      "none_missing": "Alle gekoppelten Funkgeräte haben einen Schlüssel.",
+      "not_paired": "Kein gekoppeltes Gerät",
+      "home_unknown": "Die Geräte der Zentrale sind gerade nicht bekannt. Welche Schlüssel fehlen, lässt sich erst sagen, wenn sie wieder erreichbar ist."
     },
     "devices": {
       "title": "Geräte",

@@ -168,8 +168,14 @@
       "upload_failed": "The list could not be stored.",
       "download_failed": "The list could not be downloaded.",
       "load_failed": "The device keys could not be loaded.",
-      "list_title": "Stored devices",
-      "empty": "No keys are stored yet."
+      "list_title": "Stored keys",
+      "empty": "No keys are stored yet.",
+      "missing_title_one": "One key is missing",
+      "missing_title_other": "{{count}} keys are missing",
+      "missing_description": "These devices are paired but not in your list. Without a key it may not be possible to pair them again after the controller was reset.",
+      "none_missing": "Every paired radio device has a key.",
+      "not_paired": "No paired device",
+      "home_unknown": "The devices of the controller are not known right now. Which keys are missing can only be said once it is reachable again."
     },
     "devices": {
       "title": "Devices",
