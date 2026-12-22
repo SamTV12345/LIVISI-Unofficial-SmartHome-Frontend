@@ -1873,6 +1873,15 @@ export interface operations {
                     "text/plain": string;
                 };
             };
+            /** @description Too many attempts */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
         };
     };
     get_messages_doc: {

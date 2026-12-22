@@ -40,15 +40,10 @@ async fn basic_auth_protects_the_api_but_not_health_ui_or_login() {
         "Basic realm=\"LIVISI\""
     );
 
-    for path in [
-        "/health/live",
-        "/health/ready",
-        "/api/server",
-        "/ui/",
-        "/api-docs/openapi.json",
-    ] {
+    for path in ["/health/live", "/health/ready", "/api/server", "/ui/"] {
         assert_eq!(gateway.status_of(path).await, 200, "{path} must stay open");
     }
+    assert_eq!(gateway.status_of("/api-docs/openapi.json").await, 401);
 
     let (status, _) = gateway
         .send(
@@ -132,6 +127,59 @@ async fn the_login_endpoint_checks_the_basic_credentials() {
         .post("/login", json!({"username": "sam", "password": "nope"}))
         .await;
     assert_eq!(status, 401);
+}
+
+#[tokio::test]
+async fn whoever_tries_many_passwords_is_turned_away_at_the_login_and_at_the_api() {
+    let gateway = Gateway::start_with(Options {
+        auth: basic("sam", "geheim"),
+        ..Options::default()
+    })
+    .await;
+    let get = |header: Option<String>, client: &str| {
+        let request = gateway
+            .http
+            .get(gateway.url("/status"))
+            .header("x-forwarded-for", client);
+        match header {
+            Some(header) => request.header("authorization", header),
+            None => request,
+        }
+    };
+    // Without a login at all there is nothing to guess.
+    for _ in 0..20 {
+        assert_eq!(gateway.send(get(None, "203.0.113.1")).await.0, 401);
+    }
+    // Half of the guesses at the API, half at the login: they count together.
+    for guess in 0..5 {
+        let header = basic_header("sam", &format!("api-{guess}"));
+        let (status, _) = gateway.send(get(Some(header), "203.0.113.1")).await;
+        assert_eq!(status, 401);
+    }
+    let login = |password: String| {
+        gateway
+            .http
+            .post(gateway.url("/login"))
+            .header("x-forwarded-for", "203.0.113.1")
+            .json(&json!({"username": "sam", "password": password}))
+    };
+    for guess in 0..5 {
+        let (status, _) = gateway.send(login(format!("login-{guess}"))).await;
+        assert_eq!(status, 401);
+    }
+    let response = login("geheim".to_string()).send().await.unwrap();
+    assert_eq!(response.status(), 429);
+    let wait: u64 = response.headers()["retry-after"]
+        .to_str()
+        .unwrap()
+        .parse()
+        .unwrap();
+    assert!((1..=60).contains(&wait), "{wait}");
+    let right = Some(basic_header("sam", "geheim"));
+    let (status, _) = gateway.send(get(right.clone(), "203.0.113.1")).await;
+    assert_eq!(status, 429);
+    let (status, _) = gateway.send(get(right, "203.0.113.2")).await;
+    assert_eq!(status, 200, "somebody else can still log in");
 }
 
 #[tokio::test]

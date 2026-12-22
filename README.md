@@ -138,6 +138,8 @@ environment:
   - BASIC_PASSWORD=<your-login-password>
 ```
 
+After 10 different wrong logins within a minute, a client is turned away until that minute is over.
+
 ### OIDC
 
 ```yaml

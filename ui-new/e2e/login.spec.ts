@@ -40,4 +40,15 @@ test.describe("a gateway with basic authentication", () => {
         await page.locator("button[type=submit]").click();
         await expect(page).toHaveURL(/logincom/);
     });
+
+    test("says so when there were too many attempts", async ({page}) => {
+        await page.route("**/login", (route) => route.request().method() === "POST"
+            ? route.fulfill({status: 429, contentType: "application/json", body: JSON.stringify("Too many attempts")})
+            : route.continue());
+        await page.goto(`${base}/ui/logincom`);
+        await page.getByLabel(/user|benutzer/i).first().fill("sam");
+        await page.getByLabel(/pass/i).first().fill("geheim");
+        await page.locator("button[type=submit]").click();
+        await expect(page.getByText(/too many attempts/i).first()).toBeVisible();
+    });
 });

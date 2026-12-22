@@ -488,6 +488,7 @@
       "submit": "Log in",
       "toast_failed_description": "Please check your credentials.",
       "toast_failed_title": "Login Failed",
+      "toast_too_many": "Too many attempts. Please try again in a minute.",
       "username_description": "Username for login.",
       "username_label": "Username",
       "username_placeholder": "Username"

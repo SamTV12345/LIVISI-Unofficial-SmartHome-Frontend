@@ -138,6 +138,25 @@ async fn images_are_a_502_when_the_shc_cannot_be_reached() {
     assert_eq!(gateway.status_of("/images/never/seen.svg").await, 502);
 }
 
+#[tokio::test]
+async fn what_the_shc_does_not_have_is_not_kept() {
+    let gateway = Gateway::start().await;
+    let path = "/images/devices/new.svg";
+    for (status, answer) in [(404, 404), (500, 502)] {
+        gateway.mock.fail("GET", path, status, json!({}), Some(1));
+        assert_eq!(gateway.status_of(path).await, answer);
+    }
+    assert_eq!(gateway.status_of(path).await, 200, "there it is after all");
+
+    // Other names for the same file do not even reach the SHC.
+    gateway.mock.clear_requests();
+    for other in ["new.svg%3F1", "new.svg%231", "%256eew.svg"] {
+        let other = format!("/images/devices/{other}");
+        assert_eq!(gateway.status_of(&other).await, 400, "{other}");
+    }
+    assert!(gateway.mock.requests().is_empty());
+}
+
 fn plugin(id: &str, version: &str, product: &str, title: &str) -> Value {
     json!({
         "id": id,

@@ -6,10 +6,12 @@
 
 use std::env::var;
 use std::fs;
+use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
 
 use axum::Router;
+use axum::extract::connect_info::IntoMakeServiceWithConnectInfo;
 use livisi_events::{EventBus, EventBusConfig, ProcessorHandle};
 use livisi_exposure::application::{ExposureService, ProtocolStore};
 use livisi_exposure::domain::Protocol;
@@ -37,7 +39,7 @@ use crate::web::auth::{AuthRuntime, Lookup, build_auth_runtime_from, process_env
 use crate::web::device_keys::DeviceKeyStore;
 use crate::web::health::shutdown_signal;
 use crate::web::plugin_texts::PluginTextStore;
-use crate::web::ui::AssetStore;
+use crate::web::ui::{AssetSource, AssetStore};
 use crate::web::ws::LiveFeed;
 use crate::{bridge_watch, ingest, web};
 
@@ -57,6 +59,7 @@ pub(crate) struct AppState {
     pub matter_control: livisi_matter::MatterControl,
     pub assets: Arc<dyn AssetStore>,
     pub resource_base_url: String,
+    pub asset_source: AssetSource,
     pub plugin_texts: Arc<dyn PluginTextStore>,
     /// The device keys the user keeps here so they cannot get lost.
     pub device_keys: Arc<dyn DeviceKeyStore>,
@@ -309,6 +312,7 @@ impl Application {
             protocol_store: exposure_store,
             matter_control,
             assets,
+            asset_source: AssetSource::default(),
             resource_base_url: base_url.replace(":8080", ""),
             plugin_texts,
             device_keys,
@@ -338,7 +342,7 @@ impl Application {
             self.listen
         );
         let listener = tokio::net::TcpListener::bind(&self.listen).await?;
-        let served = axum::serve(listener, self.router)
+        let served = axum::serve(listener, with_peer(self.router))
             .with_graceful_shutdown(shutdown_signal())
             .await;
         self.processor.stop(Duration::from_secs(10)).await;
@@ -351,9 +355,14 @@ impl Application {
     pub fn serve_on(self, listener: tokio::net::TcpListener) -> tokio::task::JoinHandle<()> {
         let router = self.router;
         tokio::spawn(async move {
-            let _ = axum::serve(listener, router).await;
+            let _ = axum::serve(listener, with_peer(router)).await;
         })
     }
+}
+
+/// The login has to know who sends a request.
+fn with_peer(router: Router) -> IntoMakeServiceWithConnectInfo<Router, SocketAddr> {
+    router.into_make_service_with_connect_info()
 }
 
 fn load_from_file(home: &HomeService, path: &str) {
