@@ -1,19 +1,42 @@
+<div align="center">
+
 # Unofficial LIVISI Gateway
 
+**A fast, modern interface for your LIVISI / innogy SmartHome controller.**<br>
+Runs in your own network, works on the phone, and brings your devices to Alexa, Google Home and Apple Home.
 
-This is a community project and is not affiliated with LIVISI in any way. It enables a higher performance by caching
+[![CI](https://github.com/SamTV12345/LIVISI-Unofficial-SmartHome-Frontend/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/SamTV12345/LIVISI-Unofficial-SmartHome-Frontend/actions/workflows/ci.yml)
+[![Docker image](https://img.shields.io/docker/pulls/samuel19982/gateway)](https://hub.docker.com/r/samuel19982/gateway)
+[![License](https://img.shields.io/github/license/SamTV12345/LIVISI-Unofficial-SmartHome-Frontend)](LICENSE)
 
-- Locations
-- Devices
-- Capabilities (The things a device can perform)
+<img src="docs/screenshots/home.png" alt="The home page: climate, doors and windows, and energy as coloured areas" width="860">
 
-as they won't change often. This results in an incredible performance boost as now only 3 other requests need to be performed on device.
+</div>
 
+> This is a community project. It is not affiliated with LIVISI in any way.
 
-## Deploying
+## What it does
+
+- **Feels familiar.** The menu, the coloured areas and the lists are laid out like the original app, so nobody has to learn anything new.
+- **Is fast.** Rooms, devices and their capabilities are cached, and changes arrive live.
+- **Matter and HomeKit.** Offer plugs, lights, heating, contacts, smoke and motion detectors to Alexa, Google Home and Apple Home, controlled inside your own network.
+- **Sentry mode.** Get a message by Telegram or webhook when a door opens, a smoke detector goes off or a battery runs low.
+- **Keeps your device keys.** Store them in the gateway, and see which paired devices have none yet.
+- **Your choice of login.** None, basic auth or OIDC (Keycloak, Authelia and others).
+- English, German and French, with a light and a dark theme.
+
+<p align="center">
+  <img src="docs/screenshots/phone-home.png" alt="Home page on a phone" width="24%">
+  <img src="docs/screenshots/phone-climate.png" alt="Climate of all rooms on a phone" width="24%">
+  <img src="docs/screenshots/phone-devices.png" alt="Devices by room on a phone" width="24%">
+  <img src="docs/screenshots/phone-dark.png" alt="Home page in the dark theme" width="24%">
+</p>
+
+## Quick start
+
+Save this as `docker-compose.yml`, fill in the three values in angle brackets and run `docker compose up -d`:
 
 ```yaml
-version: '3'
 services:
   postgres:
     image: postgres:17-alpine
@@ -31,31 +54,69 @@ services:
     ports:
       - "80:8000"
     environment:
-      - BASE_URL=<your-livsi-url>
-      - DATABASE_URL=postgres://smarthome:smarthome@postgres:5432/smarthome
-      - PASSWORD=<your-livisi-password>
+      - BASE_URL=<http://ip-of-your-controller:8080>
       - USERNAME=<your-livisi-username>
+      - PASSWORD=<your-livisi-password>
+      - DATABASE_URL=postgres://smarthome:smarthome@postgres:5432/smarthome
       - AUTH_MODE=none
 
 volumes:
   postgres-data:
 ```
 
-The url normally starts with http://<ip-address:8080 . Please don't add a / to the end of the url.
-The username is currently hardcoded in every LIVISI product admin. The password can be retrieved from the serial number of the device.
-`DATABASE_URL` is required for sentry mode settings and notification provider credentials. The default Docker setup above provisions PostgreSQL automatically.
+Then open `http://<ip-of-your-server>/ui/`.
 
-## Sentry Mode
+- `BASE_URL` has no `/` at the end.
+- `USERNAME` is `admin` on every controller. The password can be retrieved from the serial number of the device.
 
-The settings menu now contains a dedicated `Sentry Mode` page.
+> [!WARNING]
+> With `AUTH_MODE=none` everybody who reaches the gateway can control your home. Choose [another mode](#login) before you make it reachable from the internet.
 
-- Supported realtime source: door/window contact sensors (`WDS`).
-- Supported providers: `Telegram` and generic `Webhook`.
-- Persistence: sentry mode state, monitored sensors, and provider credentials are stored in PostgreSQL.
+## Configuration
 
-### Telegram Provider
+| Variable | Default | Meaning |
+|---|---|---|
+| `BASE_URL` | required | Address of the controller, e.g. `http://192.168.1.20:8080` |
+| `USERNAME`, `PASSWORD` | required | Login of the controller |
+| `DATABASE_URL` | required | PostgreSQL connection |
+| `AUTH_MODE` | `none` | `none`, `basic` or `oidc`, see [Login](#login) |
+| `LISTEN_ADDR` | `0.0.0.0:8000` | Where the gateway listens |
+| `MATTER_ENABLED`, `HOMEKIT_ENABLED` | `false` | Whether the bridge is on at the very first start. After that the switch in the settings counts. |
+| `MATTER_PORT` | `5540` | Port of the Matter bridge |
+| `HOMEKIT_PORT` | `5541` | Port of the HomeKit bridge |
 
-The Telegram interface is already implemented in the backend and can be configured in the UI under `Settings -> Sentry Mode`.
+## Matter and HomeKit
+
+Turn a bridge on under `Settings -> Matter` or `Settings -> HomeKit`, choose the devices, and pair the gateway in the app of your assistant with the code that is shown.
+
+The assistants find the gateway through mDNS, which does not get through Docker's own network. Both have to be in the same network, so give the gateway the network of the host:
+
+```yaml
+  postgres:
+    # as above, and in addition:
+    ports:
+      - "127.0.0.1:5432:5432"
+
+  gateway:
+    # as above, but without "ports", and with:
+    network_mode: host
+    environment:
+      - DATABASE_URL=postgres://smarthome:smarthome@127.0.0.1:5432/smarthome
+```
+
+The UI is then on port 8000.
+
+## Sentry mode
+
+Under `Settings -> Sentry Mode` you turn it on and choose where the messages go: to Telegram or to a webhook of your own.
+
+> [!IMPORTANT]
+> Leave all sensors unchecked to hear from every device. As soon as you choose some, messages come from those only, and **smoke alarms and low batteries of all other devices are not reported**.
+
+<details>
+<summary><b>Setting up Telegram</b></summary>
+
+Configure it in the UI under `Settings -> Sentry Mode`.
 
 Required fields:
 
@@ -111,17 +172,12 @@ Important:
 
 Notes:
 
-- If no specific sensors are selected, all supported `WDS` sensors are monitored.
 - Telegram messages are sent whenever a monitored contact sensor changes its `isOpen` state.
 - Credentials are stored in PostgreSQL via the sentry settings record.
 
-Relevant backend endpoints:
+</details>
 
-- `GET /sentry/settings`
-- `PUT /sentry/settings`
-- `POST /sentry/test`
-
-## Authentication Modes
+## Login
 
 `AUTH_MODE` controls how the UI and API are protected:
 
@@ -152,7 +208,6 @@ environment:
   - OIDC_AUDIENCE=<optional-audience-override>
 ```
 
-
 e.g. with Keycloak:
 
 ```yaml
@@ -173,10 +228,9 @@ Notes:
 - `OIDC_AUDIENCE` is optional. Set it if your provider expects a specific audience check.
 - `OIDC_AUTHORITY` must expose a valid `/.well-known/openid-configuration` endpoint.
 
+## Windows without Docker
 
-## Deploying on Windows
-
-1. Download the latest artifacts from the summary tab of the Build release binaries tab.
+1. Download the latest artifacts from the latest run of [Build release binaries](https://github.com/SamTV12345/LIVISI-Unofficial-SmartHome-Frontend/actions/workflows/buildRust.yml).
 2. Extract the files to a folder.
 3. Open the file run.bat in your favorite editor
 4. Enter the base url e.g. `http://192.168.1.20:8080`
@@ -187,10 +241,15 @@ Notes:
 9. Run the script with `.\run.bat`
 10. Visit the ip address of your computer on port 8000. You will be redirected to /ui.
 
-# UI
+## Repository
 
-The UI is available at /ui/. It is a beautiful interface to view the cached data.
+| Folder | Content |
+|---|---|
+| `api` | The gateway, written in Rust |
+| `ui-new` | The web interface, written in React |
+| `mobile` | The mobile app, written with Expo |
+| `docs` | Notes on the controller's API |
 
-![charts](/docs/interface.png)
+## License
 
-![Settings](/docs/settings.png)
+[Apache 2.0](LICENSE)
