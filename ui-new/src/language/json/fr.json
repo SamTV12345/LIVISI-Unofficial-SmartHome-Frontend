@@ -677,7 +677,9 @@
         "imprint": "Mentions légales",
         "imprint_hint": "À propos de ce projet",
         "reset": "Réinitialiser la centrale",
-        "reset_hint": "Efface tout sur la centrale"
+        "reset_hint": "Efface tout sur la centrale",
+        "receiver": "Récepteur radio",
+        "receiver_hint": "Écoute vos appareils directement"
       }
     },
     "smoke_detector": {
@@ -1156,6 +1158,25 @@
       "Manu": "Manuel",
       "Manu_hint": "Garde la température réglée",
       "failed": "Le mode n'a pas pu être modifié."
+    },
+    "receiver": {
+      "title": "Récepteur radio",
+      "subtitle": "Une petite carte écoute ce que vos appareils émettent et le transmet ici.",
+      "closed": "L'accès pour le récepteur est fermé. Définissez la variable d'environnement RADIO_PORT de la passerelle, par exemple 5542, puis redémarrez-la.",
+      "connection": "Connexion",
+      "waiting": "Aucun récepteur connecté. La passerelle attend sur le port {{port}}.",
+      "address": "Adresse",
+      "since": "Connecté depuis",
+      "strongest": "Signal le plus fort des 10 dernières secondes",
+      "lost": "Paquets perdus",
+      "show_key": "Afficher la clé",
+      "key_hint": "Saisissez-la sur le récepteur lors de l'installation. Qui la connaît peut se faire passer pour le récepteur.",
+      "packets": "Paquets reçus",
+      "packets_hint": "Les plus récents d'abord. Le contenu est encore chiffré.",
+      "no_packets": "Rien reçu pour l'instant.",
+      "readable": "Somme de contrôle correcte",
+      "unreadable": "Illisible",
+      "download": "Télécharger les paquets"
     }
   }
 }

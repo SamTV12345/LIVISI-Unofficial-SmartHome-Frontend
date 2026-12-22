@@ -1,0 +1,39 @@
+[package]
+name = "livisi-receiver"
+version = "0.1.0"
+edition = "2024"
+description = "Radio receiver on a Heltec WiFi LoRa 32 V3: hears what the devices send and hands it to the gateway."
+
+[dependencies]
+livisi-radio = { path = "../api/crates/livisi-radio" }
+sx1262 = { path = "../api/crates/sx1262" }
+
+embassy-executor = "0.10.0"
+embassy-futures = "0.1"
+embassy-net = { version = "0.9.1", features = ["dhcpv4", "dns", "medium-ethernet", "tcp"] }
+embassy-sync = "0.8"
+embassy-time = "0.5.0"
+embedded-hal-bus = "0.3"
+embedded-io-async = "0.7.0"
+esp-alloc = { version = "0.11.0", features = ["esp32s3"] }
+esp-backtrace = { version = "0.20.0", features = ["esp32s3", "panic-handler", "println"] }
+esp-bootloader-esp-idf = { version = "0.6.0", features = ["esp32s3"] }
+esp-hal = { version = "~1.2.2", features = ["esp32s3", "unstable"] }
+# The USB socket of the board leads to the serial port, not to the USB of the chip.
+esp-println = { version = "0.18.0", default-features = false, features = ["critical-section", "esp32s3", "log-04", "uart"] }
+esp-radio = { version = "1.0.0-beta.1", features = ["esp-alloc", "esp32s3", "unstable", "wifi"] }
+esp-rtos = { version = "0.4.0", features = ["embassy", "esp-alloc", "esp-radio", "esp32s3"] }
+esp-storage = { version = "0.10.0", features = ["esp32s3"] }
+log = "0.4.27"
+postcard = { version = "1.1", default-features = false, features = ["alloc", "use-crc"] }
+crc = "3"
+serde = { version = "1", default-features = false, features = ["derive", "alloc"] }
+static_cell = "2.1.1"
+
+[profile.dev]
+opt-level = "s"
+
+[profile.release]
+codegen-units = 1
+lto = "fat"
+opt-level = "s"

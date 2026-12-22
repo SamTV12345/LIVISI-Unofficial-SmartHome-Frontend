@@ -1227,6 +1227,24 @@
         }
       }
     },
+    "/receiver": {
+      "get": {
+        "tags": [],
+        "operationId": "get_receiver_doc",
+        "responses": {
+          "200": {
+            "description": "The radio receiver and what it heard last",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceiverAnswerDoc"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/restore": {
       "get": {
         "tags": [],
@@ -2363,6 +2381,123 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "ReceiverAnswerDoc": {
+        "type": "object",
+        "properties": {
+          "receiver": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ReceiverDoc",
+                "description": "`null` while the port for it is not open (`RADIO_PORT`)."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "ReceiverBoardDoc": {
+        "type": "object",
+        "required": [
+          "address",
+          "connectedAt",
+          "lost"
+        ],
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "connectedAt": {
+            "type": "string"
+          },
+          "lost": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Packets the receiver had to throw away while it was not connected.",
+            "minimum": 0
+          },
+          "strongestDbm": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "The strongest signal in the last ten seconds, packet or not."
+          }
+        }
+      },
+      "ReceiverDoc": {
+        "type": "object",
+        "required": [
+          "port",
+          "key",
+          "packets"
+        ],
+        "properties": {
+          "board": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ReceiverBoardDoc",
+                "description": "The receiver that is connected."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "key": {
+            "type": "string",
+            "description": "The key that has to be entered on the receiver."
+          },
+          "packets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReceiverPacketDoc"
+            },
+            "description": "What was heard last, the newest first."
+          },
+          "port": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "ReceiverPacketDoc": {
+        "type": "object",
+        "required": [
+          "number",
+          "at",
+          "dbm",
+          "raw"
+        ],
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "content": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What the device sent, still encrypted; `null` when the checksum is wrong."
+          },
+          "dbm": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "raw": {
+            "type": "string",
+            "description": "The bytes on air after the sync word."
           }
         }
       },

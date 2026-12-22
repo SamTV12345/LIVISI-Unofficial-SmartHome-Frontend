@@ -7,6 +7,7 @@ pub mod health;
 pub(crate) mod login_brake;
 pub mod openapi_doc;
 pub mod plugin_texts;
+pub mod receiver;
 pub mod restore;
 pub mod router;
 pub mod sorting;

@@ -2579,7 +2579,9 @@
         "imprint": "Impressum",
         "imprint_hint": "Über dieses Projekt",
         "reset": "Zentrale zurücksetzen",
-        "reset_hint": "Löscht alles auf der Zentrale"
+        "reset_hint": "Löscht alles auf der Zentrale",
+        "receiver": "Funkempfänger",
+        "receiver_hint": "Hört deine Geräte direkt"
       }
     },
     "smoke_detector": {
@@ -3007,6 +3009,25 @@
       "Manu": "Manuell",
       "Manu_hint": "Behält die eingestellte Temperatur",
       "failed": "Der Modus konnte nicht geändert werden."
+    },
+    "receiver": {
+      "title": "Funkempfänger",
+      "subtitle": "Ein kleines Board hört mit, was deine Geräte funken, und schickt es hierher.",
+      "closed": "Der Zugang für den Empfänger ist geschlossen. Setze am Gateway die Umgebungsvariable RADIO_PORT, zum Beispiel auf 5542, und starte es neu.",
+      "connection": "Verbindung",
+      "waiting": "Noch kein Empfänger verbunden. Das Gateway wartet auf Port {{port}}.",
+      "address": "Adresse",
+      "since": "Verbunden seit",
+      "strongest": "Stärkstes Signal der letzten 10 Sekunden",
+      "lost": "Verlorene Pakete",
+      "show_key": "Schlüssel anzeigen",
+      "key_hint": "Gib ihn bei der Einrichtung am Empfänger ein. Wer ihn kennt, kann sich als Empfänger ausgeben.",
+      "packets": "Empfangene Pakete",
+      "packets_hint": "Die neuesten zuerst. Der Inhalt ist noch verschlüsselt.",
+      "no_packets": "Noch nichts gehört.",
+      "readable": "Prüfsumme stimmt",
+      "unreadable": "Nicht lesbar",
+      "download": "Pakete herunterladen"
     }
   }
 }

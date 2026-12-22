@@ -119,3 +119,37 @@ jobs:
       - name: Install dependencies
         working-directory: mobile
         run: pnpm install --frozen-lockfile
+
+  firmware:
+    name: firmware
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      # Not the newest: see firmware/build.rs.
+      - name: Install the ESP toolchain
+        uses: esp-rs/xtensa-toolchain@v1.6
+        with:
+          version: "1.95.0.0"
+          buildtargets: esp32s3
+          default: false
+          ldproxy: false
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: firmware
+      - name: Build
+        working-directory: firmware
+        run: |
+          cargo fmt --check
+          cargo build --release --locked
+      - name: Make the file to flash
+        uses: taiki-e/install-action@v2
+        with:
+          tool: espflash
+      - run: espflash save-image --chip esp32s3 --flash-size 8mb --merge firmware/target/xtensa-esp32s3-none-elf/release/livisi-receiver livisi-receiver.bin
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: livisi-receiver
+          path: livisi-receiver.bin

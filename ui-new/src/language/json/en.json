@@ -684,7 +684,9 @@
         "imprint": "Imprint",
         "imprint_hint": "About this project",
         "reset": "Reset controller",
-        "reset_hint": "Deletes everything on the controller"
+        "reset_hint": "Deletes everything on the controller",
+        "receiver": "Radio receiver",
+        "receiver_hint": "Hears your devices directly"
       }
     },
     "smoke_detector": {
@@ -1156,6 +1158,25 @@
       "Manu": "Manual",
       "Manu_hint": "Keeps the temperature you set",
       "failed": "The mode could not be changed."
+    },
+    "receiver": {
+      "title": "Radio receiver",
+      "subtitle": "A small board hears what your devices send and hands it over here.",
+      "closed": "The door for the receiver is closed. Set the environment variable RADIO_PORT on the gateway, for example to 5542, and start it again.",
+      "connection": "Connection",
+      "waiting": "No receiver is connected yet. The gateway waits on port {{port}}.",
+      "address": "Address",
+      "since": "Connected since",
+      "strongest": "Strongest signal in the last 10 seconds",
+      "lost": "Lost packets",
+      "show_key": "Show the key",
+      "key_hint": "Enter it on the receiver during set-up. Whoever knows it can pretend to be the receiver.",
+      "packets": "Packets heard",
+      "packets_hint": "The newest first. The content is still encrypted.",
+      "no_packets": "Nothing heard yet.",
+      "readable": "Checksum is right",
+      "unreadable": "Not readable",
+      "download": "Download packets"
     }
   }
 }

@@ -9,6 +9,7 @@ mod event_bus;
 mod exposure;
 mod ingest;
 mod logging;
+mod receiver;
 mod restore;
 mod web;
 #[cfg(test)]

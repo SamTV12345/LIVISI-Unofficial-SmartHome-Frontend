@@ -63,6 +63,7 @@ pub(crate) struct Options {
     pub schema: Option<String>,
     pub mock: Option<MockShc>,
     pub matter: BridgeSettings,
+    pub radio_port: Option<u16>,
 }
 
 impl Default for Options {
@@ -76,6 +77,7 @@ impl Default for Options {
             schema: None,
             mock: None,
             matter: BRIDGE_OFF,
+            radio_port: None,
         }
     }
 }
@@ -112,6 +114,7 @@ impl Gateway {
             events_port: Some(mock.addr().port()),
             matter: options.matter,
             homekit: BRIDGE_OFF,
+            radio_port: options.radio_port,
             auth: AuthSettings::Variables(options.auth),
         };
         let application = Application::build_with(options.args, settings)
@@ -213,6 +216,7 @@ mod controller_restore;
 mod exposure;
 mod failures;
 mod realtime;
+mod receiver;
 mod restore;
 mod routes;
 mod startup;
