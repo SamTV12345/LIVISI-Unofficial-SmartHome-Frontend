@@ -1,39 +1,35 @@
-import React, {FC} from "react";
-import {useNavigate} from "react-router-dom";
-import {ArrowLeft} from 'lucide-react'
+import type {ReactNode} from "react";
+import {Link} from "react-router-dom";
+import {ChevronLeft} from "lucide-react";
 import {useTranslation} from "react-i18next";
 
 type PageComponentProps = {
-    children: React.ReactNode
-    to?: string,
+    children: ReactNode,
     title: string,
-    actionButton?: React.ReactNode
-}
+    /** One line under the title. */
+    subtitle?: ReactNode,
+    /** Where the way back leads; pages of the main menu have none. */
+    to?: string,
+    actionButton?: ReactNode
+};
 
-export const PageComponent: FC<PageComponentProps> = ( {children, to, title, actionButton})=>{
-    const navigate = useNavigate()
+/** The frame of every page: way back, title, action, content. React puts the `<title>` into the head. */
+export const PageComponent = ({children, title, subtitle, to, actionButton}: PageComponentProps) => {
     const {t} = useTranslation();
-
-    return <div className="pb-6">
-        <div className="flex items-center gap-3 border-b border-gray-200 bg-white/80 px-4 py-4 backdrop-blur md:px-6 dark:border-slate-700 dark:bg-slate-950/80">
-            {to && (
-                <button
-                    type="button"
-                    className="rounded-full border border-gray-200 bg-white p-2 text-gray-600 transition hover:bg-gray-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
-                    onClick={() => navigate(to)}
-                    aria-label={t("ui_new.common.back")}
-                >
-                    <ArrowLeft className="h-4 w-4"/>
-                </button>
-            )}
-            <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">{title}</h2>
-            {actionButton && (
-                <>
-                    <div className="flex-1"></div>
-                    <div className="self-center">{actionButton}</div>
-                </>
-            )}
-        </div>
+    return <div className="flex flex-col gap-6 pt-2 md:pt-5">
+        <title>{`${title} – SmartHome`}</title>
+        <header className="flex flex-col gap-3">
+            {to && <Link to={to} className="inline-flex min-h-11 items-center gap-1 self-start font-semibold text-brand-text">
+                <ChevronLeft size={18} aria-hidden/>{t("ui_new.common.back")}
+            </Link>}
+            <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+                <div className="min-w-0 max-w-3xl flex-1 basis-72">
+                    <h1 className="text-3xl font-semibold tracking-tight text-balance md:text-4xl">{title}</h1>
+                    {subtitle && <p className="mt-2 text-ink-soft">{subtitle}</p>}
+                </div>
+                {actionButton}
+            </div>
+        </header>
         {children}
-    </div>
-}
+    </div>;
+};

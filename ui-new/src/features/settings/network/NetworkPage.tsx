@@ -119,18 +119,18 @@ export const NetworkPage = ()=>{
             onClick={() => {
                 void refresh();
             }}
-            className="rounded-md border border-gray-200 bg-white px-3 py-1 text-xs text-slate-700 hover:bg-slate-50"
+            className="rounded-md border border-line bg-surface px-3 py-1 text-xs text-ink hover:bg-surface-soft"
         >
             {t("ui_new.common.refresh")}
         </button>}
     >
-        <div className="space-y-4 p-4 md:p-6">
+        <div className="space-y-4">
             <PageBox variant="default">
                 <div className="flex items-center justify-between gap-3">
                     <div className="space-y-1">
-                        <div className="text-sm text-slate-500">{t("ui_new.network.current_status")}</div>
-                        <div className="text-xl font-semibold text-slate-900">{connectionLabel}</div>
-                        <div className="text-xs text-slate-500">{t("ui_new.network.adapter")}: {network?.inUseAdapter || "-"}</div>
+                        <div className="text-sm text-ink-soft">{t("ui_new.network.current_status")}</div>
+                        <div className="text-xl font-semibold text-ink">{connectionLabel}</div>
+                        <div className="text-xs text-ink-soft">{t("ui_new.network.adapter")}: {network?.inUseAdapter || "-"}</div>
                     </div>
                     <div className="flex justify-center">
                         <img
@@ -141,25 +141,25 @@ export const NetworkPage = ()=>{
                     </div>
                 </div>
                 <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
-                    <div className="rounded-md border border-gray-200 p-2">
-                        <div className="text-slate-500">{t("ui_new.network.hostname")}</div>
-                        <div className="font-semibold text-slate-900">{network?.hostname || "-"}</div>
+                    <div className="rounded-md border border-line p-2">
+                        <div className="text-ink-soft">{t("ui_new.network.hostname")}</div>
+                        <div className="font-semibold text-ink">{network?.hostname || "-"}</div>
                     </div>
-                    <div className="rounded-md border border-gray-200 p-2">
-                        <div className="text-slate-500">{t("ui_new.network.backend")}</div>
-                        <div className="font-semibold text-slate-900">{network?.backendAvailable ? t("ui_new.common.yes") : t("ui_new.common.no")}</div>
+                    <div className="rounded-md border border-line p-2">
+                        <div className="text-ink-soft">{t("ui_new.network.backend")}</div>
+                        <div className="font-semibold text-ink">{network?.backendAvailable ? t("ui_new.common.yes") : t("ui_new.common.no")}</div>
                     </div>
-                    <div className="rounded-md border border-gray-200 p-2">
-                        <div className="text-slate-500">{t("ui_new.network.wps_active")}</div>
-                        <div className="font-semibold text-slate-900">{network?.wpsActive ? t("ui_new.common.yes") : t("ui_new.common.no")}</div>
+                    <div className="rounded-md border border-line p-2">
+                        <div className="text-ink-soft">{t("ui_new.network.wps_active")}</div>
+                        <div className="font-semibold text-ink">{network?.wpsActive ? t("ui_new.common.yes") : t("ui_new.common.no")}</div>
                     </div>
-                    <div className="rounded-md border border-gray-200 p-2">
-                        <div className="text-slate-500">{t("ui_new.network.wlan_signal")}</div>
-                        <div className="font-semibold text-slate-900">{network?.wifiSignalStrength ?? 0}</div>
+                    <div className="rounded-md border border-line p-2">
+                        <div className="text-ink-soft">{t("ui_new.network.wlan_signal")}</div>
+                        <div className="font-semibold text-ink">{network?.wifiSignalStrength ?? 0}</div>
                     </div>
-                    <div className="rounded-md border border-gray-200 p-2">
-                        <div className="text-slate-500">{t("ui_new.network.controller_connected")}</div>
-                        <div className="font-semibold text-slate-900">{controllerConnected ? t("ui_new.common.yes") : t("ui_new.common.no")}</div>
+                    <div className="rounded-md border border-line p-2">
+                        <div className="text-ink-soft">{t("ui_new.network.controller_connected")}</div>
+                        <div className="font-semibold text-ink">{controllerConnected ? t("ui_new.common.yes") : t("ui_new.common.no")}</div>
                     </div>
                 </div>
             </PageBox>
@@ -198,10 +198,10 @@ export const NetworkPage = ()=>{
 
             {(loading || error || actionError || infoMessage) && (
                 <PageBox variant="gray">
-                    {loading && <div className="text-sm text-slate-500">{t("ui_new.network.loading_status")}</div>}
-                    {error && <div className="text-sm text-red-700">{error}</div>}
-                    {actionError && <div className="text-sm text-red-700">{actionError}</div>}
-                    {infoMessage && <div className="text-sm text-slate-700">{infoMessage}</div>}
+                    {loading && <div className="text-sm text-ink-soft">{t("ui_new.network.loading_status")}</div>}
+                    {error && <div className="text-sm text-alarm-text">{error}</div>}
+                    {actionError && <div className="text-sm text-alarm-text">{actionError}</div>}
+                    {infoMessage && <div className="text-sm text-ink">{infoMessage}</div>}
                 </PageBox>
             )}
 

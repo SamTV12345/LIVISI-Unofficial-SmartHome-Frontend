@@ -26,7 +26,7 @@ export const EventsPage = () => {
 
     return (
         <PageComponent title={t('ui_new.events.title')} to="/settings">
-            <div className="space-y-4 p-4 md:p-6">
+            <div className="space-y-4">
                 <PageBox variant="gray" description={t('ui_new.events.description')} />
 
                 <div className="flex flex-wrap gap-3" data-testid="event-stats">
@@ -37,9 +37,9 @@ export const EventsPage = () => {
                             aria-pressed={status === s}
                             onClick={() => setStatus(s)}
                             className={cn(
-                                'flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900',
-                                status === s && 'border-cyan-600 dark:border-cyan-400',
-                                needsAttention(s) && (stats.data?.[s] ?? 0) > 0 && 'text-red-700',
+                                'flex items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-sm',
+                                status === s && 'border-brand-text',
+                                needsAttention(s) && (stats.data?.[s] ?? 0) > 0 && 'text-alarm-text',
                             )}
                         >
                             <span>{t(`ui_new.events.status_${s}`)}</span>
@@ -50,14 +50,14 @@ export const EventsPage = () => {
 
                 <PageBox>
                     {deliveries.isPending ? (
-                        <div className="text-sm text-slate-500">{t('ui_new.common.loading', { defaultValue: '…' })}</div>
+                        <div className="text-sm text-ink-soft">{t('ui_new.common.loading', { defaultValue: '…' })}</div>
                     ) : rows.length === 0 ? (
-                        <div className="text-sm text-slate-500">{t('ui_new.events.none')}</div>
+                        <div className="text-sm text-ink-soft">{t('ui_new.events.none')}</div>
                     ) : (
                         <div className="overflow-x-auto">
                             <table className="w-full text-left text-sm" data-testid="event-deliveries">
                                 <thead>
-                                    <tr className="border-b border-gray-200 dark:border-slate-700">
+                                    <tr className="border-b border-line">
                                         <th className="px-2 py-3">{t('ui_new.events.occurred')}</th>
                                         <th className="px-2 py-3">{t('ui_new.events.type')}</th>
                                         <th className="px-2 py-3">{t('ui_new.events.handler')}</th>

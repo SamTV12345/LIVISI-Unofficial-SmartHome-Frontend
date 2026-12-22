@@ -22,7 +22,7 @@ export const DeviceStepPage = () => {
     const page = text?.pages[index];
     if (!entry || !text || !page) {
         return <PageComponent title={t("ui_new.device_wizard.page_title")} to="/devices/add">
-            <div className="p-6 text-sm text-slate-600">{t("ui_new.device_wizard.unknown_device")}</div>
+            <div className="p-6 text-sm text-ink-soft">{t("ui_new.device_wizard.unknown_device")}</div>
         </PageComponent>;
     }
 
@@ -33,11 +33,11 @@ export const DeviceStepPage = () => {
         title={t("ui_new.device_wizard.integrate", {device: `${entry.en.manufacturer ? text.manufacturer : ""} ${text.name}`.trim()})}
         to={index > 0 ? `/devices/add/${entry.id}/step/${index - 1}` : `/devices/add/${entry.id}`}
     >
-        <div className="space-y-5 p-4 md:p-6">
+        <div className="space-y-5">
             <ModernSection title={t("ui_new.device_wizard.step_of", {step: index + 1, count: text.pages.length})}>
                 {"html" in page
                     ? <RichText html={page.html}/>
-                    : <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800" role="alert">
+                    : <div className="flex items-start gap-2 rounded-lg border border-warn bg-warn p-3 text-sm text-warn-ink" role="alert">
                         <TriangleAlert size={16} className="mt-0.5 shrink-0"/>
                         <span>{t("ui_new.device_wizard.custom_step", {page: page.custom})}</span>
                     </div>}

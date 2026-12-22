@@ -25,7 +25,7 @@ export const DeviceIntroPage = () => {
     }
     if (!entry) {
         return <PageComponent title={t("ui_new.device_wizard.page_title")} to="/devices/add">
-            <div className="p-6 text-sm text-slate-600">{t("ui_new.device_wizard.unknown_device")}</div>
+            <div className="p-6 text-sm text-ink-soft">{t("ui_new.device_wizard.unknown_device")}</div>
         </PageComponent>;
     }
 
@@ -46,22 +46,22 @@ export const DeviceIntroPage = () => {
     };
 
     return <PageComponent title={`${text.name} ${text.manufacturer}`.trim()} to="/devices/add">
-        <div className="space-y-5 p-4 md:p-6">
+        <div className="space-y-5">
             <ModernSection title={text.name} description={text.manufacturer}>
                 <RichText html={text.intro}/>
-                {needsDriver && <div className="mt-4 space-y-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800" role="alert">
+                {needsDriver && <div className="mt-4 space-y-3 rounded-lg border border-warn bg-warn p-3 text-sm text-warn-ink" role="alert">
                     <div>{t("ui_new.device_wizard.driver_needed")}</div>
-                    {install.isError && <div className="text-red-700">{t("ui_new.device_wizard.driver_failed")}</div>}
+                    {install.isError && <div className="text-alarm-text">{t("ui_new.device_wizard.driver_failed")}</div>}
                     <PrimaryButton filled disabled={install.isPending} onClick={installDriver}>
                         {install.isPending ? t("ui_new.device_wizard.driver_installing") : t("ui_new.device_wizard.driver_install")}
                     </PrimaryButton>
                 </div>}
-                {installed && <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800" role="status">
+                {installed && <div className="mt-4 rounded-lg border border-ok bg-ok p-3 text-sm text-ok-ink" role="status">
                     {t("ui_new.device_wizard.driver_installed")}
                 </div>}
                 <div className="mt-4 flex flex-col gap-2 sm:flex-row">
                     <PrimaryButton filled disabled={needsDriver} onClick={() => navigate(firstStep)}>{t("ui_new.device_wizard.add_now")}</PrimaryButton>
-                    <Link to="/devices/add" className="self-center text-sm font-semibold text-cyan-700 underline">{t("ui_new.add_device.back")}</Link>
+                    <Link to="/devices/add" className="self-center text-sm font-semibold text-brand-text underline">{t("ui_new.add_device.back")}</Link>
                 </div>
             </ModernSection>
         </div>

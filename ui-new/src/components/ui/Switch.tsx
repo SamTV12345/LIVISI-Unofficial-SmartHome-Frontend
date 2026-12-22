@@ -1,11 +1,15 @@
+import {cn} from "@/lib/utils";
+
 type SwitchProps = {
     label: string,
     checked: boolean,
     disabled?: boolean,
-    onChange: (checked: boolean) => void
+    onChange: (checked: boolean) => void,
+    className?: string
 };
 
-export const Switch = ({label, checked, disabled, onChange}: SwitchProps) => (
+/** The button is 44 px high for the thumb, what is seen of it is smaller. */
+export const Switch = ({label, checked, disabled, onChange, className}: SwitchProps) => (
     <button
         type="button"
         role="switch"
@@ -13,8 +17,10 @@ export const Switch = ({label, checked, disabled, onChange}: SwitchProps) => (
         aria-checked={checked}
         disabled={disabled}
         onClick={() => onChange(!checked)}
-        className={"relative h-7 w-12 shrink-0 rounded-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-600 disabled:opacity-50 " + (checked ? "bg-emerald-600" : "bg-slate-400 dark:bg-slate-600")}
+        className={cn("group grid h-11 w-14 shrink-0 place-items-center rounded-full disabled:cursor-not-allowed disabled:opacity-50", className)}
     >
-        <span className={"absolute left-1 top-1 h-5 w-5 rounded-full bg-[#fff] shadow transition-transform " + (checked ? "translate-x-5" : "")}/>
+        <span className="flex h-8 w-14 rounded-full bg-switch-off p-1 transition-colors group-aria-checked:bg-brand">
+            <span className="size-6 rounded-full bg-white transition-transform group-aria-checked:translate-x-6 group-aria-checked:bg-brand-ink"/>
+        </span>
     </button>
 );

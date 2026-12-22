@@ -6,6 +6,7 @@ import {buildChartOptions, type DataPoint} from "@/components/charts/chartOption
 
 type TimeSeriesChartProps = {
     data: DataPoint[],
+    /** The name of the values in the tooltip; the heading belongs to the page. */
     chartTitle: string,
     unit?: string
 };
@@ -14,8 +15,8 @@ const TimeSeriesChart = ({data, chartTitle, unit}: TimeSeriesChartProps) => {
     const {i18n} = useTranslation();
     const dark = useIsDark();
     const options = useMemo(
-        () => buildChartOptions(data, {title: chartTitle, unit, language: i18n.language, dark}),
-        [chartTitle, dark, data, i18n.language, unit]
+        () => buildChartOptions(data, {unit, language: i18n.language, dark}),
+        [dark, data, i18n.language, unit]
     );
     const series = useMemo(
         () => [{name: chartTitle, data: data.map((point) => [Date.parse(point.timeString), point.value])}],

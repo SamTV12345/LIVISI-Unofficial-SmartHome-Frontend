@@ -45,7 +45,7 @@ export const HeatingAutomationEditor = ({schedules, roomName, onChange}: Heating
     const {t} = useTranslation();
     if (schedules.length === 0) {
         return (
-            <div className="rounded-xl border border-dashed border-gray-300 bg-gray-50 p-4 text-sm text-gray-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">
+            <div className="rounded-xl border border-dashed border-line-strong bg-surface-soft p-4 text-sm text-ink-soft">
                 {t("ui_new.heating_editor.no_data")}
             </div>
         );
@@ -59,20 +59,20 @@ export const HeatingAutomationEditor = ({schedules, roomName, onChange}: Heating
                 const lastPeriod = periods[periods.length - 1];
 
                 return (
-                    <div key={`day-schedule-${schedule.dayMask}`} className="rounded-xl border border-cyan-100 bg-gradient-to-b from-cyan-50/60 to-white p-4 dark:border-cyan-900/70 dark:from-cyan-950/30 dark:to-slate-950">
+                    <div key={`day-schedule-${schedule.dayMask}`} className="rounded-xl border border-line-strong bg-surface p-4">
                         <div className="flex flex-wrap items-center gap-2">
-                            <span className="inline-flex items-center gap-1 rounded-full border border-cyan-200 bg-white px-3 py-1 text-xs font-semibold text-cyan-700 dark:border-cyan-800 dark:bg-slate-900 dark:text-cyan-300">
+                            <span className="inline-flex items-center gap-1 rounded-full border border-line-strong bg-surface px-3 py-1 text-xs font-semibold text-brand-text">
                                 <Flame size={12}/>
                                 {getHeatingDayLabel(schedule.dayMask)}
                             </span>
-                            <span className="inline-flex rounded-full border border-slate-200 bg-white px-3 py-1 text-xs text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
+                            <span className="inline-flex rounded-full border border-line bg-surface px-3 py-1 text-xs text-ink-soft">
                                 {t("ui_new.heating_editor.time_spans_count", {count: periods.length})}
                             </span>
-                            {roomName && <span className="inline-flex rounded-full border border-slate-200 bg-white px-3 py-1 text-xs text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">{t("ui_new.device_detail.room")}: {roomName}</span>}
+                            {roomName && <span className="inline-flex rounded-full border border-line bg-surface px-3 py-1 text-xs text-ink-soft">{t("ui_new.device_detail.room")}: {roomName}</span>}
                         </div>
 
                         <div className="mt-4 space-y-2">
-                            <div className="relative h-7 overflow-hidden rounded-full border border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-800">
+                            <div className="relative h-7 overflow-hidden rounded-full border border-line bg-surface-soft">
                                 {timelineSegments.map((segment) => {
                                     const left = (segment.startMinutes / MINUTES_PER_DAY) * 100;
                                     const width = ((segment.endMinutes - segment.startMinutes) / MINUTES_PER_DAY) * 100;
@@ -89,7 +89,7 @@ export const HeatingAutomationEditor = ({schedules, roomName, onChange}: Heating
                                     );
                                 })}
                             </div>
-                            <div className="flex justify-between text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                            <div className="flex justify-between text-[10px] font-semibold uppercase tracking-wide text-ink-soft">
                                 <span>00:00</span>
                                 <span>06:00</span>
                                 <span>12:00</span>
@@ -98,10 +98,10 @@ export const HeatingAutomationEditor = ({schedules, roomName, onChange}: Heating
                             </div>
                         </div>
 
-                        <div className="mt-4 rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
+                        <div className="mt-4 rounded-lg border border-line bg-surface p-3">
                             <div className="flex items-center justify-between gap-3">
-                                <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">{t("ui_new.heating_editor.base_temperature")}</div>
-                                <div className="text-sm font-semibold text-slate-700 dark:text-slate-200">{schedule.baseTemperature.toFixed(1)} °C</div>
+                                <div className="text-sm font-semibold text-ink">{t("ui_new.heating_editor.base_temperature")}</div>
+                                <div className="text-sm font-semibold text-ink">{schedule.baseTemperature.toFixed(1)} °C</div>
                             </div>
                             <div className="mt-3">
                                 <SliderCDN
@@ -118,7 +118,7 @@ export const HeatingAutomationEditor = ({schedules, roomName, onChange}: Heating
                                     }}
                                 />
                             </div>
-                            <div className="mt-2 flex justify-between text-xs text-slate-500 dark:text-slate-400">
+                            <div className="mt-2 flex justify-between text-xs text-ink-soft">
                                 <span>6.0 °C</span>
                                 <span>30.0 °C</span>
                             </div>
@@ -126,18 +126,18 @@ export const HeatingAutomationEditor = ({schedules, roomName, onChange}: Heating
 
                         <div className="mt-4 space-y-3">
                             {periods.length === 0 && (
-                                <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 py-3 text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">
+                                <div className="rounded-lg border border-dashed border-line-strong bg-surface-soft px-3 py-3 text-sm text-ink-soft">
                                     {t("ui_new.heating_editor.no_periods")}
                                 </div>
                             )}
 
                             {periods.map((period, periodIndex) => (
-                                <div key={period.id} className="rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
+                                <div key={period.id} className="rounded-lg border border-line bg-surface p-3">
                                     <div className="flex items-center">
-                                        <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{t("ui_new.heating_editor.period_number", {index: periodIndex + 1})}</div>
+                                        <div className="text-xs font-semibold uppercase tracking-wide text-ink-soft">{t("ui_new.heating_editor.period_number", {index: periodIndex + 1})}</div>
                                         <button
                                             type="button"
-                                            className="ml-auto rounded-md border border-red-200 bg-red-50 p-1.5 text-red-600 hover:bg-red-100 dark:border-red-900/70 dark:bg-red-950/40 dark:text-red-300 dark:hover:bg-red-950/60"
+                                            className="ml-auto rounded-md border border-alarm bg-alarm p-1.5 text-alarm-text hover:bg-alarm"
                                             onClick={() => {
                                                 onChange(updateSchedulePeriods(schedules, scheduleIndex, (current) => current.filter((entry) => entry.id !== period.id)));
                                             }}
@@ -148,7 +148,7 @@ export const HeatingAutomationEditor = ({schedules, roomName, onChange}: Heating
                                     </div>
 
                                     <div className="mt-3 grid gap-3 md:grid-cols-2">
-                                        <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                                        <label className="text-xs font-medium text-ink">
                                             {t("ui_new.common.from")}
                                             <input
                                                 type="time"
@@ -161,10 +161,10 @@ export const HeatingAutomationEditor = ({schedules, roomName, onChange}: Heating
                                                         startMinutes: nextValue
                                                     } : entry)));
                                                 }}
-                                                className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 text-sm focus:border-cyan-300 focus:outline-none focus:ring-2 focus:ring-cyan-100 dark:border-slate-600 dark:bg-slate-950 dark:text-slate-100 dark:focus:border-cyan-500 dark:focus:ring-cyan-900/50"
+                                                className="mt-1 w-full rounded-lg border border-line-strong bg-surface p-2 text-sm focus:border-line-strong focus:outline-none focus:ring-2 focus:ring-line-strong"
                                             />
                                         </label>
-                                        <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                                        <label className="text-xs font-medium text-ink">
                                             {t("ui_new.common.to")}
                                             <input
                                                 type="time"
@@ -177,14 +177,14 @@ export const HeatingAutomationEditor = ({schedules, roomName, onChange}: Heating
                                                         endMinutes: nextValue === 23 * 60 + 59 ? MINUTES_PER_DAY : nextValue
                                                     } : entry)));
                                                 }}
-                                                className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 text-sm focus:border-cyan-300 focus:outline-none focus:ring-2 focus:ring-cyan-100 dark:border-slate-600 dark:bg-slate-950 dark:text-slate-100 dark:focus:border-cyan-500 dark:focus:ring-cyan-900/50"
+                                                className="mt-1 w-full rounded-lg border border-line-strong bg-surface p-2 text-sm focus:border-line-strong focus:outline-none focus:ring-2 focus:ring-line-strong"
                                             />
                                         </label>
                                     </div>
 
                                     <div className="mt-3 flex items-center justify-between">
-                                        <div className="text-xs font-medium text-slate-700 dark:text-slate-300">{t("ui_new.common.temperature")}</div>
-                                        <div className="text-sm font-semibold text-slate-700 dark:text-slate-200">{period.temperature.toFixed(1)} °C</div>
+                                        <div className="text-xs font-medium text-ink">{t("ui_new.common.temperature")}</div>
+                                        <div className="text-sm font-semibold text-ink">{period.temperature.toFixed(1)} °C</div>
                                     </div>
                                     <div className="mt-2">
                                         <SliderCDN

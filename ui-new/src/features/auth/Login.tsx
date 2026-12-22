@@ -85,26 +85,26 @@ export const LoginComponent:FC<LoginComponentProps> = () => {
 
     return <section className="min-h-full">
         <div className="login-screen-shell mx-auto flex flex-col items-center justify-center px-6 py-8 lg:py-0">
-            <a href="https://github.com/SamTV12345/LIVISI-Unofficial-SmartHome-Frontend" target="_blank" className="mb-6 flex items-center text-2xl font-semibold text-slate-900 dark:text-slate-100">
+            <a href="https://github.com/SamTV12345/LIVISI-Unofficial-SmartHome-Frontend" target="_blank" className="mb-6 flex items-center text-2xl font-semibold text-ink">
                 <i className="fa-solid fa-music mr-5"></i>
                 Unofficial LIVISI Gateway
             </a>
             <div
-                className="w-full rounded-xl border border-slate-300/90 bg-white/95 shadow-xl backdrop-blur-sm md:mt-0 sm:max-w-md xl:p-0 dark:border-slate-500/70 dark:bg-slate-900/90 dark:shadow-black/40">
+                className="w-full rounded-xl border border-line-strong bg-white/95 shadow-xl backdrop-blur-sm md:mt-0 sm:max-w-md xl:p-0">
                 <div className="p-6 space-y-4 md:space-y-6 sm:p-8">
-                    <h1 className="text-xl font-bold leading-tight tracking-tight text-slate-900 md:text-2xl dark:text-slate-100">
+                    <h1 className="text-xl font-bold leading-tight tracking-tight text-ink md:text-2xl">
                         {t('sign-in')}
                     </h1>
                     {configModel.authMode === "basic" && <Form {...form}>
-                        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 text-slate-900 dark:text-slate-100">
+                        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 text-ink">
                             <FormField
                                 control={form.control}
                                 name="username"
                                 render={({ field }) => (
-                                    <FormItem className="rounded-lg border border-slate-300/80 bg-white/70 p-3 dark:border-slate-500/70 dark:bg-slate-950/45">
+                                    <FormItem className="rounded-lg border border-line-strong bg-white/70 p-3">
                                         <FormLabel>{t("ui_new.login.username_label")}</FormLabel>
                                         <FormControl>
-                                            <Input placeholder={t("ui_new.login.username_placeholder")} className="border-slate-300 bg-white dark:border-slate-500 dark:bg-slate-950/70" {...field} />
+                                            <Input placeholder={t("ui_new.login.username_placeholder")} className="border-line-strong bg-surface" {...field} />
                                         </FormControl>
                                         <FormDescription>
                                             {t("ui_new.login.username_description")}
@@ -118,10 +118,10 @@ export const LoginComponent:FC<LoginComponentProps> = () => {
                                 control={form.control}
                                 name="password"
                                 render={({ field }) => (
-                                    <FormItem className="rounded-lg border border-slate-300/80 bg-white/70 p-3 dark:border-slate-500/70 dark:bg-slate-950/45">
+                                    <FormItem className="rounded-lg border border-line-strong bg-white/70 p-3">
                                         <FormLabel>{t("ui_new.login.password_label")}</FormLabel>
                                         <FormControl>
-                                            <Input placeholder={t("ui_new.login.password_placeholder")} type="password" className="border-slate-300 bg-white dark:border-slate-500 dark:bg-slate-950/70" {...field} />
+                                            <Input placeholder={t("ui_new.login.password_placeholder")} type="password" className="border-line-strong bg-surface" {...field} />
                                         </FormControl>
                                         <FormDescription>
                                             {t("ui_new.login.password_description")}
@@ -140,7 +140,7 @@ export const LoginComponent:FC<LoginComponentProps> = () => {
                                             <Checkbox
                                                 checked={field.value}
                                                 onCheckedChange={field.onChange}
-                                                className="bg-white"
+                                                className="bg-surface"
                                             />
                                         </FormControl>
                                         <div className="space-y-1 leading-none">

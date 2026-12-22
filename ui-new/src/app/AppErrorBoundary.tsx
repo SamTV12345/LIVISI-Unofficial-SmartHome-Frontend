@@ -23,7 +23,7 @@ export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorB
         if (this.state.hasError) {
             return (
                 <div className="p-6">
-                    <div className="rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-700">
+                    <div className="rounded-xl border border-alarm bg-alarm p-4 text-sm text-alarm-text">
                         {i18next.t("ui_new.app_error.unexpected")}
                     </div>
                 </div>

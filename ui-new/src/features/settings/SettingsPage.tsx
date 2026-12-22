@@ -1,144 +1,135 @@
-import {Suspense, useMemo} from "react";
-import {useNavigate} from "react-router-dom";
-import {PageComponent} from "@/components/ui/PageComponent";
-import {PrimaryButton} from "@/components/ui/PrimaryButton";
-import {ModernHero, ModernSection} from "@/components/ui/ModernSurface";
-import {Activity, Blocks, Cpu, DatabaseBackup, HardDrive, House, KeyRound, LogOut, Mail, MapPin, MemoryStick, Network, RotateCcw, Router, Settings2, Shield, Wifi} from "lucide-react";
-import {apiQueryClient} from "@/lib/api/openapiClient";
+import {Suspense, type ReactNode} from "react";
+import {Link, useNavigate} from "react-router-dom";
+import {useTranslation} from "react-i18next";
+import {ChevronRight, HardDrive, LogOut} from "lucide-react";
+import {useAllThingsSelect} from "@/app/allThings";
 import {queryClient} from "@/app/queryClient";
 import {PageSkeleton} from "@/app/layout/PageSkeleton";
-import {clearAuthorizationHeader} from "@/lib/api/authHeaderStore";
-import {useTranslation} from "react-i18next";
-import {BellRing, Home, ListChecks} from "lucide-react";
+import {PageComponent} from "@/components/ui/PageComponent";
+import {PrimaryButton} from "@/components/ui/PrimaryButton";
 import {useControllerDiagnostics} from "@/features/settings/useControllerDiagnostics";
+import {clearAuthorizationHeader} from "@/lib/api/authHeaderStore";
+import {apiQueryClient} from "@/lib/api/openapiClient";
+import {formatPercent} from "@/lib/format";
+import {cn} from "@/lib/utils";
 
-const clampPercent = (value: number) => Math.min(100, Math.max(0, value));
+type SettingsEntry = {
+    /** The key of the title under `ui_new.settings.entries`, the text under it is `<key>_hint`. */
+    key: string,
+    to: string,
+    value?: ReactNode,
+    danger?: boolean
+};
+
+/** Whether a bridge to another ecosystem is on. Comes in later; the page does not wait for it. */
+const ExposureState = ({protocol}: {protocol: "matter" | "homekit"}) => {
+    const {t} = useTranslation();
+    const {data} = apiQueryClient.useQuery("get", "/exposure/{protocol}", {params: {path: {protocol}}}, {retry: false});
+    return data ? t(data.active ? "ui_new.common.on" : "ui_new.common.off") : null;
+};
+
+const SettingsGroup = ({name, entries}: {name: string, entries: SettingsEntry[]}) => {
+    const {t} = useTranslation();
+    return <section aria-labelledby={`settings-${name}`}>
+        <h2 id={`settings-${name}`} className="mb-2.5 text-lg font-semibold tracking-tight">{t(`ui_new.settings.groups.${name}`)}</h2>
+        <ul className="divide-y rounded-2xl bg-surface px-5 py-1">
+            {entries.map((entry) => <li key={entry.to}>
+                <Link to={entry.to} className="group flex min-h-16 items-center gap-3 py-2.5">
+                    <span className="min-w-0 flex-1">
+                        <span className={cn("block font-semibold group-hover:underline", entry.danger && "text-alarm-text")}>{t(`ui_new.settings.entries.${entry.key}`)}</span>
+                        <span className="block text-sm text-ink-soft">{t(`ui_new.settings.entries.${entry.key}_hint`)}</span>
+                    </span>
+                    <span className="text-ink-soft tabular-nums">{entry.value}</span>
+                    <ChevronRight size={18} aria-hidden className="shrink-0 text-ink-soft"/>
+                </Link>
+            </li>)}
+        </ul>
+    </section>;
+};
+
+const Diagnostics = () => {
+    const {t} = useTranslation();
+    const diagnostics = useControllerDiagnostics();
+    const values = (["cpu", "memory", "disk"] as const).flatMap((key) => {
+        const value = diagnostics?.[key];
+        return value === undefined ? [] : [{key, value}];
+    });
+    if (values.length === 0) return null;
+    return <section aria-labelledby="diagnostics" className="rounded-2xl bg-surface p-5">
+        <h2 id="diagnostics" className="mb-4 text-lg font-semibold tracking-tight">{t("ui_new.controller.title")}</h2>
+        <dl className="grid gap-5 sm:grid-cols-3">
+            {values.map(({key, value}) => <div key={key}>
+                <div className="flex justify-between gap-3">
+                    <dt className="text-ink-soft">{t(`ui_new.controller.${key}`)}</dt>
+                    <dd className="font-semibold tabular-nums">{formatPercent(value)}</dd>
+                </div>
+                <div aria-hidden className="mt-2 h-2 overflow-hidden rounded-full bg-line">
+                    <div className="h-full rounded-full bg-brand" style={{width: `${Math.min(100, Math.max(0, value))}%`}}/>
+                </div>
+            </div>)}
+        </dl>
+    </section>;
+};
 
 const SettingsPageContent = () => {
     const navigate = useNavigate();
     const {t} = useTranslation();
     const {data: usbStorage} = apiQueryClient.useSuspenseQuery("get", "/usb_storage");
-    const diagnostics = useControllerDiagnostics();
-
-    const diagnosticTiles = useMemo(() => {
-        const candidates = [
-            {label: t("ui_new.controller.cpu", {defaultValue: "CPU"}), value: diagnostics?.cpu, icon: <Cpu size={18}/>},
-            {label: t("ui_new.controller.memory", {defaultValue: "RAM"}), value: diagnostics?.memory, icon: <MemoryStick size={18}/>},
-            {label: t("ui_new.controller.disk", {defaultValue: "Disk"}), value: diagnostics?.disk, icon: <HardDrive size={18}/>}
-        ];
-        return candidates.filter((tile): tile is typeof tile & {value: number} => typeof tile.value === "number");
-    }, [diagnostics, t]);
-
-    const settingsCards = useMemo(() => [
-        {title: t("ui_new.settings.card_general"), to: "/settings/general", icon: <Home size={18}/>},
-        {title: t("ui_new.settings.card_device_drivers"), to: "/settings/deviceDrivers", icon: <Settings2 size={18}/>},
-        {title: t("ui_new.settings.card_device_locations"), to: "/settings/deviceLocations", icon: <MapPin size={18}/>},
-        {title: t("ui_new.settings.card_network"), to: "/settings/network", icon: <Network size={18}/>},
-        {title: t("ui_new.lan.title"), to: "/settings/lan", icon: <Router size={18}/>},
-        {title: t("ui_new.wlan.title"), to: "/settings/wlan", icon: <Wifi size={18}/>},
-        {title: t("ui_new.settings.card_email"), to: "/settings/email", icon: <Mail size={18}/>},
-        {title: t("ui_new.settings.card_matter"), to: "/settings/matter", icon: <Blocks size={18}/>},
-        {title: t("ui_new.settings.card_homekit"), to: "/settings/homekit", icon: <House size={18}/>},
-        {title: t("ui_new.settings.card_restore"), to: "/settings/restore", icon: <DatabaseBackup size={18}/>},
-        {title: t("ui_new.settings.card_device_keys"), to: "/settings/keys", icon: <KeyRound size={18}/>},
-        {title: t("ui_new.settings.card_factory_reset"), to: "/settings/factory-reset", icon: <RotateCcw size={18}/>},
-        {title: t("ui_new.settings.card_sentry"), to: "/settings/sentry", icon: <BellRing size={18}/>},
-        {title: t("ui_new.settings.card_events"), to: "/settings/events", icon: <ListChecks size={18}/>},
-        {title: t("ui_new.settings.card_imprint"), to: "/settings/imprint", icon: <Shield size={18}/>}
-    ], [t]);
-
-    const logout = () => {
-        localStorage.removeItem("auth");
-        sessionStorage.removeItem("auth");
-        clearAuthorizationHeader();
-        navigate("/logincom");
-    };
-
+    const rooms = useAllThingsSelect((things) => things.locations?.length ?? 0);
     const unmount = apiQueryClient.useMutation("get", "/unmount", {
         onSuccess: () => {
             queryClient.setQueryData(apiQueryClient.queryOptions("get", "/usb_storage").queryKey, {external_storage: false});
         }
     });
-    const unmountUSBStorage = () => unmount.mutate({});
 
-    return <PageComponent title={t("ui_new.settings.page_title")}>
-        <div className="space-y-5 p-4 md:p-6">
-            <ModernHero
-                title={t("ui_new.settings.hero_title")}
-                subtitle={t("ui_new.settings.hero_subtitle")}
-                badges={[
-                    {label: t("ui_new.settings.areas_count", {count: settingsCards.length}), icon: <Settings2 size={14}/>},
-                    {label: usbStorage?.external_storage ? t("ui_new.settings.usb_connected") : t("ui_new.settings.no_usb"), icon: <HardDrive size={14}/>}
-                ]}
-                stats={[
-                    {label: t("ui_new.settings.stats_areas"), value: settingsCards.length},
-                    {label: "USB", value: usbStorage?.external_storage ? t("ui_new.common.connected") : t("ui_new.common.not_connected")},
-                    {label: t("ui_new.settings.stats_network"), value: t("ui_new.settings.configurable")},
-                    {label: t("ui_new.settings.stats_session"), value: t("ui_new.common.active")}
-                ]}
-            />
+    const logout = () => {
+        localStorage.removeItem("auth");
+        sessionStorage.removeItem("auth");
+        clearAuthorizationHeader();
+        void navigate("/logincom");
+    };
 
-            {diagnosticTiles.length > 0 && (
-                <ModernSection
-                    title={t("ui_new.controller.title", {defaultValue: "Controller"})}
-                    description={t("ui_new.controller.description", {defaultValue: "System load of the SmartHome Controller"})}
-                    icon={<Activity size={16}/>}
-                >
-                    <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-                        {diagnosticTiles.map((tile) => (
-                            <div key={tile.label} className="rounded-xl border border-gray-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
-                                <div className="inline-flex items-center gap-2 text-sm text-cyan-700">{tile.icon}{tile.label}</div>
-                                <div className="mt-2 text-lg font-semibold text-gray-900 dark:text-slate-100">{Math.round(tile.value)} %</div>
-                                <div className="mt-2 h-1.5 rounded-full bg-gray-100 dark:bg-slate-700">
-                                    <div
-                                        className="h-1.5 rounded-full bg-cyan-600"
-                                        style={{width: `${clampPercent(tile.value)}%`}}
-                                    />
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                </ModernSection>
-            )}
+    const groups: Record<string, SettingsEntry[]> = {
+        connect: [
+            {key: "matter", to: "/settings/matter", value: <ExposureState protocol="matter"/>},
+            {key: "homekit", to: "/settings/homekit", value: <ExposureState protocol="homekit"/>},
+            {key: "email", to: "/settings/email"},
+            {key: "monitoring", to: "/settings/sentry"},
+            {key: "services", to: "/services"}
+        ],
+        controller: [
+            {key: "network", to: "/settings/network"},
+            {key: "lan", to: "/settings/lan"},
+            {key: "wlan", to: "/settings/wlan"},
+            {key: "general", to: "/settings/general"}
+        ],
+        home: [
+            {key: "rooms", to: "/settings/deviceLocations", value: rooms},
+            {key: "drivers", to: "/settings/deviceDrivers"},
+            {key: "keys", to: "/settings/keys"},
+            {key: "states", to: "/states"}
+        ],
+        maintenance: [
+            {key: "restore", to: "/settings/restore"},
+            {key: "events", to: "/settings/events"},
+            {key: "help", to: "/help"},
+            {key: "imprint", to: "/settings/imprint"},
+            {key: "reset", to: "/settings/factory-reset", danger: true}
+        ]
+    };
 
-            <ModernSection title={t("ui_new.settings.section_areas")} description={t("ui_new.settings.section_areas_description")}>
-                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                    {settingsCards.map((card) => (
-                        <button
-                            key={card.title}
-                            type="button"
-                            onClick={() => navigate(card.to)}
-                            className="rounded-xl border border-gray-200 bg-white p-4 text-left transition hover:-translate-y-[1px] hover:border-cyan-200 hover:bg-cyan-50/30"
-                        >
-                            <div className="inline-flex items-center gap-2 text-sm text-cyan-700">{card.icon}{card.title}</div>
-                            <div className="mt-2 text-xs text-slate-500">{t("ui_new.settings.open")}</div>
-                        </button>
-                    ))}
-                </div>
-            </ModernSection>
-
-            <ModernSection title={t("ui_new.settings.system_actions_title")} description={t("ui_new.settings.system_actions_description")}>
-                <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
-                    <PrimaryButton
-                        disabled={!usbStorage?.external_storage}
-                        filled
-                        onClick={() => usbStorage?.external_storage && unmountUSBStorage()}
-                    >
-                        <span className="inline-flex items-center gap-2"><HardDrive size={14}/> {t("ui_new.settings.eject_usb")}</span>
-                    </PrimaryButton>
-                    <PrimaryButton filled status="error" onClick={logout}>
-                        <span className="inline-flex items-center gap-2"><LogOut size={14}/> {t("ui_new.settings.logout")}</span>
-                    </PrimaryButton>
-                </div>
-            </ModernSection>
+    return <PageComponent
+        title={t("ui_new.settings.page_title")}
+        actionButton={<PrimaryButton className="w-auto" onClick={logout}><LogOut size={18} aria-hidden/>{t("ui_new.settings.logout")}</PrimaryButton>}
+    >
+        <div className="grid gap-6 md:grid-cols-2">
+            {Object.entries(groups).map(([name, entries]) => <SettingsGroup key={name} name={name} entries={entries}/>)}
         </div>
+        <Diagnostics/>
+        <PrimaryButton className="w-auto self-start" disabled={!usbStorage?.external_storage || unmount.isPending} onClick={() => unmount.mutate({})}>
+            <HardDrive size={18} aria-hidden/>{t("ui_new.settings.eject_usb")}
+        </PrimaryButton>
     </PageComponent>;
 };
 
-export const SettingsPage = () => {
-    return (
-        <Suspense fallback={<PageSkeleton cards={8}/>}>
-            <SettingsPageContent/>
-        </Suspense>
-    );
-};
+export const SettingsPage = () => <Suspense fallback={<PageSkeleton cards={4}/>}><SettingsPageContent/></Suspense>;

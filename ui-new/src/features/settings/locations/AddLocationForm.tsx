@@ -30,15 +30,15 @@ export const AddLocationForm = ({onCreated}: {onCreated: () => void}) => {
     });
 
     return <div className="mt-4 space-y-3">
-        <label className="block text-xs font-medium text-slate-700">
+        <label className="block text-xs font-medium text-ink">
             {t("ui_new.locations.add_name")}
             <Input value={name} onChange={(event) => setName(event.target.value)}/>
         </label>
-        <label className="block text-xs font-medium text-slate-700">
+        <label className="block text-xs font-medium text-ink">
             {t("ui_new.locations.add_type")}
             <LocationTypeSelect value={type} onChange={setType}/>
         </label>
-        {create.isError && <p className="text-sm text-red-700" role="alert">{t("ui_new.locations.add_failed")}</p>}
+        {create.isError && <p className="text-sm text-alarm-text" role="alert">{t("ui_new.locations.add_failed")}</p>}
         <PrimaryButton status="success" filled disabled={create.isPending || !isLocationNameValid(name)}
                        onClick={() => create.mutate({body: buildNewLocation(name, type)})}>
             {t("ui_new.locations.add_save")}

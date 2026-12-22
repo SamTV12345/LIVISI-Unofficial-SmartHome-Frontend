@@ -13,14 +13,14 @@ export const DeliveryRow = ({ delivery, retrying, onRetry }: DeliveryRowProps) =
     const { status } = delivery
 
     return (
-        <tr className="border-b border-gray-200 align-top dark:border-slate-700">
+        <tr className="border-b border-line align-top">
             <td className="whitespace-nowrap px-2 py-3">{formatEventDate(delivery.occurredAt, i18n.language)}</td>
             <td className="px-2 py-3">
                 <details>
                     <summary className="cursor-pointer">
-                        {delivery.eventType} <span className="text-slate-500">v{delivery.eventVersion}</span>
+                        {delivery.eventType} <span className="text-ink-soft">v{delivery.eventVersion}</span>
                     </summary>
-                    <pre className="mt-2 max-w-md overflow-x-auto rounded-md bg-gray-100 p-2 text-xs dark:bg-slate-800">
+                    <pre className="mt-2 max-w-md overflow-x-auto rounded-md bg-surface-soft p-2 text-xs">
                         {JSON.stringify(delivery.payload, null, 2)}
                     </pre>
                 </details>
@@ -31,17 +31,17 @@ export const DeliveryRow = ({ delivery, retrying, onRetry }: DeliveryRowProps) =
                     className={cn(
                         'rounded-full px-2 py-0.5 text-xs',
                         needsAttention(status)
-                            ? 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300'
-                            : 'bg-gray-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200',
+                            ? 'bg-alarm text-alarm-text'
+                            : 'bg-surface-soft text-ink',
                     )}
                 >
                     {t(`ui_new.events.status_${status}`, { defaultValue: status })}
                 </span>
                 {delivery.lastError && (
-                    <div className="mt-1 max-w-xs break-words text-xs text-slate-500">{delivery.lastError}</div>
+                    <div className="mt-1 max-w-xs break-words text-xs text-ink-soft">{delivery.lastError}</div>
                 )}
                 {status === 'failed' && (
-                    <div className="mt-1 text-xs text-slate-500">
+                    <div className="mt-1 text-xs text-ink-soft">
                         {t('ui_new.events.next_attempt', {
                             time: formatEventDate(delivery.nextAttemptAt, i18n.language),
                         })}
@@ -53,7 +53,7 @@ export const DeliveryRow = ({ delivery, retrying, onRetry }: DeliveryRowProps) =
                 {canRetry(status) && (
                     <button
                         type="button"
-                        className="text-cyan-700 hover:underline disabled:opacity-50"
+                        className="text-brand-text hover:underline disabled:opacity-50"
                         onClick={onRetry}
                         disabled={retrying}
                     >

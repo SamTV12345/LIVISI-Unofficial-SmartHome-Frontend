@@ -44,16 +44,17 @@ export const axisRange = (values: number[]): {min: number, max: number, tickAmou
 };
 
 type ChartLook = {
-    title: string,
     unit?: string,
     language: string,
     dark: boolean
 }
 
-const COLOR = "#88ba14";
+/** The values of `--ink-soft`, `--line` and the chart colours in index.css; ApexCharts cannot read CSS variables. */
+const LIGHT = {text: "#52607c", line: "#dce6f6", warm: "#d24e00", cold: "#2b78e4"};
+const DARK = {text: "#a9b5d0", line: "#303d63", warm: "#ffa45c", cold: "#7fb1ff"};
 
-export const buildChartOptions = (data: DataPoint[], {title, unit, language, dark}: ChartLook): ApexOptions => {
-    const text = dark ? "#c1d0e1" : "#475569";
+export const buildChartOptions = (data: DataPoint[], {unit, language, dark}: ChartLook): ApexOptions => {
+    const colors = dark ? DARK : LIGHT;
     const number = new Intl.NumberFormat(language, {maximumFractionDigits: 1});
     const withUnit = (value: number) => (unit ? `${number.format(value)} ${unit}` : number.format(value));
     const locales = [de, en, fr];
@@ -62,7 +63,7 @@ export const buildChartOptions = (data: DataPoint[], {title, unit, language, dar
         chart: {
             type: "area",
             fontFamily: "inherit",
-            foreColor: text,
+            foreColor: colors.text,
             background: "transparent",
             zoom: {enabled: false},
             toolbar: {show: false},
@@ -71,13 +72,12 @@ export const buildChartOptions = (data: DataPoint[], {title, unit, language, dar
             defaultLocale: locales.find((locale) => language.startsWith(locale.name))?.name ?? "en"
         },
         theme: {mode: dark ? "dark" : "light"},
-        colors: [COLOR],
+        colors: [unit === "°C" ? colors.warm : colors.cold],
         dataLabels: {enabled: false},
         // The line joins what was measured. A smoothed one shows values that never were.
         stroke: {curve: "straight", width: 2},
         fill: {type: "gradient", gradient: {opacityFrom: 0.3, opacityTo: 0.03, stops: [0, 100]}},
-        grid: {borderColor: dark ? "#24364c" : "#e2e8f0"},
-        title: {text: title, align: "left", style: {color: dark ? "#e2e8f0" : "#0f172a"}},
+        grid: {borderColor: colors.line},
         xaxis: {
             type: "datetime",
             labels: {
@@ -85,8 +85,8 @@ export const buildChartOptions = (data: DataPoint[], {title, unit, language, dar
                 datetimeUTC: false,
                 datetimeFormatter: {day: "dd. MMM", hour: "HH:mm"}
             },
-            axisBorder: {color: dark ? "#24364c" : "#e2e8f0"},
-            axisTicks: {color: dark ? "#24364c" : "#e2e8f0"}
+            axisBorder: {color: colors.line},
+            axisTicks: {color: colors.line}
         },
         yaxis: {
             ...axisRange(data.map((point) => point.value)),

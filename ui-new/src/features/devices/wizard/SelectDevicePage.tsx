@@ -15,32 +15,32 @@ export const SelectDevicePage = () => {
     const categories = catalog ? categoriesOf(catalog, language) : [];
 
     return <PageComponent title={t("ui_new.device_wizard.page_title")} to="/devices">
-        <div className="space-y-5 p-4 md:p-6">
+        <div className="space-y-5">
             <ModernSection
                 title={open ? t("ui_new.device_wizard.select_device") : t("ui_new.device_wizard.select_category")}
                 description={open ? t("ui_new.device_wizard.what_type") : t("ui_new.device_wizard.select_category_hint")}
             >
-                <ul className="divide-y divide-gray-100 rounded-xl border border-gray-200 bg-white dark:divide-slate-800 dark:border-slate-700 dark:bg-slate-900">
+                <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
                     {categories.map((category) => {
                         const expanded = open === category.name;
                         return <li key={category.name}>
                             <button
                                 type="button"
                                 aria-expanded={expanded}
-                                className="flex w-full items-center justify-between px-4 py-3 text-left text-sm font-semibold uppercase text-slate-900 dark:text-slate-100"
+                                className="flex w-full items-center justify-between px-4 py-3 text-left text-sm font-semibold uppercase text-ink"
                                 onClick={() => setOpen(expanded ? undefined : category.name)}
                             >
                                 {category.name}
                                 {expanded ? <ChevronDown size={16}/> : <ChevronRight size={16}/>}
                             </button>
-                            {expanded && <ul className="bg-gray-50 dark:bg-slate-950">
+                            {expanded && <ul className="bg-surface-soft">
                                 {category.devices.map((device) => <li key={device.id}>
                                     <Link
                                         to={`/devices/add/${device.id}`}
-                                        className="block px-6 py-3 hover:bg-cyan-50/40 dark:hover:bg-slate-800"
+                                        className="block px-6 py-3 hover:bg-surface-soft"
                                     >
-                                        <div className="text-sm font-medium text-slate-900 dark:text-slate-100">{device[language].name}</div>
-                                        <div className="text-xs text-slate-500">{device[language].manufacturer}</div>
+                                        <div className="text-sm font-medium text-ink">{device[language].name}</div>
+                                        <div className="text-xs text-ink-soft">{device[language].manufacturer}</div>
                                     </Link>
                                 </li>)}
                             </ul>}
@@ -48,7 +48,7 @@ export const SelectDevicePage = () => {
                     })}
                 </ul>
                 <div className="mt-4 text-sm">
-                    <Link to="/devices/add/search" className="font-medium text-cyan-700 underline dark:text-cyan-300">{t("ui_new.device_wizard.search_without_selection")}</Link>
+                    <Link to="/devices/add/search" className="font-medium text-brand-text underline">{t("ui_new.device_wizard.search_without_selection")}</Link>
                 </div>
             </ModernSection>
         </div>

@@ -4,7 +4,7 @@ import {PageComponent} from "@/components/ui/PageComponent";
 import {PrimaryButton} from "@/components/ui/PrimaryButton";
 import {Interaction} from "@/models/Interaction";
 import {patchAllThings, useAllThings} from "@/app/allThings";
-import {ModernHero, ModernSection} from "@/components/ui/ModernSurface";
+import {ModernSection} from "@/components/ui/ModernSurface";
 import {Bolt, Calendar, Save, Workflow} from "lucide-react";
 import {apiQueryClient} from "@/lib/api/openapiClient";
 import {queryClient} from "@/app/queryClient";
@@ -12,11 +12,8 @@ import {PageSkeleton} from "@/app/layout/PageSkeleton";
 import {HeatingAutomationEditor} from "@/features/automation/HeatingAutomationEditor";
 import {AutomationRuleEditor} from "@/features/automation/AutomationRuleEditor";
 import {
-    buildAutomationPresentationLookup,
-    readAutomationCategory,
     readAutomationState,
-    readAutomationWritableStateBinding,
-    summarizeInteraction
+    readAutomationWritableStateBinding
 } from "@/features/automation/automationPresentation";
 import {AutomationRuleDraft} from "@/features/automation/ruleDraftTypes";
 import {buildCapabilityCatalog} from "@/features/automation/capabilityCatalog";
@@ -30,6 +27,7 @@ import {
     parseHeatingDaySchedules,
     validateHeatingSchedules
 } from "@/features/automation/heatingAutomation";
+import {disabledTimestamp} from "@/features/automation/newScenario";
 import {useTranslation} from "react-i18next";
 import {DeleteScenario} from "@/features/automation/DeleteScenario";
 import {CopyScenario} from "@/features/automation/CopyScenario";
@@ -50,12 +48,6 @@ const toISOStringOrUndefined = (localDateTime: string): string | undefined => {
     return parsed.toISOString();
 };
 
-const buildDisabledInteractionTimestampIso = (): string => {
-    const disabledDate = new Date();
-    disabledDate.setUTCFullYear(2000);
-    return disabledDate.toISOString();
-};
-
 const isLegacyDisabledWindow = (validFromInput: string, validToInput: string): boolean => {
     if (!validFromInput || !validToInput) {
         return false;
@@ -74,9 +66,6 @@ const isLegacyDisabledWindow = (validFromInput: string, validToInput: string): b
 const ScenarioDetailForm = ({interaction, interactionId}: {interaction: Interaction; interactionId: string}) => {
     const {t} = useTranslation();
     const allThings = useAllThings();
-    const presentationLookup = useMemo(() => buildAutomationPresentationLookup(allThings), [allThings]);
-    const summary = useMemo(() => summarizeInteraction(interaction, presentationLookup), [interaction, presentationLookup]);
-    const category = useMemo(() => readAutomationCategory(interaction), [interaction]);
     const automationState = useMemo(() => readAutomationState(interaction, allThings), [allThings, interaction]);
     const writableStateBinding = useMemo(() => readAutomationWritableStateBinding(interaction), [interaction]);
     const canPersistAutomationEnabled = writableStateBinding !== undefined || !interaction?.isInternal;
@@ -223,37 +212,17 @@ const ScenarioDetailForm = ({interaction, interactionId}: {interaction: Interact
     }, [interactionId, t, triggerMutation, triggerPending]);
 
     return (
-        <PageComponent title={t("ui_new.automation.edit_title")} to="/automation">
-            <div className="space-y-5 p-4 md:p-6">
-                <ModernHero
-                    title={interaction?.name ?? t("ui_new.automation.page_title")}
-                    subtitle={heatingAutomation
-                        ? t("ui_new.automation.heating_editor_subtitle")
-                        : t("ui_new.automation.edit_subtitle")
-                    }
-                    badges={[
-                        {label: t("ui_new.automation.count_rules", {count: summary.totalRuleCount}), icon: <Workflow size={14}/>},
-                        {label: t("ui_new.automation.count_triggers", {count: summary.totalTriggerCount}), icon: <Calendar size={14}/>},
-                        {label: t("ui_new.automation.count_actions", {count: summary.totalActionCount}), icon: <Bolt size={14}/>}
-                    ]}
-                    stats={[
-                        {label: t("ui_new.automation.category_label"), value: category},
-                        {label: t("ui_new.common.status"), value: automationState},
-                        {label: t("ui_new.automation.type"), value: heatingAutomation ? t("ui_new.automation.heating_program") : t("ui_new.automation.standard")},
-                        {label: t("ui_new.automation.save"), value: savePending ? t("ui_new.common.active") : t("ui_new.automation.ready")},
-                        {label: t("ui_new.automation.execute"), value: triggerPending ? t("ui_new.common.active") : t("ui_new.automation.ready")}
-                    ]}
-                />
-
-                {error && <div className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
-                {success && <div className="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{success}</div>}
+        <PageComponent title={interaction.name ?? t("ui_new.automation.edit_title")} to="/automation" subtitle={heatingAutomation ? t("ui_new.automation.heating_editor_subtitle") : t("ui_new.automation.edit_subtitle") }>
+            <div className="space-y-5">
+                {error && <div className="rounded-xl border border-alarm bg-alarm px-4 py-3 text-sm text-alarm-text">{error}</div>}
+                {success && <div className="rounded-xl border border-ok bg-ok px-4 py-3 text-sm text-ok-ink">{success}</div>}
                 {heatingAutomation && heatingValidation && (
-                    <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-700">
+                    <div className="rounded-xl border border-warn bg-warn px-4 py-3 text-sm text-warn-ink">
                         {t("ui_new.automation.heating_validation_label")}: {heatingValidation}
                     </div>
                 )}
                 {!heatingAutomation && ruleValidation && (
-                    <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-700">
+                    <div className="rounded-xl border border-warn bg-warn px-4 py-3 text-sm text-warn-ink">
                         {t("ui_new.automation.rule_validation_label")}: {ruleValidation}
                     </div>
                 )}
@@ -291,32 +260,32 @@ const ScenarioDetailForm = ({interaction, interactionId}: {interaction: Interact
                     icon={<Calendar size={18}/>}
                 >
                     <div className="grid gap-3">
-                        <label className="text-sm text-slate-700">
+                        <label className="text-sm text-ink">
                             <span className="mb-1 block font-medium">{t("ui_new.common.name")}</span>
                             <input
                                 value={name}
                                 onChange={(event) => setName(event.target.value)}
-                                className="w-full rounded-lg border border-gray-300 bg-white p-2 focus:border-cyan-300 focus:outline-none focus:ring-2 focus:ring-cyan-100"
+                                className="w-full rounded-lg border border-line-strong bg-surface p-2 focus:border-line-strong focus:outline-none focus:ring-2 focus:ring-line-strong"
                             />
                         </label>
-                        <label className="text-sm text-slate-700">
+                        <label className="text-sm text-ink">
                             <span className="mb-1 block font-medium">{t("ui_new.common.description")}</span>
                             <input
                                 value={description}
                                 onChange={(event) => setDescription(event.target.value)}
-                                className="w-full rounded-lg border border-gray-300 bg-white p-2 focus:border-cyan-300 focus:outline-none focus:ring-2 focus:ring-cyan-100"
+                                className="w-full rounded-lg border border-line-strong bg-surface p-2 focus:border-line-strong focus:outline-none focus:ring-2 focus:ring-line-strong"
                             />
                         </label>
-                        <label className="inline-flex items-center gap-2 text-sm text-slate-700">
+                        <label className="inline-flex items-center gap-2 text-sm text-ink">
                             <input
                                 type="checkbox"
                                 checked={homeVisible}
                                 onChange={(event) => setHomeVisible(event.target.checked)}
-                                className="h-4 w-4 rounded border-gray-300"
+                                className="h-4 w-4 rounded border-line-strong"
                             />
                             {t("ui_new.automation.show_on_home")}
                         </label>
-                        <label className="inline-flex items-center gap-2 text-sm text-slate-700">
+                        <label className="inline-flex items-center gap-2 text-sm text-ink">
                             <input
                                 type="checkbox"
                                 checked={automationEnabled}
@@ -332,40 +301,40 @@ const ScenarioDetailForm = ({interaction, interactionId}: {interaction: Interact
                                                 setValidTo("");
                                             }
                                         } else {
-                                            const disabledInput = toDateTimeInput(buildDisabledInteractionTimestampIso());
+                                            const disabledInput = toDateTimeInput(disabledTimestamp());
                                             setValidFrom(disabledInput);
                                             setValidTo(disabledInput);
                                         }
                                     }
                                 }}
                                 disabled={!canPersistAutomationEnabled}
-                                className="h-4 w-4 rounded border-gray-300"
+                                className="h-4 w-4 rounded border-line-strong"
                             />
                             {t("ui_new.automation.enabled")}
                         </label>
                         {!canPersistAutomationEnabled && (
-                            <div className="text-xs text-slate-500">
+                            <div className="text-xs text-ink-soft">
                                 {t("ui_new.automation.enabled_readonly_hint")}
                             </div>
                         )}
                         {!heatingAutomation && (
                             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                                <label className="text-sm text-slate-700">
+                                <label className="text-sm text-ink">
                                     <span className="mb-1 block font-medium">{t("ui_new.automation.valid_from")}</span>
                                     <input
                                         type="datetime-local"
                                         value={validFrom}
                                         onChange={(event) => setValidFrom(event.target.value)}
-                                        className="w-full rounded-lg border border-gray-300 bg-white p-2 focus:border-cyan-300 focus:outline-none focus:ring-2 focus:ring-cyan-100"
+                                        className="w-full rounded-lg border border-line-strong bg-surface p-2 focus:border-line-strong focus:outline-none focus:ring-2 focus:ring-line-strong"
                                     />
                                 </label>
-                                <label className="text-sm text-slate-700">
+                                <label className="text-sm text-ink">
                                     <span className="mb-1 block font-medium">{t("ui_new.automation.valid_to")}</span>
                                     <input
                                         type="datetime-local"
                                         value={validTo}
                                         onChange={(event) => setValidTo(event.target.value)}
-                                        className="w-full rounded-lg border border-gray-300 bg-white p-2 focus:border-cyan-300 focus:outline-none focus:ring-2 focus:ring-cyan-100"
+                                        className="w-full rounded-lg border border-line-strong bg-surface p-2 focus:border-line-strong focus:outline-none focus:ring-2 focus:ring-line-strong"
                                     />
                                 </label>
                             </div>
@@ -418,8 +387,8 @@ export const ScenarioDetailScreen = () => {
     if (!interactionId) {
         return (
             <PageComponent title={t("ui_new.automation.edit_title")} to="/automation">
-                <div className="p-4 md:p-6">
-                    <div className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-700">{t("ui_new.automation.id_missing")}</div>
+                <div className="space-y-4">
+                    <div className="rounded-xl border border-alarm bg-alarm px-4 py-3 text-sm text-alarm-text">{t("ui_new.automation.id_missing")}</div>
                 </div>
             </PageComponent>
         );

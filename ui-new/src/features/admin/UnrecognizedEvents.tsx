@@ -26,24 +26,24 @@ export const UnrecognizedEvents = () => {
                 {t('ui_new.unrecognized_events.export')}
             </PrimaryButton>
             {exportEvents.isError && (
-                <p role="alert" className="mt-3 text-sm text-red-600">
+                <p role="alert" className="mt-3 text-sm text-alarm-text">
                     {t('ui_new.unrecognized_events.export_failed')}
                 </p>
             )}
 
             {events.isError && (
-                <p role="alert" className="mt-3 text-sm text-red-600">
+                <p role="alert" className="mt-3 text-sm text-alarm-text">
                     {t('ui_new.unrecognized_events.load_failed')}
                 </p>
             )}
             {events.isSuccess && rows.length === 0 && (
-                <p className="mt-3 text-sm text-slate-500">{t('ui_new.unrecognized_events.none')}</p>
+                <p className="mt-3 text-sm text-ink-soft">{t('ui_new.unrecognized_events.none')}</p>
             )}
             {rows.length > 0 && (
                 <div className="mt-3 overflow-x-auto">
                     <table className="w-full text-left text-sm" data-testid="unrecognized-events">
                         <thead>
-                            <tr className="border-b border-gray-200 dark:border-slate-700">
+                            <tr className="border-b border-line">
                                 <th className="px-2 py-3">{t('ui_new.events.occurred')}</th>
                                 <th className="px-2 py-3">{t('ui_new.events.type')}</th>
                                 <th className="px-2 py-3">{t('ui_new.unrecognized_events.reason')}</th>
@@ -52,7 +52,7 @@ export const UnrecognizedEvents = () => {
                         </thead>
                         <tbody>
                             {rows.map((event) => (
-                                <tr key={event.id} className="border-b border-gray-200 align-top dark:border-slate-700">
+                                <tr key={event.id} className="border-b border-line align-top">
                                     <td className="whitespace-nowrap px-2 py-3">
                                         {formatEventDate(event.receivedAt, i18n.language)}
                                     </td>
@@ -61,7 +61,7 @@ export const UnrecognizedEvents = () => {
                                             <summary className="cursor-pointer">
                                                 {event.eventType ?? t('ui_new.unrecognized_events.no_type')}
                                             </summary>
-                                            <pre className="mt-2 max-h-96 max-w-md overflow-auto rounded-md bg-gray-100 p-2 text-xs dark:bg-slate-800">
+                                            <pre className="mt-2 max-h-96 max-w-md overflow-auto rounded-md bg-surface-soft p-2 text-xs">
                                                 {typeof event.payload === 'string'
                                                     ? event.payload
                                                     : JSON.stringify(event.payload, null, 2)}

@@ -1,9 +1,9 @@
 import {useEffect, useRef, useState} from "react";
 import {Link, useNavigate, useParams} from "react-router-dom";
-import {Loader2, Radar, TriangleAlert} from "lucide-react";
+import {Loader2, TriangleAlert} from "lucide-react";
 import {useTranslation} from "react-i18next";
 import {PageComponent} from "@/components/ui/PageComponent";
-import {ModernHero, ModernSection} from "@/components/ui/ModernSurface";
+import {ModernSection} from "@/components/ui/ModernSurface";
 import {PrimaryButton} from "@/components/ui/PrimaryButton";
 import {Input} from "@/components/ui/TextInput";
 import {invalidateAllThings, useAllThings, useAllThingsSelect} from "@/app/allThings";
@@ -22,7 +22,7 @@ import {useCatalogEntry} from "@/features/devices/wizard/useCatalog";
 /** How long the controller gets to confirm a saved device, like the original app. */
 export const INCLUSION_TIMEOUT_MS = 120_000;
 
-const selectClassName = "w-full rounded-lg border border-slate-300 bg-white p-2 text-sm focus:border-cyan-300 focus:outline-none focus:ring-2 focus:ring-cyan-100 dark:border-slate-600 dark:bg-slate-950 dark:text-slate-100";
+const selectClassName = "w-full rounded-lg border border-line-strong bg-surface p-2 text-sm focus:border-line-strong focus:outline-none focus:ring-2 focus:ring-line-strong";
 
 const deviceLabel = (device: DetectedDevice) =>
     device.config?.name || [device.manufacturer, device.type].filter(Boolean).join(" ") || device.id;
@@ -94,33 +94,33 @@ const DeviceForm = ({device, onCancel, onAddAnother}: {device: DetectedDevice, o
 
     if (savedId) {
         return <div className="space-y-3" role="status">
-            {outcome === undefined && <div className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
+            {outcome === undefined && <div className="flex items-center gap-2 text-sm text-ink">
                 <Loader2 className="animate-spin" size={16}/>{t("ui_new.add_device.including")}
             </div>}
             {outcome === "included" && <>
-                <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{t("ui_new.add_device.included")}</div>
+                <div className="rounded-lg border border-ok bg-ok p-3 text-sm text-ok-ink">{t("ui_new.add_device.included")}</div>
                 <div className="flex flex-col gap-2 sm:flex-row">
                     <PrimaryButton filled onClick={onAddAnother}>{t("ui_new.add_device.add_another")}</PrimaryButton>
-                    <Link to="/devices" className="text-sm font-semibold text-cyan-700 underline">{t("ui_new.add_device.to_devices")}</Link>
+                    <Link to="/devices" className="text-sm font-semibold text-brand-text underline">{t("ui_new.add_device.to_devices")}</Link>
                 </div>
             </>}
-            {outcome === "failed" && <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{t("ui_new.add_device.inclusion_failed")}</div>}
-            {outcome === "timeout" && <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">{t("ui_new.add_device.inclusion_timeout")}</div>}
+            {outcome === "failed" && <div className="rounded-lg border border-alarm bg-alarm p-3 text-sm text-alarm-text">{t("ui_new.add_device.inclusion_failed")}</div>}
+            {outcome === "timeout" && <div className="rounded-lg border border-warn bg-warn p-3 text-sm text-warn-ink">{t("ui_new.add_device.inclusion_timeout")}</div>}
         </div>;
     }
 
     return <div className="space-y-3">
-        <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+        <label className="block text-xs font-medium text-ink">
             {t("ui_new.add_device.name")}
             <Input value={name} onChange={(event) => setName(event.target.value)}/>
         </label>
-        <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+        <label className="block text-xs font-medium text-ink">
             {t("ui_new.add_device.room")}
             <select className={selectClassName} value={location} onChange={(event) => setLocation(event.target.value)}>
                 {locations.map((entry) => <option key={entry.id} value={entry.id}>{entry.config.name}</option>)}
             </select>
         </label>
-        {save.isError && <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{t("ui_new.add_device.save_failed")}</div>}
+        {save.isError && <div className="rounded-lg border border-alarm bg-alarm p-3 text-sm text-alarm-text">{t("ui_new.add_device.save_failed")}</div>}
         <div className="flex flex-col gap-2 sm:flex-row">
             <PrimaryButton filled disabled={!name.trim() || save.isPending} onClick={submit}>{t("ui_new.add_device.save")}</PrimaryButton>
             <PrimaryButton status="warning" onClick={onCancel}>{t("ui_new.add_device.back")}</PrimaryButton>
@@ -143,15 +143,9 @@ export const AddDevicePage = () => {
     const selected = devices.find((device) => device.id === selectedId);
     const searching = discovery.active;
 
-    return <PageComponent title={t("ui_new.add_device.page_title")} to="/devices/add">
-        <div className="space-y-5 p-4 md:p-6">
-            <ModernHero
-                title={t("ui_new.add_device.hero_title")}
-                subtitle={t("ui_new.add_device.hero_subtitle")}
-                badges={[{label: t("ui_new.add_device.found_count", {count: devices.length}), icon: <Radar size={14}/>}]}
-            />
-
-            {!discovery.hasController && <div className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+    return <PageComponent title={t("ui_new.add_device.page_title")} to="/devices/add" subtitle={t("ui_new.add_device.hero_subtitle")}>
+        <div className="space-y-5">
+            {!discovery.hasController && <div className="flex items-center gap-2 rounded-lg border border-warn bg-warn p-3 text-sm text-warn-ink">
                 <TriangleAlert size={16}/>{t("ui_new.add_device.no_controller")}
             </div>}
 
@@ -172,14 +166,14 @@ export const AddDevicePage = () => {
                             </PrimaryButton>
                             <PrimaryButton status="warning" disabled={!searching} onClick={discovery.stop}>{t("ui_new.add_device.stop")}</PrimaryButton>
                         </div>
-                        {searching && <div className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200" role="status">
+                        {searching && <div className="flex items-center gap-2 text-sm text-ink" role="status">
                             <Loader2 className="animate-spin" size={16}/>{t("ui_new.add_device.searching")}
                         </div>}
-                        {discovery.error && <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{t("ui_new.add_device.search_failed")}</div>}
-                        {discovery.failures.map((failure, index) => <div key={index} className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                        {discovery.error && <div className="rounded-lg border border-alarm bg-alarm p-3 text-sm text-alarm-text">{t("ui_new.add_device.search_failed")}</div>}
+                        {discovery.failures.map((failure, index) => <div key={index} className="rounded-lg border border-alarm bg-alarm p-3 text-sm text-alarm-text">
                             {t("ui_new.add_device.discovery_failure", {device: [failure.manufacturer, failure.type].filter(Boolean).join(" ") || "?", code: failure.failureCode})}
                         </div>)}
-                        {discovery.notFound && devices.length === 0 && <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800" role="alert">
+                        {discovery.notFound && devices.length === 0 && <div className="rounded-lg border border-warn bg-warn p-3 text-sm text-warn-ink" role="alert">
                             {entry?.[language].timeout
                                 ? <RichText html={entry[language].timeout}/>
                                 : <>
@@ -188,16 +182,16 @@ export const AddDevicePage = () => {
                                 </>}
                             <div className="mt-2"><PrimaryButton onClick={discovery.start}>{t("ui_new.add_device.search_again")}</PrimaryButton></div>
                         </div>}
-                        {devices.length === 0 && !searching && <div className="rounded-lg border border-dashed border-gray-300 bg-gray-50 p-4 text-sm text-gray-500">{t("ui_new.add_device.none_found")}</div>}
+                        {devices.length === 0 && !searching && <div className="rounded-lg border border-dashed border-line-strong bg-surface-soft p-4 text-sm text-ink-soft">{t("ui_new.add_device.none_found")}</div>}
                         <div className="grid gap-2 md:grid-cols-2">
                             {devices.map((device) => <button
                                 key={device.id}
                                 type="button"
                                 onClick={() => setSelectedId(device.id)}
-                                className="rounded-xl border border-gray-200 bg-white p-4 text-left transition hover:border-cyan-200 hover:bg-cyan-50/30"
+                                className="rounded-xl border border-line bg-surface p-4 text-left transition hover:border-line-strong hover:bg-surface-soft"
                             >
-                                <div className="font-semibold text-slate-900">{deviceLabel(device)}</div>
-                                <div className="text-xs text-slate-500">{[device.manufacturer, device.type, device.serialNumber].filter(Boolean).join(" · ")}</div>
+                                <div className="font-semibold text-ink">{deviceLabel(device)}</div>
+                                <div className="text-xs text-ink-soft">{[device.manufacturer, device.type, device.serialNumber].filter(Boolean).join(" · ")}</div>
                             </button>)}
                         </div>
                     </div>

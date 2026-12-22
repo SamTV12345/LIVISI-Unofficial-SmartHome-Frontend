@@ -1,58 +1,53 @@
-import {useState} from "react";
+import {useActionState} from "react";
 import {useTranslation} from "react-i18next";
-import {PrimaryButton} from "@/components/ui/PrimaryButton";
-import {Input} from "@/components/ui/TextInput";
+import {Notice} from "@/components/ui/Notice";
+import {SubmitButton} from "@/components/ui/SubmitButton";
+import {FIELD, Input} from "@/components/ui/TextInput";
 import {apiQueryClient} from "@/lib/api/openapiClient";
 import {invalidateAllThings, patchAllThings, useAllThings} from "@/app/allThings";
 import {buildDeviceUpdate, isDeviceEditValid, locationIdOf} from "@/features/devices/editDevice";
+import {cn} from "@/lib/utils";
+import type {Device} from "@/models/Device";
 
-const selectClassName = "mt-1 w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100";
+type SaveResult = {status: "saved"} | {status: "failed", name: string, room: string} | undefined;
 
 /** Renames a device and moves it to another room. */
-export const EditDevice = ({deviceId}: {deviceId: string}) => {
+export const EditDevice = ({device}: {device: Device}) => {
     const {t} = useTranslation();
-    const things = useAllThings();
-    const device = things.devices?.[deviceId];
-    const locations = things.locations ?? [];
-    const [nameDraft, setName] = useState<string | undefined>(undefined);
-    const [locationDraft, setLocation] = useState<string | undefined>(undefined);
-    const [saved, setSaved] = useState(false);
+    const {locations = []} = useAllThings();
     const save = apiQueryClient.useMutation("put", "/device/{id}");
 
-    if (!device) {
-        return null;
-    }
-    const name = nameDraft ?? device.config?.name ?? "";
-    const locationId = locationDraft ?? locationIdOf(device);
+    const [result, submit] = useActionState<SaveResult, FormData>(async (_previous, form) => {
+        const name = String(form.get("name"));
+        if (!isDeviceEditValid(name)) return undefined;
+        const room = String(form.get("room") ?? "");
+        const body = buildDeviceUpdate(device, name, room);
+        try {
+            await save.mutateAsync({params: {path: {id: device.id}}, body});
+        } catch {
+            return {status: "failed", name, room};
+        }
+        patchAllThings((current) => ({...current, devices: {...current.devices, [device.id]: body}}));
+        void invalidateAllThings();
+        return {status: "saved"};
+    }, undefined);
 
-    const submit = () => {
-        const body = buildDeviceUpdate(device, name, locationId);
-        save.mutate({params: {path: {id: deviceId}}, body}, {
-            onSuccess: () => {
-                patchAllThings((current) => ({
-                    ...current,
-                    devices: {...current.devices, [deviceId]: body}
-                }));
-                void invalidateAllThings();
-                setSaved(true);
-            }
-        });
-    };
-
-    return <div className="mt-4 space-y-3 rounded-xl border border-gray-200 bg-white p-4">
-        <div className="text-sm font-semibold text-slate-900">{t("ui_new.edit_device.title")}</div>
-        <label className="block text-xs font-medium text-slate-700">
+    // React empties a form after its action. These are the values it goes back to: the saved ones,
+    // or after a failure what was typed. The key makes new fields of them.
+    const {name, room} = result?.status === "failed" ? result : {name: device.config.name, room: locationIdOf(device)};
+    return <form key={`${name}|${room}`} action={submit} aria-label={t("ui_new.edit_device.title")} className="flex flex-col gap-3">
+        <label className="flex flex-col gap-1 text-sm text-ink-soft">
             {t("ui_new.edit_device.name")}
-            <Input value={name} onChange={(event) => {setSaved(false); setName(event.target.value);}}/>
+            <Input name="name" defaultValue={name} required pattern=".*\S.*"/>
         </label>
-        <label className="block text-xs font-medium text-slate-700">
+        <label className="flex flex-col gap-1 text-sm text-ink-soft">
             {t("ui_new.edit_device.room")}
-            <select className={selectClassName} value={locationId} onChange={(event) => {setSaved(false); setLocation(event.target.value);}}>
+            <select name="room" defaultValue={room} className={cn(FIELD, "text-base")}>
                 {locations.map((entry) => <option key={entry.id} value={entry.id}>{entry.config.name}</option>)}
             </select>
         </label>
-        {save.isError && <p className="text-sm text-red-700" role="alert">{t("ui_new.edit_device.failed")}</p>}
-        {saved && <p className="text-sm text-emerald-700" role="status">{t("ui_new.edit_device.saved")}</p>}
-        <PrimaryButton status="success" filled disabled={save.isPending || !isDeviceEditValid(name)} onClick={submit}>{t("ui_new.edit_device.save")}</PrimaryButton>
-    </div>;
+        <SubmitButton>{t("ui_new.edit_device.save")}</SubmitButton>
+        {result?.status === "failed" && <Notice tone="alarm">{t("ui_new.edit_device.failed")}</Notice>}
+        {result?.status === "saved" && <Notice tone="ok">{t("ui_new.edit_device.saved")}</Notice>}
+    </form>;
 };

@@ -1,0 +1,42 @@
+import {Blinds, CircleDot, DoorClosed, DoorOpen, Heater, Lightbulb, Plug, Radar, Siren, Thermometer, ToggleRight, type LucideIcon} from "lucide-react";
+import {booleanState, climateOf, isOn, kindOf, problemOf, type DeviceKind} from "@/features/devices/deviceModel";
+import {cn} from "@/lib/utils";
+import type {Device} from "@/models/Device";
+
+const ICONS: Record<DeviceKind, LucideIcon> = {
+    climate: Thermometer,
+    radiator: Heater,
+    plug: Plug,
+    lightSwitch: ToggleRight,
+    dimmer: Lightbulb,
+    hue: Lightbulb,
+    shutter: Blinds,
+    contact: DoorClosed,
+    motion: Radar,
+    smoke: Siren,
+    remote: CircleDot
+};
+
+/** The colour says how the device is: a problem first, then heating, then on. */
+const toneOf = (device: Device, on: boolean | undefined): string => {
+    const problem = problemOf(device);
+    if (problem === "batteryLow") return "bg-warn text-warn-ink";
+    if (problem) return "bg-alarm text-alarm-ink";
+    if (kindOf(device) === "climate" && climateOf(device).heating) return "bg-heat text-heat-ink";
+    return on ? "bg-brand text-brand-ink" : "bg-surface-soft text-ink-soft";
+};
+
+type DeviceIconProps = {
+    device: Device,
+    /** The state to show while a switch is still on its way to the controller. */
+    on?: boolean,
+    className?: string
+};
+
+export const DeviceIcon = ({device, on = isOn(device), className}: DeviceIconProps) => {
+    const kind = kindOf(device);
+    const Icon = kind === "contact" && booleanState(device, "isOpen")?.value ? DoorOpen : ICONS[kind];
+    return <span aria-hidden className={cn("grid size-10 shrink-0 place-items-center rounded-xl", toneOf(device, on), className)}>
+        <Icon size={22} strokeWidth={1.8}/>
+    </span>;
+};

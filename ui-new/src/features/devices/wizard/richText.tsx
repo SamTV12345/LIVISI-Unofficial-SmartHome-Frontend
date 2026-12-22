@@ -25,7 +25,7 @@ const render = (node: Node, key: number): ReactNode => {
 /** Shows the HTML snippets of the plugin texts without ever handing the markup to the page as is. */
 export const RichText = ({html}: {html: string}) => {
     const document = new DOMParser().parseFromString(html, "text/html");
-    return <div className="space-y-2 text-sm text-slate-700 dark:text-slate-200 [&_h2]:text-base [&_h2]:font-semibold [&_ul]:list-disc [&_ul]:pl-5">
+    return <div className="space-y-2 text-sm text-ink [&_h2]:text-base [&_h2]:font-semibold [&_ul]:list-disc [&_ul]:pl-5">
         {[...document.body.childNodes].map(render)}
     </div>;
 };

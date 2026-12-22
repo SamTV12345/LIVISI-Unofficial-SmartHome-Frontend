@@ -1,9 +1,9 @@
 import {ChangeEvent, Suspense, useRef} from "react";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
 import {useTranslation} from "react-i18next";
-import {Download, KeyRound, Upload} from "lucide-react";
+import {Download, Upload} from "lucide-react";
 import {PageComponent} from "@/components/ui/PageComponent";
-import {ModernHero, ModernSection} from "@/components/ui/ModernSurface";
+import {ModernSection} from "@/components/ui/ModernSurface";
 import {PrimaryButton} from "@/components/ui/PrimaryButton";
 import {PageSkeleton} from "@/app/layout/PageSkeleton";
 import {ApiError, apiQueryClient, openapiFetchClient} from "@/lib/api/openapiClient";
@@ -55,15 +55,10 @@ const DeviceKeysContent = () => {
     const devices = data?.devices ?? [];
     const rejection = reasonOf(upload.error);
 
-    return <PageComponent title={t("ui_new.device_keys.page_title")} to="/settings">
-        <div className="space-y-5 p-4 md:p-6">
-            <ModernHero
-                title={t("ui_new.device_keys.page_title")}
-                subtitle={t("ui_new.device_keys.hero_subtitle")}
-                badges={data ? [{label: t("ui_new.device_keys.badge_count", {count: devices.length}), icon: <KeyRound size={14}/>}] : []}
-            />
+    return <PageComponent title={t("ui_new.device_keys.page_title")} to="/settings" subtitle={t("ui_new.device_keys.hero_subtitle")}>
+        <div className="space-y-5">
             {!data && !error && <PageSkeleton cards={1}/>}
-            {error && <p role="alert" className="text-sm text-red-600">{t("ui_new.device_keys.load_failed")}</p>}
+            {error && <p role="alert" className="text-sm text-alarm-text">{t("ui_new.device_keys.load_failed")}</p>}
             {data && <ModernSection title={t("ui_new.device_keys.upload_title")} description={t("ui_new.device_keys.upload_description")}>
                 <input ref={fileInput} type="file" accept=".csv,text/csv,text/plain" className="hidden"
                        aria-label={t("ui_new.device_keys.file_label")} onChange={chosen}/>
@@ -75,21 +70,21 @@ const DeviceKeysContent = () => {
                         <Download size={14} className="mr-2 inline" aria-hidden/>{t("ui_new.device_keys.download")}
                     </PrimaryButton>
                 </div>
-                {upload.isSuccess && <p role="status" className="mt-3 text-sm text-emerald-700 dark:text-emerald-400">
+                {upload.isSuccess && <p role="status" className="mt-3 text-sm text-ok-ink">
                     {t("ui_new.device_keys.stored", {count: upload.data?.stored ?? 0})}
                 </p>}
-                {upload.isError && <p role="alert" className="mt-3 text-sm text-red-600">
+                {upload.isError && <p role="alert" className="mt-3 text-sm text-alarm-text">
                     {rejection ? t("ui_new.device_keys.rejected", {reason: rejection}) : t("ui_new.device_keys.upload_failed")}
                 </p>}
-                {download.isError && <p role="alert" className="mt-3 text-sm text-red-600">{t("ui_new.device_keys.download_failed")}</p>}
+                {download.isError && <p role="alert" className="mt-3 text-sm text-alarm-text">{t("ui_new.device_keys.download_failed")}</p>}
             </ModernSection>}
             {data && <ModernSection title={t("ui_new.device_keys.list_title")}>
                 {devices.length === 0
-                    ? <p className="text-sm text-slate-600 dark:text-slate-300">{t("ui_new.device_keys.empty")}</p>
-                    : <ul className="divide-y divide-gray-100 text-sm dark:divide-slate-800">
+                    ? <p className="text-sm text-ink-soft">{t("ui_new.device_keys.empty")}</p>
+                    : <ul className="divide-y divide-line text-sm">
                         {devices.map((device) => <li key={device.serialNo} className="flex justify-between gap-3 py-2">
-                            <span className="font-mono text-gray-900 dark:text-slate-100">{device.serialNo}</span>
-                            <span className="font-mono text-slate-500 dark:text-slate-400">{device.sgtin}</span>
+                            <span className="font-mono text-ink">{device.serialNo}</span>
+                            <span className="font-mono text-ink-soft">{device.sgtin}</span>
                         </li>)}
                     </ul>}
             </ModernSection>}

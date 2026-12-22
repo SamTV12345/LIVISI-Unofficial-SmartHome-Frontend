@@ -7,7 +7,7 @@ import {useTranslation} from "react-i18next";
 export const Imprint = ()=>{
     const {t} = useTranslation();
     return <PageComponent title={t("ui_new.imprint.title")} to="/settings">
-        <div className="space-y-4 p-4 md:p-6">
+        <div className="space-y-4">
             <PageBox title={t("ui_new.imprint.github_title")} description={t("ui_new.imprint.github_description")}>
                 <Link href="https://github.com/SamTV12345/LIVISI-Unofficial-SmartHome-Frontend">github.com/SamTV12345/LIVISI-Unofficial-SmartHome-Frontend</Link>
             </PageBox>

@@ -16,28 +16,28 @@ type MatterDeviceListProps = {
 export const MatterDeviceList = ({devices, onToggle, busy}: MatterDeviceListProps) => {
     const {t} = useTranslation();
     if (devices.length === 0) {
-        return <p className="text-sm text-slate-500 dark:text-slate-300">{t("ui_new.matter.no_devices")}</p>;
+        return <p className="text-sm text-ink-soft">{t("ui_new.matter.no_devices")}</p>;
     }
     return <div className="space-y-4">
         {groupByRoom(devices).map((group) => (
             <section key={group.room ?? "none"} aria-label={group.room ?? t("ui_new.matter.no_room")}>
-                <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                <h3 className="mb-1 font-semibold">
                     {group.room ?? t("ui_new.matter.no_room")}
                 </h3>
-                <ul className="divide-y divide-gray-100 rounded-lg border border-gray-200 dark:divide-slate-800 dark:border-slate-700">
+                <ul className="divide-y">
                     {group.devices.map((device) => {
                         const Icon = ICONS[deviceKind(device)];
-                        return <li key={device.id} className="flex items-center gap-3 px-3 py-2.5">
+                        return <li key={device.id} className="flex items-center gap-3 py-3">
                             <Checkbox
                                 aria-label={t("ui_new.matter.toggle_label", {name: device.name})}
                                 checked={device.selected}
                                 disabled={busy}
                                 onCheckedChange={(checked) => onToggle(device, checked === true)}
                             />
-                            <Icon size={16} className="shrink-0 text-cyan-700 dark:text-cyan-300" aria-hidden/>
+                            <Icon size={16} className="shrink-0 text-brand-text" aria-hidden/>
                             <div className="min-w-0 flex-1">
-                                <div className="truncate text-sm text-gray-900 dark:text-slate-100">{device.name}</div>
-                                <div className="truncate text-xs text-slate-500 dark:text-slate-400">
+                                <div className="truncate font-medium">{device.name}</div>
+                                <div className="truncate text-xs text-ink-soft">
                                     {t(`ui_new.matter.kind_${deviceKind(device)}`)}
                                     {!device.reachable && ` · ${t("ui_new.matter.unreachable")}`}
                                 </div>
