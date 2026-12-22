@@ -70,6 +70,8 @@ fn kind_of(device: &ExposedDevice) -> Option<Kind> {
         Ability::Light { .. } => Kind::Lamp,
         Ability::Contact { .. } => Kind::Contact,
         Ability::Thermostat { .. } => Kind::Thermostat,
+        Ability::Smoke { .. } => Kind::Smoke,
+        Ability::Motion { .. } => Kind::Motion,
     })
 }
 
@@ -89,6 +91,8 @@ fn reported_of(device: &ExposedDevice) -> Reported {
             }
             // For a contact the state HAP reports is "open".
             Ability::Contact { open } => reported.on = Some(*open),
+            Ability::Smoke { alarm, .. } => reported.on = Some(*alarm),
+            Ability::Motion { detected } => reported.on = Some(*detected),
             Ability::Thermostat { current, target } => {
                 reported.temperature = *current;
                 reported.target = *target;
@@ -449,6 +453,17 @@ mod tests {
             }]),
             Some(Kind::Thermostat)
         );
+        assert_eq!(
+            kind(vec![Ability::Smoke {
+                alarm: false,
+                battery_low: false
+            }]),
+            Some(Kind::Smoke)
+        );
+        assert_eq!(
+            kind(vec![Ability::Motion { detected: false }]),
+            Some(Kind::Motion)
+        );
     }
 
     #[test]
@@ -472,6 +487,15 @@ mod tests {
                 ..Default::default()
             }
         );
+        for ability in [
+            Ability::Smoke {
+                alarm: true,
+                battery_low: false,
+            },
+            Ability::Motion { detected: true },
+        ] {
+            assert_eq!(reported(vec![ability]).on, Some(true));
+        }
         // For a contact the state reported is "open".
         assert_eq!(
             reported(vec![Ability::Contact { open: true }]),

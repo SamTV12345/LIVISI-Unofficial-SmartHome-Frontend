@@ -29,11 +29,13 @@ describe("matterModel", () => {
         expect(groupByRoom([])).toEqual([]);
     });
 
-    it("tells lights, contacts, heating and switches apart", () => {
+    it("tells the kinds of devices apart", () => {
         expect(deviceKind(device("a", null, {abilities: ["light"]}))).toBe("light");
         expect(deviceKind(device("b", null, {abilities: ["contact"]}))).toBe("contact");
         expect(deviceKind(device("c", null, {abilities: ["switch"]}))).toBe("switch");
         expect(deviceKind(device("e", null, {abilities: ["thermostat"]}))).toBe("thermostat");
+        expect(deviceKind(device("f", null, {abilities: ["smoke"]}))).toBe("smoke");
+        expect(deviceKind(device("g", null, {abilities: ["motion"]}))).toBe("motion");
         expect(deviceKind(device("d", null, {abilities: ["switch", "light"]}))).toBe("light");
     });
 

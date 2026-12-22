@@ -12,11 +12,14 @@ use rs_matter::dm::clusters::app::on_off::{self, NoLevelControl, OnOffHandler, O
 use rs_matter::dm::clusters::app::thermostat::{self, ThermostatHandler, ThermostatHooks};
 use rs_matter::dm::clusters::decl::boolean_state::ClusterHandler as _;
 use rs_matter::dm::clusters::decl::bridged_device_basic_information::ClusterHandler as _;
+use rs_matter::dm::clusters::decl::occupancy_sensing::ClusterHandler as _;
+use rs_matter::dm::clusters::decl::smoke_co_alarm::ClusterHandler as _;
 use rs_matter::dm::clusters::desc::{self, ClusterHandler as _};
 use rs_matter::dm::devices::test::{DAC_PRIVKEY, TEST_DEV_ATT, TEST_DEV_DET};
 use rs_matter::dm::devices::{
     DEV_TYPE_AGGREGATOR, DEV_TYPE_BRIDGED_NODE, DEV_TYPE_CONTACT_SENSOR, DEV_TYPE_DIMMABLE_LIGHT,
-    DEV_TYPE_ON_OFF_LIGHT, DEV_TYPE_ON_OFF_PLUG_IN_UNIT, DEV_TYPE_THERMOSTAT,
+    DEV_TYPE_OCCUPANCY_SENSOR, DEV_TYPE_ON_OFF_LIGHT, DEV_TYPE_ON_OFF_PLUG_IN_UNIT,
+    DEV_TYPE_SMOKE_CO_ALARM, DEV_TYPE_THERMOSTAT,
 };
 use rs_matter::dm::endpoints::ROOT_ENDPOINT_ID;
 use rs_matter::dm::networks::SysNetifs;
@@ -38,7 +41,8 @@ use tokio::sync::{mpsc, oneshot};
 
 use crate::bridge::{Endpoints, Kind, Slot};
 use crate::device::{
-    BridgedHandler, ContactHandler, LevelHooks, LightHooks, Shared, SwitchHooks, ThermostatDevice,
+    BridgedHandler, ContactHandler, LevelHooks, LightHooks, MotionHandler, Shared, SmokeHandler,
+    SwitchHooks, ThermostatDevice,
 };
 use crate::pairing::Pairing;
 
@@ -91,7 +95,16 @@ const CONTACT_CLUSTERS: &[Cluster<'static>] = clusters!(
     BridgedHandler::CLUSTER,
     ContactHandler::CLUSTER
 );
-
+const SMOKE_CLUSTERS: &[Cluster<'static>] = clusters!(
+    desc::DescHandler::CLUSTER,
+    BridgedHandler::CLUSTER,
+    SmokeHandler::CLUSTER
+);
+const MOTION_CLUSTERS: &[Cluster<'static>] = clusters!(
+    desc::DescHandler::CLUSTER,
+    BridgedHandler::CLUSTER,
+    MotionHandler::CLUSTER
+);
 const THERMOSTAT_CLUSTERS: &[Cluster<'static>] = clusters!(
     desc::DescHandler::CLUSTER,
     BridgedHandler::CLUSTER,
@@ -111,6 +124,8 @@ pub enum Hooks {
     Lamp(LightHooks),
     Dimmable(LightHooks, LevelHooks),
     Contact,
+    Smoke,
+    Motion,
     Thermostat(ThermostatDevice),
 }
 
@@ -141,6 +156,14 @@ impl Bridged {
             Hooks::Contact => (
                 devices!(DEV_TYPE_CONTACT_SENSOR, DEV_TYPE_BRIDGED_NODE),
                 CONTACT_CLUSTERS,
+            ),
+            Hooks::Smoke => (
+                devices!(DEV_TYPE_SMOKE_CO_ALARM, DEV_TYPE_BRIDGED_NODE),
+                SMOKE_CLUSTERS,
+            ),
+            Hooks::Motion => (
+                devices!(DEV_TYPE_OCCUPANCY_SENSOR, DEV_TYPE_BRIDGED_NODE),
+                MOTION_CLUSTERS,
             ),
             Hooks::Thermostat(_) => (
                 devices!(DEV_TYPE_THERMOSTAT, DEV_TYPE_BRIDGED_NODE),
@@ -249,7 +272,7 @@ pub async fn run(
                 thermostat_key(device.endpoint),
                 hooks,
             )),
-            Hooks::Contact => {}
+            Hooks::Contact | Hooks::Smoke | Hooks::Motion => {}
         }
     }
     // Each light and its brightness have to know of each other.
@@ -285,6 +308,22 @@ pub async fn run(
             }
             Hooks::Contact => Kind::Contact(
                 ContactHandler::new(
+                    Dataver::new_rand(&mut rand),
+                    device.endpoint,
+                    device.shared.clone(),
+                )
+                .adapt(),
+            ),
+            Hooks::Smoke => Kind::Smoke(
+                SmokeHandler::new(
+                    Dataver::new_rand(&mut rand),
+                    device.endpoint,
+                    device.shared.clone(),
+                )
+                .adapt(),
+            ),
+            Hooks::Motion => Kind::Motion(
+                MotionHandler::new(
                     Dataver::new_rand(&mut rand),
                     device.endpoint,
                     device.shared.clone(),

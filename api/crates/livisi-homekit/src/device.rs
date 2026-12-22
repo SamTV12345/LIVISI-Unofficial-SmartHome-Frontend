@@ -21,13 +21,15 @@ pub enum Kind {
     Contact,
     /// The heating of a room.
     Thermostat,
+    Smoke,
+    Motion,
 }
 
 /// What the home last told about one device, as far as HAP shows it. Temperatures are plain
 /// degrees Celsius, HAP's own unit for them - no Matter-style integer scaling is needed here.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct Reported {
-    /// Switched on (a plug, a light) or open (a contact). `None` until the home has said anything.
+    /// Switched on (a plug, a light), open (a contact), smoke or motion detected. `None` until the home has said anything.
     pub on: Option<bool>,
     /// The brightness of a dimmable light, in percent.
     pub percent: Option<u8>,
@@ -66,6 +68,8 @@ pub enum Trait {
     On,
     Brightness,
     ContactSensorState,
+    SmokeDetected,
+    MotionDetected,
     CurrentHeatingCoolingState,
     TargetHeatingCoolingState,
     CurrentTemperature,
@@ -80,6 +84,8 @@ fn layout(kind: Kind) -> &'static [(Trait, u64)] {
         Kind::Switch | Kind::Lamp => &[(Trait::On, 9)],
         Kind::DimmableLight => &[(Trait::On, 9), (Trait::Brightness, 10)],
         Kind::Contact => &[(Trait::ContactSensorState, 9)],
+        Kind::Smoke => &[(Trait::SmokeDetected, 9)],
+        Kind::Motion => &[(Trait::MotionDetected, 9)],
         Kind::Thermostat => &[
             (Trait::CurrentHeatingCoolingState, 9),
             (Trait::TargetHeatingCoolingState, 10),
@@ -100,6 +106,8 @@ fn main_service_type(kind: Kind) -> &'static str {
         Kind::Lamp | Kind::DimmableLight => uuids::service::LIGHTBULB,
         Kind::Contact => uuids::service::CONTACT_SENSOR,
         Kind::Thermostat => uuids::service::THERMOSTAT,
+        Kind::Smoke => uuids::service::SMOKE_SENSOR,
+        Kind::Motion => uuids::service::MOTION_SENSOR,
     }
 }
 
@@ -110,6 +118,8 @@ fn model_name(kind: Kind) -> &'static str {
         Kind::DimmableLight => "Dimmbare Lampe",
         Kind::Contact => "Kontaktsensor",
         Kind::Thermostat => "Heizkörperthermostat",
+        Kind::Smoke => "Rauchmelder",
+        Kind::Motion => "Bewegungsmelder",
     }
 }
 
@@ -158,6 +168,9 @@ pub(crate) fn read_value(trait_: Trait, reported: &Reported) -> Value {
         Trait::Brightness => json!(reported.percent.unwrap_or(0)),
         // HAP's Contact Sensor State: 0 = contact detected (closed), 1 = not detected (open).
         Trait::ContactSensorState => json!(u8::from(reported.on == Some(true))),
+        // A number in HAP, too: 1 = smoke.
+        Trait::SmokeDetected => json!(u8::from(reported.on == Some(true))),
+        Trait::MotionDetected => json!(reported.on == Some(true)),
         // The gateway only offers heating, so "current state" is Heat whenever we are below the
         // target and Off otherwise, and "target state" is always Heat (1): there is no cooling
         // and no schedule to represent Auto.
@@ -200,6 +213,19 @@ fn characteristic_for(trait_: Trait, iid: u64, reported: &Reported) -> Character
         .with_max_value(1.0)
         .with_min_step(1.0)
         .with_value(value),
+        Trait::SmokeDetected => {
+            Characteristic::new(iid, uuids::characteristic::SMOKE_DETECTED, Format::Uint8)
+                .with_perms(vec![Perm::PairedRead, Perm::Notify])
+                .with_min_value(0.0)
+                .with_max_value(1.0)
+                .with_min_step(1.0)
+                .with_value(value)
+        }
+        Trait::MotionDetected => {
+            Characteristic::new(iid, uuids::characteristic::MOTION_DETECTED, Format::Bool)
+                .with_perms(vec![Perm::PairedRead, Perm::Notify])
+                .with_value(value)
+        }
         Trait::CurrentHeatingCoolingState => Characteristic::new(
             iid,
             uuids::characteristic::CURRENT_HEATING_COOLING_STATE,
@@ -339,7 +365,7 @@ pub fn command_for_write(
         Trait::On => as_bool(value).and_then(|on| match kind {
             Kind::Switch => Some(Command::SetSwitch(on)),
             Kind::Lamp | Kind::DimmableLight => Some(Command::SetLight(on)),
-            Kind::Contact | Kind::Thermostat => None,
+            Kind::Contact | Kind::Thermostat | Kind::Smoke | Kind::Motion => None,
         }),
         Trait::Brightness => value
             .as_u64()
@@ -363,6 +389,8 @@ pub fn command_for_write(
             _ => None,
         },
         Trait::ContactSensorState
+        | Trait::SmokeDetected
+        | Trait::MotionDetected
         | Trait::CurrentHeatingCoolingState
         | Trait::CurrentTemperature => return Err(WriteError::ReadOnly),
     };
@@ -395,6 +423,8 @@ mod tests {
             Kind::DimmableLight,
             Kind::Contact,
             Kind::Thermostat,
+            Kind::Smoke,
+            Kind::Motion,
         ] {
             let accessory = build_accessory(5, "Testgerät", kind, &Reported::default());
             assert_eq!(accessory.aid, 5);
@@ -421,6 +451,8 @@ mod tests {
             Kind::DimmableLight,
             Kind::Contact,
             Kind::Thermostat,
+            Kind::Smoke,
+            Kind::Motion,
         ] {
             for &(trait_, iid) in layout(kind) {
                 assert_eq!(trait_at(kind, iid), Some(trait_));
@@ -456,6 +488,28 @@ mod tests {
         };
         assert_eq!(read_value(Trait::ContactSensorState, &open), json!(1));
         assert_eq!(read_value(Trait::ContactSensorState, &closed), json!(0));
+    }
+
+    #[test]
+    fn smoke_reads_as_a_number_and_motion_as_a_boolean() {
+        let reported = |on| Reported {
+            on,
+            ..Default::default()
+        };
+        for (on, smoke, motion) in [
+            (Some(true), 1, true),
+            (Some(false), 0, false),
+            (None, 0, false),
+        ] {
+            assert_eq!(
+                read_value(Trait::SmokeDetected, &reported(on)),
+                json!(smoke)
+            );
+            assert_eq!(
+                read_value(Trait::MotionDetected, &reported(on)),
+                json!(motion)
+            );
+        }
     }
 
     #[test]
@@ -557,5 +611,14 @@ mod tests {
             command_for_write(Kind::Thermostat, Trait::CurrentTemperature, &json!(21.0)),
             Err(WriteError::ReadOnly)
         );
+        for (kind, trait_) in [
+            (Kind::Smoke, Trait::SmokeDetected),
+            (Kind::Motion, Trait::MotionDetected),
+        ] {
+            assert_eq!(
+                command_for_write(kind, trait_, &json!(0)),
+                Err(WriteError::ReadOnly)
+            );
+        }
     }
 }

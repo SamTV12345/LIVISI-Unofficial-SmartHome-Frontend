@@ -1,9 +1,11 @@
 import {useTranslation} from "react-i18next";
-import {DoorOpen, Lightbulb, Plug, Thermometer} from "lucide-react";
+import {DoorOpen, Lightbulb, Plug, Radar, Siren, Thermometer} from "lucide-react";
 import {Checkbox} from "@/components/ui/CheckBox";
 import {deviceKind, groupByRoom, type DeviceKind, type MatterDevice} from "@/features/settings/matter/matterModel";
 
-const ICONS: Record<DeviceKind, typeof Plug> = {light: Lightbulb, contact: DoorOpen, thermostat: Thermometer, switch: Plug};
+const ICONS: Record<DeviceKind, typeof Plug> = {
+    light: Lightbulb, contact: DoorOpen, smoke: Siren, motion: Radar, thermostat: Thermometer, switch: Plug
+};
 
 type MatterDeviceListProps = {
     devices: MatterDevice[],
