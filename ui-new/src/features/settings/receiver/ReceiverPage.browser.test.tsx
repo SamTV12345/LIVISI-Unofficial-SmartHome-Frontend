@@ -37,11 +37,14 @@ describe("ReceiverPage", () => {
 
     it("shows what was heard, and the raw bytes where the checksum is wrong", async () => {
         show({...RECEIVER, board: BOARD, packets: [
+            {number: 3, at: "2026-12-22T18:01:03Z", dbm: null, content: "beef", raw: "ffff"},
             {number: 2, at: "2026-12-22T18:01:02Z", dbm: -90, content: null, raw: "010203"},
             {number: 1, at: "2026-12-22T18:01:01Z", dbm: -64, content: "cafe", raw: "ffff"}
         ]});
         await expect.element(page.getByText("-61 dBm")).toBeInTheDocument();
-        const [newest, older] = page.getByRole("listitem").elements();
+        const [answer, newest, older] = page.getByRole("listitem").elements();
+        expect(answer.textContent).toContain("beef");
+        expect(answer.textContent).not.toContain("dBm");
         expect(newest.textContent).toContain("010203");
         expect(newest.textContent).toContain("Nicht lesbar");
         expect(older.textContent).toContain("cafe");

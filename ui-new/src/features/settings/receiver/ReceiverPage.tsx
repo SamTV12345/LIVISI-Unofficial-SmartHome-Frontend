@@ -49,7 +49,7 @@ const Packets = ({packets}: {packets: Packet[]}) => {
         {packets.slice(0, SHOWN_PACKETS).map(({number, at, dbm, content, raw}) => <li key={number} className="py-3">
             <p className="flex flex-wrap gap-x-4 tabular-nums">
                 <time dateTime={at} className="font-semibold">{time(at)}</time>
-                <span className="text-ink-soft">{dbm} dBm</span>
+                {typeof dbm === "number" && <span className="text-ink-soft">{dbm} dBm</span>}
                 <span className={content ? "font-semibold text-on-text" : "text-ink-soft"}>{t(content ? "ui_new.receiver.readable" : "ui_new.receiver.unreadable")}</span>
             </p>
             <p className="font-mono text-sm break-all text-ink-soft">{content ?? raw}</p>

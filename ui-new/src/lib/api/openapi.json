@@ -2472,7 +2472,6 @@
         "required": [
           "number",
           "at",
-          "dbm",
           "raw"
         ],
         "properties": {
@@ -2487,8 +2486,12 @@
             "description": "What the device sent, still encrypted; `null` when the checksum is wrong."
           },
           "dbm": {
-            "type": "integer",
-            "format": "int32"
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "`null` for an answer in the recording of another packet."
           },
           "number": {
             "type": "integer",
@@ -2497,7 +2500,7 @@
           },
           "raw": {
             "type": "string",
-            "description": "The bytes on air after the sync word."
+            "description": "The recording it was found in: the bytes on air after the preamble."
           }
         }
       },

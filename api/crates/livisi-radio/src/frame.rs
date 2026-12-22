@@ -3,27 +3,68 @@
 
 use alloc::vec::Vec;
 
-/// How a packet starts in daily use.
-pub const SYNC: [u8; 2] = [0x9A, 0x7D];
+/// What every packet starts with. After it comes a word of 16 bits, twice. The word is not the same
+/// for all devices, so it is not looked for by its value.
+pub const PREAMBLE: [u8; 2] = [0xAA, 0xAA];
 pub const FREQUENCY_HZ: u32 = 868_300_000;
 pub const BITS_PER_SECOND: u32 = 9_993;
 pub const DEVIATION_HZ: u32 = 19_043;
 
-/// So many bytes after the sync word are recorded, whatever the packet says: the receive buffer of
-/// the devices' chip has as many, and the checksum is only looked at afterwards.
-pub const RAW_LEN: usize = 64;
+/// So many bytes after the preamble are recorded, whatever they are. The answer to a packet comes
+/// some 15 ms after it: this is enough for a short packet, its answer and the confirmation.
+pub const RAW_LEN: usize = 128;
 
 const CHECKSUM_LEN: usize = 2;
+/// The word that starts a packet, twice.
+const START_BITS: usize = 32;
+/// The preamble can go on for so long in a recording before the packet starts.
+const LATEST_START: usize = 32;
 
-/// The content of a packet whose checksum is right.
-pub fn decode(raw: &[u8]) -> Option<Vec<u8>> {
-    // The chip can send the sync word twice; then the second one is still in front.
-    let repeated = raw.strip_prefix(&SYNC);
-    decode_at_start(raw).or_else(|| repeated.and_then(decode_at_start))
+/// The packets of a recording whose checksum is right, and at which bit they start.
+pub fn packets(raw: &[u8]) -> Vec<(usize, Vec<u8>)> {
+    let mut found = Vec::new();
+    let mut at = 0;
+    while at + START_BITS < raw.len() * 8 {
+        let packet = starts_at(raw, at)
+            .then(|| decode(raw, at + START_BITS))
+            .flatten();
+        if let Some(content) = packet {
+            let length = START_BITS + (1 + content.len() + CHECKSUM_LEN) * 8;
+            found.push((at, content));
+            at += length;
+        } else {
+            at += 1;
+        }
+    }
+    found
 }
 
-fn decode_at_start(raw: &[u8]) -> Option<Vec<u8>> {
-    let mut bytes = raw.to_vec();
+/// Whether a recording starts like a packet, readable or not. Noise can look like a preamble.
+pub fn is_packet(raw: &[u8]) -> bool {
+    (0..=LATEST_START).any(|at| starts_at(raw, at))
+}
+
+fn starts_at(raw: &[u8], at: usize) -> bool {
+    let word = |at| Some([byte_at(raw, at)?, byte_at(raw, at + 8)?]);
+    word(at).is_some_and(|start| {
+        // The preamble repeats itself too.
+        start[0] != start[1] && word(at + 16) == Some(start)
+    })
+}
+
+fn byte_at(raw: &[u8], bit: usize) -> Option<u8> {
+    let two = [
+        *raw.get(bit / 8)?,
+        raw.get(bit / 8 + 1).copied().unwrap_or(0),
+    ];
+    (bit + 8 <= raw.len() * 8).then(|| (u16::from_be_bytes(two) << (bit % 8)).to_be_bytes()[0])
+}
+
+fn decode(raw: &[u8], start: usize) -> Option<Vec<u8>> {
+    let mut bytes: Vec<u8> = (start..)
+        .step_by(8)
+        .map_while(|bit| byte_at(raw, bit))
+        .collect();
     whiten(&mut bytes);
     let length = usize::from(*bytes.first()?);
     let end = 1 + length;
@@ -65,14 +106,28 @@ fn checksum(bytes: &[u8]) -> u16 {
 mod tests {
     use super::*;
 
-    /// What is on air for `content`, followed by noise.
-    fn on_air(content: &[u8]) -> Vec<u8> {
+    /// What is on air for `content`, without the preamble.
+    fn on_air(start: [u8; 2], content: &[u8]) -> Vec<u8> {
         let mut bytes = Vec::from([content.len() as u8]);
         bytes.extend(content);
         bytes.extend(checksum(&bytes).to_be_bytes());
         whiten(&mut bytes);
-        bytes.resize(RAW_LEN, 0xA5);
-        bytes
+        [&start[..], &start, &bytes].concat()
+    }
+
+    /// The recording starts `late` bits later than the bytes.
+    fn shifted(bytes: &[u8], late: usize) -> Vec<u8> {
+        (late..)
+            .step_by(8)
+            .map_while(|bit| byte_at(bytes, bit))
+            .collect()
+    }
+
+    fn contents(raw: &[u8]) -> Vec<Vec<u8>> {
+        packets(raw)
+            .into_iter()
+            .map(|(_, content)| content)
+            .collect()
     }
 
     #[test]
@@ -96,30 +151,52 @@ mod tests {
     }
 
     #[test]
-    fn a_packet_is_read_and_the_noise_after_it_is_not() {
-        assert_eq!(decode(&on_air(b"hello")).as_deref(), Some(&b"hello"[..]));
+    fn a_packet_is_read_whatever_word_it_starts_with() {
+        for start in [[0x51, 0x6E], [0x31, 0xB5], [0x9A, 0x7D]] {
+            let raw = [&PREAMBLE[..], &on_air(start, b"hello"), &[0xA5; 40]].concat();
+            assert_eq!(packets(&raw), [(16, b"hello".to_vec())]);
+            assert!(is_packet(&raw));
+        }
     }
 
     #[test]
-    fn a_repeated_sync_word_is_skipped() {
-        let mut raw = SYNC.to_vec();
-        raw.extend(on_air(b"hello"));
-        assert_eq!(decode(&raw).as_deref(), Some(&b"hello"[..]));
+    fn a_packet_is_found_at_every_bit() {
+        let raw = [&PREAMBLE[..], &on_air([0x51, 0x6E], b"hello"), &[0xA5; 9]].concat();
+        for late in 0..16 {
+            assert_eq!(contents(&shifted(&raw, late)), [b"hello"], "{late} bits");
+        }
+    }
+
+    #[test]
+    fn the_answer_in_the_same_recording_is_read_too() {
+        let asked = on_air([0x51, 0x6E], b"on!");
+        let answered = on_air([0x51, 0x6E], b"done");
+        let later = [&PREAMBLE[..], &answered, &[0xA5; 9]].concat();
+        let raw = [&asked[..], &[0xF7; 11], &shifted(&later, 3)].concat();
+        assert_eq!(contents(&raw), [b"on!".to_vec(), b"done".to_vec()]);
     }
 
     #[test]
     fn a_single_wrong_bit_is_noticed() {
-        let mut raw = on_air(b"hello");
-        raw[3] ^= 1;
-        assert_eq!(decode(&raw), None);
+        let mut raw = on_air([0x51, 0x6E], b"hello");
+        raw[7] ^= 1;
+        assert!(packets(&raw).is_empty());
+        // It still was one, and that is worth knowing.
+        assert!(is_packet(&raw));
     }
 
     #[test]
-    fn a_length_beyond_the_recording_is_no_packet() {
-        let mut raw = [200, 1, 2, 3];
-        whiten(&mut raw);
-        assert_eq!(decode(&raw), None);
-        assert_eq!(decode(&[]), None);
-        assert_eq!(decode(&[0xFF]), None);
+    fn a_packet_that_is_cut_off_is_not_read() {
+        let raw = on_air([0x51, 0x6E], b"hello");
+        for length in 0..raw.len() {
+            assert!(packets(&raw[..length]).is_empty());
+        }
+    }
+
+    #[test]
+    fn a_preamble_alone_is_no_packet() {
+        assert!(!is_packet(&[0xAA; RAW_LEN]));
+        assert!(!is_packet(&[0; RAW_LEN]));
+        assert!(!is_packet(&[]));
     }
 }

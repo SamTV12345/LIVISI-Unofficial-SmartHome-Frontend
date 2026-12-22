@@ -9,9 +9,9 @@ What is heard is still encrypted. The gateway shows it under `Settings -> Radio 
 1. **Open the door in the gateway.** Set `RADIO_PORT=5542` and start it again. The port has to be reachable from your network, and only from there. `Settings -> Radio receiver` then shows a key.
 2. **Screw on the antenna** before the board gets power.
 3. **Flash the board.** Connect it with a USB cable that also carries data and open [esptool-js](https://espressif.github.io/esptool-js/) in Chrome or Edge. Connect with 921600 baud, choose `livisi-receiver.bin` with the flash address `0x0` and press *Program*. The file is an artifact of the CI job `firmware`.
-4. **Enter the settings.** Open *Console* on the same page, 115200 baud, and press *Reset*. The board asks for the name and password of your Wi-Fi (2.4 GHz, WPA2), for the address of the gateway with the port, e.g. `10.0.0.5:5542`, and for the key.
+4. **Enter the settings.** Press *Disconnect* and close that page: only one page at a time can talk to the board, and its console cannot be typed into. Open the [serial terminal](https://googlechromelabs.github.io/serial-terminal/), choose 115200 baud, connect and press *RST* on the board. It asks for the name and password of your Wi-Fi (2.4 GHz, WPA2), for the address of the gateway with the port, e.g. `10.0.0.5:5542`, and for the key.
 
-After that it only needs power. Type `setup` and Enter in the console to change the settings.
+After that it only needs power. Type `setup` and Enter in the terminal to change the settings.
 
 ## What is kept where
 

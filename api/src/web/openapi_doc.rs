@@ -676,10 +676,11 @@ pub struct ReceiverBoardDoc {
 pub struct ReceiverPacketDoc {
     pub number: u64,
     pub at: String,
-    pub dbm: i16,
+    /// `null` for an answer in the recording of another packet.
+    pub dbm: Option<i16>,
     /// What the device sent, still encrypted; `null` when the checksum is wrong.
     pub content: Option<String>,
-    /// The bytes on air after the sync word.
+    /// The recording it was found in: the bytes on air after the preamble.
     pub raw: String,
 }
 
