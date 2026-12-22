@@ -183,7 +183,10 @@
       "filter_problems": "Avec un problème ({{count}})",
       "no_room": "Sans pièce",
       "none_yet": "Pas encore d’appareils.",
-      "none_found": "Aucun appareil ne correspond. Vérifiez l’orthographe ou le filtre."
+      "none_found": "Aucun appareil ne correspond. Vérifiez l’orthographe ou le filtre.",
+      "order": "Classer les appareils",
+      "by_room": "Lieu",
+      "by_kind": "Type d'appareil"
     },
     "email": {
       "address_description": "Adresse du serveur SMTP.",
@@ -501,14 +504,16 @@
       "title": "Accès mobile"
     },
     "nav": {
-      "automation": "Automatisations",
+      "automation": "Scénarios",
       "devices": "Appareils",
-      "home": "Aperçu",
+      "home": "Accueil",
       "news": "Messages",
       "offline": "Pas de connexion en direct",
       "settings": "Paramètres",
       "brand": "Maison",
-      "main": "Menu principal"
+      "main": "Menu principal",
+      "states": "États",
+      "help": "Aide"
     },
     "network": {
       "adapter": "Adaptateur",
@@ -1069,7 +1074,8 @@
       "heating_now": "Chauffe en ce moment",
       "humidity": "Humidité",
       "humidity_value": "{{value}} d’humidité",
-      "humid": "{{value}}, aérez la pièce"
+      "humid": "{{value}}, aérez la pièce",
+      "target_label": "Température cible"
     },
     "switching": {
       "turn_on": "Allumer",
@@ -1120,6 +1126,39 @@
       "devices": "Appareils de la pièce",
       "empty": "Il n’y a pas d’appareils dans cette pièce.",
       "not_found": "Pièce introuvable"
+    },
+    "area": {
+      "light": "Éclairage",
+      "climate": "Climat",
+      "security": "Sécurité",
+      "doors": "Portes et fenêtres",
+      "outside": "Extérieur",
+      "energy": "Énergie",
+      "states": "États"
+    },
+    "area_summary": {
+      "all_off": "Tout est éteint",
+      "on_one": "{{names}} est allumé",
+      "on_other": "{{names}} sont allumés",
+      "from_to": "{{from}} à {{to}}",
+      "devices_one": "Un appareil",
+      "devices_other": "{{count}} appareils",
+      "none_active": "Aucun actif",
+      "active": "Actifs : {{names}}"
+    },
+    "user_states": {
+      "title": "États",
+      "subtitle": "Vos propres repères, comme « vacances », utilisables par les scénarios.",
+      "none": "Aucun état personnel.",
+      "all_values": "Toutes les valeurs de tous les appareils"
+    },
+    "heating_mode": {
+      "title": "Mode",
+      "Auto": "Automatique",
+      "Auto_hint": "Suit le programme de chauffage",
+      "Manu": "Manuel",
+      "Manu_hint": "Garde la température réglée",
+      "failed": "Le mode n'a pas pu être modifié."
     }
   }
 }

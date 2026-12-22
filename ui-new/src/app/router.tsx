@@ -64,6 +64,10 @@ const scenarioDetailScreen = page(
     () => import('@/features/automation/ScenarioDetailScreen'),
     (module) => module.ScenarioDetailScreen,
 )
+const userStatesPage = page(
+    () => import('@/features/states/UserStatesPage'),
+    (module) => module.UserStatesPage,
+)
 const statesScreen = page(
     () => import('@/features/states/StatesScreen'),
     (module) => module.StatesScreen,
@@ -221,7 +225,13 @@ export const routes: RouteObject[] = [
                     },
                     { path: 'automation', children: scenarioRoutes },
                     { path: 'scenarios', children: scenarioRoutes },
-                    { path: 'states', children: [{ index: true, lazy: statesScreen }] },
+                    {
+                        path: 'states',
+                        children: [
+                            { index: true, lazy: userStatesPage },
+                            { path: 'all', lazy: statesScreen },
+                        ],
+                    },
                     {
                         path: 'news',
                         children: [

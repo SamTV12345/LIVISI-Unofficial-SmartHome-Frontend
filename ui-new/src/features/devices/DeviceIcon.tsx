@@ -23,7 +23,7 @@ const toneOf = (device: Device, on: boolean | undefined): string => {
     if (problem === "batteryLow") return "bg-warn text-warn-ink";
     if (problem) return "bg-alarm text-alarm-ink";
     if (kindOf(device) === "climate" && climateOf(device).heating) return "bg-heat text-heat-ink";
-    return on ? "bg-brand text-brand-ink" : "bg-surface-soft text-ink-soft";
+    return on ? "bg-on text-on-ink" : "bg-surface-soft text-ink-soft";
 };
 
 type DeviceIconProps = {

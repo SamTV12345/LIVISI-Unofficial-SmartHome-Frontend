@@ -3,22 +3,22 @@
 @config "../tailwind.config.cjs";
 
 /*
- * The colours of the app. Every colour has one job: blue is on or can be tapped, amber is heating,
- * red is a problem. Components use the names (`bg-surface`, `text-ink-soft`), not the values, so that
+ * The colours of the app. Every colour has one job: blue can be tapped, green is on, amber is
+ * heating, red is a problem. They follow the controller's own app, and so do the bands of the home page. Components use the names (`bg-surface`, `text-ink-soft`), not the values, so that
  * the dark mode needs no `dark:` classes.
  */
 :root {
   color-scheme: light;
-  --ground: #edf3fd;
+  --ground: #f3f5f1;
   --surface: #ffffff;
-  --surface-soft: #edf3fd;
-  --ink: #14213d;
-  --ink-soft: #52607c;
-  --line: #dce6f6;
-  --line-strong: #c5d2e8;
-  --brand: #1d5bd6;
+  --surface-soft: #eef1ea;
+  --ink: #1f2a37;
+  --ink-soft: #55616f;
+  --line: #e1e6dc;
+  --line-strong: #c3ccba;
+  --brand: #0b4ea2;
   --brand-ink: #ffffff;
-  --brand-text: #1d5bd6;
+  --brand-text: #0b4ea2;
   --heat: #ffd48f;
   --heat-strong: #ffb454;
   --heat-ink: #713000;
@@ -32,23 +32,29 @@
   --chart-cold: #2b78e4;
   --chart-mild: #0e8f84;
   --chart-warm: #d24e00;
-  --switch-off: #76839c;
+  --switch-off: #7d8791;
+
+  --band-from: #0b4ea2;
+  --band-to: #4b7d08;
+  --on: #8cbf1a;
+  --on-ink: #17260a;
+  --on-text: #4c7400;
 
   --radius: 0.75rem;
 }
 
 .dark {
   color-scheme: dark;
-  --ground: #0d1428;
-  --surface: #1b2543;
-  --surface-soft: #2a3659;
-  --ink: #eef3ff;
-  --ink-soft: #a9b5d0;
-  --line: #303d63;
-  --line-strong: #46537a;
-  --brand: #8db8ff;
-  --brand-ink: #0b1b3d;
-  --brand-text: #8db8ff;
+  --ground: #0f161d;
+  --surface: #1a242e;
+  --surface-soft: #26323e;
+  --ink: #eef3f6;
+  --ink-soft: #a8b5c1;
+  --line: #2c3945;
+  --line-strong: #45545f;
+  --brand: #8fbdf5;
+  --brand-ink: #0a1f3d;
+  --brand-text: #8fbdf5;
   --heat: #66380a;
   --heat-strong: #8a4f12;
   --heat-ink: #ffc97a;
@@ -62,7 +68,10 @@
   --chart-cold: #7fb1ff;
   --chart-mild: #58cdbf;
   --chart-warm: #ffa45c;
-  --switch-off: #5a678a;
+  --switch-off: #5c6a77;
+  --on: #a3d62f;
+  --on-ink: #17260a;
+  --on-text: #b0dd4d;
 }
 
 @theme inline {
@@ -78,6 +87,9 @@
   --color-brand: var(--brand);
   --color-brand-ink: var(--brand-ink);
   --color-brand-text: var(--brand-text);
+  --color-on: var(--on);
+  --color-on-ink: var(--on-ink);
+  --color-on-text: var(--on-text);
   --color-heat: var(--heat);
   --color-heat-strong: var(--heat-strong);
   --color-heat-ink: var(--heat-ink);
