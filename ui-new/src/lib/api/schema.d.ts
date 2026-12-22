@@ -664,12 +664,17 @@ export interface components {
             eventType: string;
         };
         DeviceKeyDoc: {
+            device?: components["schemas"]["PairedDeviceDoc"] | null;
             serialNo: string;
             sgtin: string;
         };
         DeviceKeysDoc: {
             /** @description The devices a key is stored for; the keys themselves are not listed. */
             devices: components["schemas"]["DeviceKeyDoc"][];
+            /** @description Whether the devices of the home are known; if not, a key without a device says nothing. */
+            homeKnown: boolean;
+            /** @description The paired devices that come with a key, but no key is stored for them. */
+            missing: components["schemas"]["PairedDeviceDoc"][];
         };
         DeviceKeysStoredDoc: {
             /** Format: int32 */
@@ -850,6 +855,13 @@ export interface components {
             clientId: string;
             redirectUri: string;
             scope: string;
+        };
+        PairedDeviceDoc: {
+            id: string;
+            name: string;
+            room?: string | null;
+            serialNo: string;
+            type: string;
         };
         ProductDoc: {
             config?: unknown;

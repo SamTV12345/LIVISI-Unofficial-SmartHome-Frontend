@@ -7,10 +7,50 @@ import {ModernSection} from "@/components/ui/ModernSurface";
 import {PrimaryButton} from "@/components/ui/PrimaryButton";
 import {PageSkeleton} from "@/app/layout/PageSkeleton";
 import {ApiError, apiQueryClient, openapiFetchClient} from "@/lib/api/openapiClient";
+import type {components} from "@/lib/api/schema";
+
+type StoredKey = components["schemas"]["DeviceKeyDoc"];
+type PairedDevice = components["schemas"]["PairedDeviceDoc"];
 
 /** A rejected list says in its body which line is wrong. */
 const reasonOf = (error: unknown): string | undefined =>
     error instanceof ApiError && error.status === 400 && error.responseText ? error.responseText : undefined;
+
+const Row = ({name, details, faded = false}: {name: string, details: string[], faded?: boolean}) => (
+    <li className="py-2">
+        <div className={faded ? "text-ink-soft" : "font-medium text-ink"}>{name}</div>
+        <div className="flex flex-wrap gap-x-3 font-mono text-xs text-ink-soft">
+            {details.map((detail) => <span key={detail} className="break-all">{detail}</span>)}
+        </div>
+    </li>
+);
+
+const nameOf = ({name, room}: PairedDevice) => room ? `${name} · ${room}` : name;
+
+/** The paired devices without a key: they could not be brought back without the controller. */
+const MissingKeys = ({missing}: {missing: PairedDevice[]}) => {
+    const {t} = useTranslation();
+    if (missing.length === 0) {
+        return <p className="text-sm text-ok-ink">{t("ui_new.device_keys.none_missing")}</p>;
+    }
+    return <ModernSection title={t("ui_new.device_keys.missing_title", {count: missing.length})}
+                          description={t("ui_new.device_keys.missing_description")}>
+        <ul className="divide-y divide-line text-sm">
+            {missing.map((device) => <Row key={device.id} name={nameOf(device)} details={[device.serialNo]}/>)}
+        </ul>
+    </ModernSection>;
+};
+
+const StoredKeys = ({keys, homeKnown}: {keys: StoredKey[], homeKnown: boolean}) => {
+    const {t} = useTranslation();
+    return <ul className="divide-y divide-line text-sm">
+        {keys.map(({serialNo, sgtin, device}) => device
+            ? <Row key={serialNo} name={nameOf(device)} details={[serialNo, sgtin]}/>
+            // As long as the devices are not known, that none was found says nothing.
+            : <Row key={serialNo} faded name={homeKnown ? t("ui_new.device_keys.not_paired") : serialNo}
+                   details={homeKnown ? [serialNo, sgtin] : [sgtin]}/>)}
+    </ul>;
+};
 
 const DeviceKeysContent = () => {
     const {t} = useTranslation();
@@ -78,15 +118,12 @@ const DeviceKeysContent = () => {
                 </p>}
                 {download.isError && <p role="alert" className="mt-3 text-sm text-alarm-text">{t("ui_new.device_keys.download_failed")}</p>}
             </ModernSection>}
+            {data?.homeKnown === false && <p role="status" className="text-sm text-ink-soft">{t("ui_new.device_keys.home_unknown")}</p>}
+            {data?.homeKnown && <MissingKeys missing={data.missing}/>}
             {data && <ModernSection title={t("ui_new.device_keys.list_title")}>
                 {devices.length === 0
                     ? <p className="text-sm text-ink-soft">{t("ui_new.device_keys.empty")}</p>
-                    : <ul className="divide-y divide-line text-sm">
-                        {devices.map((device) => <li key={device.serialNo} className="flex justify-between gap-3 py-2">
-                            <span className="font-mono text-ink">{device.serialNo}</span>
-                            <span className="font-mono text-ink-soft">{device.sgtin}</span>
-                        </li>)}
-                    </ul>}
+                    : <StoredKeys keys={devices} homeKnown={data.homeKnown}/>}
             </ModernSection>}
         </div>
     </PageComponent>;

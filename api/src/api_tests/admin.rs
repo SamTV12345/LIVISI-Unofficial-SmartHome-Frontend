@@ -265,6 +265,30 @@ async fn uploaded_device_keys_are_kept_listed_without_keys_and_exported_as_the_f
 }
 
 #[tokio::test]
+async fn an_uploaded_key_is_shown_with_its_device_and_the_others_are_reported_missing() {
+    let gateway = Gateway::start().await;
+    let before = assert_ok(gateway.get("/device-keys").await);
+    // The plugs, radiator thermostats and the wall switch; nothing that only the SHC made up.
+    assert_eq!(before["missing"].as_array().unwrap().len(), 7);
+
+    let list = "SGTIN,SerialNo,Key\nAAA,914130000702,key-one\nBBB,222,key-two\n";
+    let request = gateway.http.put(gateway.url("/device-keys")).body(list);
+    assert_ok(gateway.send(request).await);
+
+    let after = assert_ok(gateway.get("/device-keys").await);
+    assert_eq!(after["homeKnown"], true);
+    let key = |serial: &str| {
+        let keys = after["devices"].as_array().unwrap().iter();
+        keys.clone().find(|key| key["serialNo"] == serial).unwrap()
+    };
+    assert_eq!(key("914130000702")["device"]["name"], "Wandsender");
+    assert_eq!(key("222")["device"], Value::Null);
+    let missing = after["missing"].as_array().unwrap();
+    assert_eq!(missing.len(), 6);
+    assert!(missing.iter().all(|device| device["type"] != "WSC2"));
+}
+
+#[tokio::test]
 async fn a_broken_device_key_list_is_refused_and_stores_nothing() {
     let gateway = Gateway::start().await;
     let (status, _) = gateway

@@ -648,12 +648,29 @@ fn stop_restore_doc() {}
 pub struct DeviceKeyDoc {
     pub serial_no: String,
     pub sgtin: String,
+    /// The paired device with this serial number; `null` when there is none.
+    pub device: Option<PairedDeviceDoc>,
 }
 
 #[derive(Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct PairedDeviceDoc {
+    pub id: String,
+    pub name: String,
+    pub room: Option<String>,
+    pub r#type: String,
+    pub serial_no: String,
+}
+
+#[derive(Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct DeviceKeysDoc {
     /// The devices a key is stored for; the keys themselves are not listed.
     pub devices: Vec<DeviceKeyDoc>,
+    /// The paired devices that come with a key, but no key is stored for them.
+    pub missing: Vec<PairedDeviceDoc>,
+    /// Whether the devices of the home are known; if not, a key without a device says nothing.
+    pub home_known: bool,
 }
 
 #[derive(Serialize, Deserialize, ToSchema)]
@@ -916,6 +933,7 @@ fn get_capability_history_doc() {}
             RestoreErrorDoc,
             DeviceKeyDoc,
             DeviceKeysDoc,
+            PairedDeviceDoc,
             DeviceKeysStoredDoc,
             ExposureListDoc,
             ExposureDeviceDoc,
