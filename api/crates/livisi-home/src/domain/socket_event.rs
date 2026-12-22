@@ -1,6 +1,6 @@
 use crate::domain::interaction::{FieldValue, InteractionResponse};
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{Number, Value};
 use std::collections::HashMap;
 
 #[derive(Serialize, Deserialize, Debug)]
@@ -82,6 +82,12 @@ impl SocketEvent {
         }
     }
 
+    /// Whether it tells that something happened, and not how things are now. What such an event
+    /// has with it (which button, how bright it was) is no state of the capability.
+    pub fn is_occurrence(&self) -> bool {
+        matches!(self.r#type.as_str(), "MotionDetected" | "ButtonPressed")
+    }
+
     pub fn get_id(&self) -> Option<String> {
         self.source.split("/").last().map(|s| s.to_string())
     }
@@ -111,6 +117,15 @@ pub enum Properties {
     BatteryLow(BatteryLow),
     IsSmokeAlarm(IsSmokeAlarm),
     ChangeReason(ChangeReason),
+    MotionDetectedCount(MotionDetectedCount),
+    Luminance(Luminance),
+    WindowReduction(WindowReduction),
+    OnOff(OnOff),
+    Brightness(Brightness),
+    ColorTemperature(ColorTemperature),
+    ButtonPress(ButtonPress),
+    LastButtonPress(LastButtonPress),
+    Daylight(Daylight),
     Value(Value),
 }
 
@@ -121,6 +136,82 @@ pub struct ChangeReason {
     pub expires_after_minutes: i32,
     pub module: String,
     pub requester_info: String,
+}
+
+// From here to `Daylight`, an event with more in it than we know is not read as one of these:
+// the surplus would be lost. It stays a `Value` and is noted down for us.
+
+/// How often a motion detector has seen something.
+#[derive(Serialize, Deserialize, Debug)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct MotionDetectedCount {
+    pub motion_detected_count: Number,
+}
+
+/// The brightness around a motion detector, in percent.
+#[derive(Serialize, Deserialize, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Luminance {
+    pub luminance: Number,
+}
+
+/// Whether the heating is turned down because a window is open.
+#[derive(Serialize, Deserialize, Debug)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct WindowReduction {
+    pub window_reduction_active: bool,
+}
+
+/// A Hue lamp, on or off.
+#[derive(Serialize, Deserialize, Debug)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct OnOff {
+    pub on_off: bool,
+}
+
+/// How bright a Hue lamp is, in percent.
+#[derive(Serialize, Deserialize, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Brightness {
+    pub brightness: Number,
+}
+
+#[derive(Serialize, Deserialize, Debug)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ColorTemperature {
+    pub color_temperature: Number,
+}
+
+/// A button of a remote control or wall switch was pressed.
+#[derive(Serialize, Deserialize, Debug)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ButtonPress {
+    pub index: Number,
+    pub key_press_counter: Number,
+    pub last_pressed_button_index: Number,
+    /// `ShortPress`, for example.
+    pub r#type: String,
+}
+
+/// What a remote control remembers of the last press.
+#[derive(Serialize, Deserialize, Debug)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct LastButtonPress {
+    pub last_key_press_counter: Number,
+    pub last_pressed_button_index: Number,
+}
+
+/// Sent at sunrise with the next sunrise, and at sunset with the next sunset.
+#[derive(Serialize, Deserialize, Debug)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Daylight {
+    pub is_day: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub next_sunrise: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub next_sunset: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub next_time_event: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Debug)]
@@ -278,5 +369,54 @@ mod tests {
         let event: SocketEvent = serde_json::from_str(payload).expect("should parse");
 
         assert_eq!(event.namespace.as_deref(), Some("core.RWE"));
+    }
+
+    /// One event of each kind that a user's controller sent on 2026-12-22, with other ids.
+    const FROM_A_CONTROLLER: [(&str, &str); 9] = [
+        ("StateChanged", r#"{"motionDetectedCount":69}"#),
+        ("StateChanged", r#"{"luminance":61}"#),
+        ("MotionDetected", r#"{"luminance":61}"#),
+        ("StateChanged", r#"{"windowReductionActive":true}"#),
+        ("StateChanged", r#"{"onOff":false}"#),
+        ("StateChanged", r#"{"brightness":50}"#),
+        ("StateChanged", r#"{"colorTemperature":1}"#),
+        (
+            "ButtonPressed",
+            r#"{"index":4,"keyPressCounter":26,"lastPressedButtonIndex":4,"type":"ShortPress"}"#,
+        ),
+        (
+            "StateChanged",
+            r#"{"lastKeyPressCounter":26,"lastPressedButtonIndex":4}"#,
+        ),
+    ];
+    const SUNRISE: &str = r#"{"isDay":true,"nextSunrise":"2026-12-23T07:32:15+00:00","nextTimeEvent":"2026-12-22T15:18:45+00:00"}"#;
+
+    fn event(kind: &str, properties: &str) -> SocketEvent {
+        let payload = format!(
+            r#"{{"type":"{kind}","source":"/capability/c","timestamp":"t","context":{{"details":{{}}}},"properties":{properties}}}"#
+        );
+        serde_json::from_str(&payload).expect("should parse")
+    }
+
+    #[test]
+    fn what_a_controller_sends_is_known_and_is_passed_on_unchanged() {
+        let sunrise = ("StateChanged", SUNRISE);
+        for (kind, properties) in FROM_A_CONTROLLER.into_iter().chain([sunrise]) {
+            let read = event(kind, properties).properties.unwrap();
+            assert!(!matches!(read, Properties::Value(_)), "{properties}");
+            let sent: Value = serde_json::from_str(properties).unwrap();
+            assert_eq!(serde_json::to_value(&read).unwrap(), sent);
+        }
+    }
+
+    #[test]
+    fn a_field_we_do_not_know_is_not_lost() {
+        let properties = r#"{"brightness":50,"effect":"candle"}"#;
+        let read = event("StateChanged", properties).properties.unwrap();
+        assert!(matches!(read, Properties::Value(_)));
+        assert!(matches!(
+            event("StateChanged", "{}").properties,
+            Some(Properties::Value(_))
+        ));
     }
 }

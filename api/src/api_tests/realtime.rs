@@ -207,13 +207,13 @@ async fn events_without_a_type_can_be_looked_at_and_the_rare_ones_stay() {
     for count in 0..25 {
         gateway
             .mock
-            .push_event(device_event(DEVICE, json!({"motionDetectedCount": count})));
+            .push_event(device_event(DEVICE, json!({"tiltCount": count})));
     }
     gateway
         .mock
         .push_event(device_event(DEVICE, json!({"isReachable": false})));
 
-    let newest = json!({"motionDetectedCount": 24});
+    let newest = json!({"tiltCount": 24});
     let events = gateway
         .eventually("/events/unrecognized", |events| {
             events[0]["payload"]["properties"] == newest
