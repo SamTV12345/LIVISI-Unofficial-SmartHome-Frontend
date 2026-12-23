@@ -9,6 +9,27 @@
     "version": "0.1.0"
   },
   "paths": {
+    "/localtoken": {
+      "get": {
+        "tags": [],
+        "operationId": "get_local_tokens_doc",
+        "responses": {
+          "200": {
+            "description": "Local access tokens the SHC issued to local clients",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LocalTokenDoc"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/action": {
       "post": {
         "tags": [],
@@ -1504,6 +1525,29 @@
   },
   "components": {
     "schemas": {
+      "LocalTokenDoc": {
+        "type": "object",
+        "required": [
+          "id",
+          "clientId",
+          "permissions",
+          "status"
+        ],
+        "properties": {
+          "clientId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "permissions": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
       "ApiServerConfigDoc": {
         "type": "object",
         "required": [

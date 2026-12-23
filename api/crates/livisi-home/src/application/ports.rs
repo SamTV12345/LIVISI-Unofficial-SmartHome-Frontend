@@ -12,6 +12,7 @@ use crate::domain::hash::HashResponse;
 use crate::domain::home_setup::HomeSetupResponse;
 use crate::domain::interaction::InteractionResponse;
 use crate::domain::livisi_response_type::LivisResponseType;
+use crate::domain::local_token::LocalTokenResponse;
 use crate::domain::location::LocationResponse;
 use crate::domain::message::{MessageRead, MessageResponse};
 use crate::domain::relationship::RelationshipResponse;
@@ -55,6 +56,7 @@ pub trait Controller: Send + Sync {
     /// Installs the driver of a product on the controller.
     async fn install_product(&self, product_type: String) -> ControllerResult<Value>;
     async fn relationships(&self) -> ControllerResult<Vec<RelationshipResponse>>;
+    async fn local_tokens(&self) -> ControllerResult<Vec<LocalTokenResponse>>;
     async fn home_setup(&self) -> ControllerResult<HomeSetupResponse>;
 
     async fn update_home_setup(&self, setup: &HomeSetupResponse) -> ControllerResult<u16>;

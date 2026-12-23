@@ -18,6 +18,7 @@ use crate::domain::events::{ConfigRefreshed, HomeEvent};
 use crate::domain::hash::HashResponse;
 use crate::domain::home_setup::HomeSetupResponse;
 use crate::domain::interaction::InteractionResponse;
+use crate::domain::local_token::LocalTokenResponse;
 use crate::domain::livisi_response_type::LivisResponseType;
 use crate::domain::location::LocationResponse;
 use crate::domain::message::{MessageRead, MessageResponse};
@@ -167,6 +168,10 @@ impl HomeService {
 
     pub async fn relationships(&self) -> ControllerResult<Vec<RelationshipResponse>> {
         self.controller.relationships().await
+    }
+
+    pub async fn local_tokens(&self) -> ControllerResult<Vec<LocalTokenResponse>> {
+        self.controller.local_tokens().await
     }
 
     pub async fn home_setup(&self) -> ControllerResult<HomeSetupResponse> {
@@ -483,6 +488,9 @@ mod tests {
             unimplemented!()
         }
         async fn relationships(&self) -> ControllerResult<Vec<RelationshipResponse>> {
+            unimplemented!()
+        }
+        async fn local_tokens(&self) -> ControllerResult<Vec<LocalTokenResponse>> {
             unimplemented!()
         }
         async fn home_setup(&self) -> ControllerResult<HomeSetupResponse> {

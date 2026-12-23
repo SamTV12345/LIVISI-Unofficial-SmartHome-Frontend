@@ -244,6 +244,10 @@ pub(crate) async fn get_relationship(State(state): State<AppState>) -> Response 
     upstream(state.home.relationships().await)
 }
 
+pub(crate) async fn get_local_tokens(State(state): State<AppState>) -> Response {
+    upstream(state.home.local_tokens().await)
+}
+
 pub(crate) async fn get_interactions(State(state): State<AppState>) -> Response {
     match state.home.interactions().await {
         Ok(interactions) => Json(sorted_interactions(&interactions)).into_response(),

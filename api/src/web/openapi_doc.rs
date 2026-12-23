@@ -914,6 +914,24 @@ fn post_event_delivery_retry_doc() {}
 )]
 fn get_capability_history_doc() {}
 
+/// One local access token the SHC issued to a local client (`GET /localtoken`).
+/// The SHC's own local-access mechanism, unrelated to the gateway's Keycloak login.
+#[derive(Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct LocalTokenDoc {
+    pub id: String,
+    pub client_id: String,
+    pub permissions: String,
+    pub status: String,
+}
+
+#[utoipa::path(
+    get,
+    path = "/localtoken",
+    responses((status = 200, description = "Local access tokens the SHC issued to local clients", body = [LocalTokenDoc]))
+)]
+fn get_local_tokens_doc() {}
+
 #[derive(OpenApi)]
 #[openapi(
     paths(
@@ -971,7 +989,8 @@ fn get_capability_history_doc() {}
         get_event_deliveries_doc,
         get_unrecognized_events_doc,
         post_event_delivery_retry_doc,
-        get_capability_history_doc
+        get_capability_history_doc,
+        get_local_tokens_doc
     ),
     components(
         schemas(
@@ -1007,6 +1026,7 @@ fn get_capability_history_doc() {}
             UsbStorageDoc,
             CapabilityHistoryDoc,
             LocationDoc,
+            LocalTokenDoc,
             EmailSettingsDoc,
             HomeSetupDoc,
             HomeSetupConfigDoc,

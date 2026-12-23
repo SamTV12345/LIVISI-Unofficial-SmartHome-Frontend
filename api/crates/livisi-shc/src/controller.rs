@@ -10,6 +10,7 @@ use livisi_home::domain::hash::HashResponse;
 use livisi_home::domain::home_setup::HomeSetupResponse;
 use livisi_home::domain::interaction::InteractionResponse;
 use livisi_home::domain::livisi_response_type::LivisResponseType;
+use livisi_home::domain::local_token::LocalTokenResponse;
 use livisi_home::domain::location::LocationResponse;
 use livisi_home::domain::message::{MessageRead, MessageResponse};
 use livisi_home::domain::relationship::RelationshipResponse;
@@ -89,6 +90,14 @@ impl Controller for ShcController {
         self.api
             .relationship
             .get_relationship()
+            .await
+            .map_err(failed)
+    }
+
+    async fn local_tokens(&self) -> ControllerResult<Vec<LocalTokenResponse>> {
+        self.api
+            .local_tokens
+            .get_local_tokens()
             .await
             .map_err(failed)
     }

@@ -7,6 +7,7 @@ pub mod email;
 pub mod hash;
 pub mod home;
 pub mod interaction;
+pub mod local_token;
 pub mod location;
 pub mod message;
 pub mod product;

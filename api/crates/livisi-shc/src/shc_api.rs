@@ -5,6 +5,7 @@ use crate::api_lib::email::Email;
 use crate::api_lib::hash::Hash;
 use crate::api_lib::home::Home;
 use crate::api_lib::interaction::Interaction;
+use crate::api_lib::local_token::LocalToken;
 use crate::api_lib::location::Location;
 use crate::api_lib::message::Message;
 use crate::api_lib::product::Product;
@@ -33,6 +34,7 @@ pub struct ShcApi {
     pub usb_service: USBService,
     pub email: Email,
     pub user_storage: UserStorage,
+    pub local_tokens: LocalToken,
 }
 
 impl ShcApi {
@@ -53,6 +55,7 @@ impl ShcApi {
             usb_service: USBService::new(client),
             email: Email::new(client),
             user_storage: UserStorage::new(client),
+            local_tokens: LocalToken::new(client),
         }
     }
 }

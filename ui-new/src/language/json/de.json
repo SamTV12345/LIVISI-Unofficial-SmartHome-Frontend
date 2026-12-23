@@ -1999,6 +1999,14 @@
       "vendor_innogy": "innogy-Geräte",
       "vendor_medion": "MEDION-Geräte"
     },
+    "local_tokens": {
+      "page_title": "Lokale Tokens",
+      "hero_subtitle": "Die lokalen Zugriffs-Tokens, die die Zentrale an lokale Clients vergeben hat.",
+      "list_title": "Vergebene Tokens",
+      "list_description": "Jeder Eintrag ist ein lokaler Client, dem die Zentrale vertraut: Client, Rechte und Status.",
+      "empty": "Die Zentrale hat keine lokalen Tokens.",
+      "load_failed": "Die lokalen Tokens konnten nicht geladen werden."
+    },
     "device_keys": {
       "page_title": "Geräteschlüssel",
       "hero_subtitle": "Bewahre hier die Schlüssel deiner Geräte auf, damit sie nicht verloren gehen.",
@@ -2568,6 +2576,8 @@
         "drivers_hint": "Installierte Erweiterungen",
         "keys": "Geräteschlüssel",
         "keys_hint": "Für die Wiederherstellung sichern",
+        "localTokens": "Lokale Tokens",
+        "localTokens_hint": "Lokale Zugriffs-Tokens der Zentrale",
         "states": "Zustände",
         "states_hint": "Alle Werte aller Geräte",
         "restore": "Zentrale wiederherstellen",

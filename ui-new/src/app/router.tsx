@@ -132,6 +132,10 @@ const deviceKeysPage = page(
     () => import('@/features/settings/keys/DeviceKeysPage'),
     (module) => module.DeviceKeysPage,
 )
+const localTokensPage = page(
+    () => import('@/features/settings/localtokens/LocalTokensPage'),
+    (module) => module.LocalTokensPage,
+)
 const factoryResetPage = page(
     () => import('@/features/settings/factoryReset/FactoryResetPage'),
     (module) => module.FactoryResetPage,
@@ -259,6 +263,7 @@ export const routes: RouteObject[] = [
                             { path: 'homekit', lazy: homekitPage },
                             { path: 'restore', lazy: restorePage },
                             { path: 'keys', lazy: deviceKeysPage },
+                            { path: 'local-tokens', lazy: localTokensPage },
                             { path: 'receiver', lazy: receiverPage },
                             { path: 'factory-reset', lazy: factoryResetPage },
                             { path: 'sentry', lazy: sentryPage },

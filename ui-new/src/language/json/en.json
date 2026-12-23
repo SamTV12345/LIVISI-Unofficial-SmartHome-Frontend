@@ -155,6 +155,14 @@
       "vendor_innogy": "innogy devices",
       "vendor_medion": "MEDION devices"
     },
+    "local_tokens": {
+      "page_title": "Local tokens",
+      "hero_subtitle": "The local access tokens the controller issued to local clients.",
+      "list_title": "Issued tokens",
+      "list_description": "Each entry is a local client the controller trusts: client, permissions and status.",
+      "empty": "The controller has no local tokens.",
+      "load_failed": "The local tokens could not be loaded."
+    },
     "device_keys": {
       "page_title": "Device keys",
       "hero_subtitle": "Keep the keys of your devices here so they cannot get lost.",
@@ -673,6 +681,8 @@
         "drivers_hint": "Installed extensions",
         "keys": "Device keys",
         "keys_hint": "Keep them for a restore",
+        "localTokens": "Local tokens",
+        "localTokens_hint": "Local access tokens of the controller",
         "states": "States",
         "states_hint": "All values of all devices",
         "restore": "Restore controller",

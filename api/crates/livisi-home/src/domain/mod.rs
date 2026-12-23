@@ -12,6 +12,7 @@ pub mod home;
 pub mod home_setup;
 pub mod interaction;
 pub mod livisi_response_type;
+pub mod local_token;
 pub mod location;
 pub mod message;
 pub mod relationship;

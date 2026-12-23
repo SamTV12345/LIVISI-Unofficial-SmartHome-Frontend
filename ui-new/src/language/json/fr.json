@@ -148,6 +148,14 @@
       "vendor_innogy": "Appareils innogy",
       "vendor_medion": "Appareils MEDION"
     },
+    "local_tokens": {
+      "page_title": "Jetons locaux",
+      "hero_subtitle": "Les jetons d'accès locaux que la centrale a délivrés aux clients locaux.",
+      "list_title": "Jetons délivrés",
+      "list_description": "Chaque entrée est un client local approuvé par la centrale : client, permissions et statut.",
+      "empty": "La centrale n'a aucun jeton local.",
+      "load_failed": "Impossible de charger les jetons locaux."
+    },
     "device_keys": {
       "page_title": "Clés des appareils",
       "hero_subtitle": "Conservez ici les clés de vos appareils pour ne pas les perdre.",
@@ -666,6 +674,8 @@
         "drivers_hint": "Extensions installées",
         "keys": "Clés des appareils",
         "keys_hint": "À garder pour une restauration",
+        "localTokens": "Jetons locaux",
+        "localTokens_hint": "Jetons d'accès locaux de la centrale",
         "states": "États",
         "states_hint": "Toutes les valeurs de tous les appareils",
         "restore": "Restaurer la centrale",

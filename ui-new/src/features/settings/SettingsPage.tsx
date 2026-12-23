@@ -108,6 +108,7 @@ const SettingsPageContent = () => {
             {key: "rooms", to: "/settings/deviceLocations", value: rooms},
             {key: "drivers", to: "/settings/deviceDrivers"},
             {key: "keys", to: "/settings/keys"},
+            {key: "localTokens", to: "/settings/local-tokens"},
             {key: "states", to: "/states/all"}
         ],
         maintenance: [

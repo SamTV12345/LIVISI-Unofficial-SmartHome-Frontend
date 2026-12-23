@@ -77,6 +77,7 @@ pub fn build(state: AppState) -> Router {
         .route("/service/sun-times", get(get_sun_times))
         .route("/action", post(post_action))
         .route("/relationship", get(get_relationship))
+        .route("/localtoken", get(get_local_tokens))
         .route(
             "/interaction",
             get(get_interactions).post(create_interaction),
