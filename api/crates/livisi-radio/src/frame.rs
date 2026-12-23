@@ -11,8 +11,17 @@ pub const BITS_PER_SECOND: u32 = 9_993;
 pub const DEVIATION_HZ: u32 = 19_043;
 
 /// So many bytes after the preamble are recorded, whatever they are. The answer to a packet comes
-/// some 15 ms after it: this is enough for a short packet, its answer and the confirmation.
-pub const RAW_LEN: usize = 128;
+/// some 15 ms after it, and a whole exchange is kept in one recording so `packets` can pull the
+/// pieces out of it.
+///
+/// It has to be long enough for the longest exchange, not just a short one. The device inclusion is
+/// the long case: the request (~55 bytes) is followed by the accept, which carries the encrypted
+/// network key and is itself ~58 bytes. Request, gap and accept together are about 130 bytes, right
+/// at the old window of 128, so the accept lost its last bytes and its checksum, and `packets`
+/// dropped it. The chip records at most 255 bytes (a byte of length), so the window is opened all
+/// the way to be sure the accept and the confirmation after it fit, with room to spare (~200 ms at
+/// this bit rate).
+pub const RAW_LEN: usize = 255;
 
 const CHECKSUM_LEN: usize = 2;
 /// The word that starts a packet, twice.

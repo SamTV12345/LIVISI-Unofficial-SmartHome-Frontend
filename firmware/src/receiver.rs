@@ -29,7 +29,7 @@ pub struct Packet {
 }
 
 const KEPT_PACKETS: usize = 64;
-/// Much shorter than a recording, which takes some 100 ms.
+/// Much shorter than a recording, which takes some 200 ms (the full `RAW_LEN` window).
 const LOOK_EVERY: Duration = Duration::from_millis(2);
 const SILENCE: i16 = i16::MIN;
 
