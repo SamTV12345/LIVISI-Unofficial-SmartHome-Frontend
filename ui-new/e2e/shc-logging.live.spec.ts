@@ -15,10 +15,11 @@ import {expect, test} from "@playwright/test";
 // Räumt nichts an der Zentrale dauerhaft um: das erhöhte Logging läuft nach
 // EXPIRES_MINUTES von selbst wieder ab.
 
-const SHC_URL = process.env.SHC_URL;
-const SHC_CLIENT_BASIC = process.env.SHC_CLIENT_BASIC;
-const SHC_USER = process.env.SHC_USER ?? "admin";
-const SHC_PASSWORD = process.env.SHC_PASSWORD;
+const SHC_URL = process.env.SHC_URL?.trim();
+const SHC_CLIENT_BASIC = process.env.SHC_CLIENT_BASIC?.trim();
+// The gateway trims username and password (models/token.rs), so mirror it here.
+const SHC_USER = (process.env.SHC_USER ?? "admin").trim();
+const SHC_PASSWORD = process.env.SHC_PASSWORD?.trim();
 const EXPIRES_MINUTES = Number.parseInt(process.env.SHC_LOG_MINUTES ?? "5", 10);
 
 const configured = Boolean(SHC_URL && SHC_CLIENT_BASIC && SHC_PASSWORD);
