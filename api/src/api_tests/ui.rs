@@ -37,14 +37,23 @@ async fn the_ui_is_served_with_the_right_content_types() {
     );
     // A missing file is a 404, not the index.
     assert_eq!(gateway.status_of("/ui/missing.js").await, 404);
-    let svg = gateway
+    // A static asset is served with its own content type, not the index.
+    let icon = gateway
         .http
-        .get(gateway.url("/ui/vite.svg"))
+        .get(gateway.url("/ui/apple-touch-icon.png"))
         .send()
         .await
         .unwrap();
-    assert_eq!(svg.status(), 200);
-    assert_eq!(svg.headers()["content-type"], "image/svg+xml");
+    assert_eq!(icon.status(), 200);
+    assert_eq!(icon.headers()["content-type"], "image/png");
+    let manifest = gateway
+        .http
+        .get(gateway.url("/ui/manifest.webmanifest"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(manifest.status(), 200);
+    assert_eq!(manifest.headers()["content-type"], "application/manifest+json");
 }
 
 #[tokio::test]
