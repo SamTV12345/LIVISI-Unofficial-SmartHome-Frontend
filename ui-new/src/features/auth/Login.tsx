@@ -67,7 +67,8 @@ export const LoginComponent = () => {
     return <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-4 py-8">
         <title>{`${t("ui_new.login.submit")} – SmartHome`}</title>
         <div className="overflow-hidden rounded-2xl bg-surface">
-            <header className="bg-linear-to-r from-band-from to-band-to px-6 py-7 text-white md:px-8">
+            <header className="flex items-center gap-4 bg-linear-to-r from-band-from to-band-to px-6 py-7 text-white md:px-8">
+                <img src={`${import.meta.env.BASE_URL}icons/icon-192.png`} alt="" width="48" height="48" className="h-12 w-12 shrink-0 rounded-xl shadow-sm"/>
                 <h1 className="text-2xl font-semibold tracking-tight">Unofficial LIVISI Gateway</h1>
             </header>
             <div className="p-6 md:p-8">
