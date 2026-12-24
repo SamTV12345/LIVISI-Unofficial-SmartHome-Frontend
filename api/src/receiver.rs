@@ -11,6 +11,8 @@ use chrono::{DateTime, TimeDelta, Utc};
 use livisi_postgres::PostgresReceiverKey;
 use livisi_radio::frame;
 use livisi_radio::link::{self, Key, Link, Message};
+
+use crate::shc_protocol::{DeviceProtocol, PacketMeta};
 use serde::Serialize;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
@@ -32,6 +34,9 @@ struct Shared {
     port: u16,
     key: Key,
     heard: Mutex<Heard>,
+    /// SHC mode: the controller brain that reads the devices' packets. `None`
+    /// means SHC mode is off and packets are only recorded, as before.
+    protocol: Option<Arc<dyn DeviceProtocol>>,
 }
 
 #[derive(Default)]
@@ -65,7 +70,9 @@ pub(crate) struct Packet {
     pub at: DateTime<Utc>,
     /// Only known for the first packet of a recording.
     pub dbm: Option<i16>,
-    /// What the device sent, if the checksum is right. It is still encrypted.
+    /// What the device sent, if the checksum is right. In SHC mode this is the
+    /// engine's decoded summary when it could read the packet; otherwise the
+    /// still-encrypted bytes as hex.
     pub content: Option<String>,
     /// What was on air, for when it cannot be made sense of.
     pub raw: String,
@@ -86,8 +93,14 @@ fn entropy(bytes: &mut [u8]) {
 }
 
 impl Receiver {
-    /// Opens the port and lets boards in from then on.
-    pub async fn open(port: u16, store: &PostgresReceiverKey) -> Result<Self, String> {
+    /// Opens the port and lets boards in from then on. `protocol` turns on SHC
+    /// mode: when present, each packet heard is handed to it; `None` keeps the
+    /// gateway a passive listener.
+    pub async fn open(
+        port: u16,
+        store: &PostgresReceiverKey,
+        protocol: Option<Arc<dyn DeviceProtocol>>,
+    ) -> Result<Self, String> {
         let fresh = Key::generate(entropy).to_text();
         let key = Key::from_text(&store.get_or_store(&fresh).await?)
             .ok_or("The stored key of the radio receiver cannot be read")?;
@@ -99,6 +112,7 @@ impl Receiver {
             port,
             key,
             heard: Mutex::default(),
+            protocol,
         }));
         log::info!("Waiting for a radio receiver on port {port}.");
         tokio::spawn(receiver.clone().let_in(listener));
@@ -205,25 +219,49 @@ impl Receiver {
         heard.board.take_if(|board| board.connection == connection);
     }
 
+    /// What the view shows for a packet's bytes: in SHC mode, the engine's decoded
+    /// summary when it could read the packet; otherwise the still-encrypted bytes
+    /// as hex. Any events the engine raises are logged for now.
+    fn read_packet(
+        &self,
+        bytes: &[u8],
+        dbm: Option<i16>,
+        at: DateTime<Utc>,
+        number: u64,
+    ) -> String {
+        let Some(protocol) = &self.0.protocol else {
+            return link::to_hex(bytes);
+        };
+        let outcome = protocol.on_packet(bytes, &PacketMeta { dbm, at });
+        for event in &outcome.events {
+            log::debug!("Radio packet {number}: {event:?}");
+        }
+        outcome.decoded.unwrap_or_else(|| link::to_hex(bytes))
+    }
+
     fn take(&self, message: Message, connection: u64) {
         let mut heard = self.heard();
         match message {
             Message::Heard { age_ms, dbm, raw } => {
                 let at = Utc::now() - TimeDelta::milliseconds(age_ms.into());
                 let raw_text = link::to_hex(&raw);
-                let mut packets = frame::packets(&raw)
+                let mut packets: Vec<(usize, Option<Vec<u8>>)> = frame::packets(&raw)
                     .into_iter()
-                    .map(|(bit, content)| (bit, Some(link::to_hex(&content))))
-                    .collect::<Vec<_>>();
+                    .map(|(bit, content)| (bit, Some(content)))
+                    .collect();
                 if packets.is_empty() {
                     packets.push((0, None));
                 }
-                for (nth, (bit, content)) in packets.into_iter().enumerate() {
+                for (nth, (bit, bytes)) in packets.into_iter().enumerate() {
                     heard.packet_count += 1;
+                    let number = heard.packet_count;
+                    let at = at + time_on_air(bit);
+                    let dbm = (nth == 0).then_some(dbm);
+                    let content = bytes.map(|bytes| self.read_packet(&bytes, dbm, at, number));
                     let packet = Packet {
-                        number: heard.packet_count,
-                        at: at + time_on_air(bit),
-                        dbm: (nth == 0).then_some(dbm),
+                        number,
+                        at,
+                        dbm,
                         content,
                         raw: raw_text.clone(),
                     };

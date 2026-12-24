@@ -36,6 +36,7 @@ use crate::event_bus::{BusHomeEvents, subscribe_sentry, subscribe_snapshots};
 use crate::exposure::{ChangeBus, ShcHomeAccess};
 use crate::receiver::Receiver;
 use crate::restore::{ControllerDiscovery, ControllerTarget, SnapshotBlueprints, spawn_finds};
+use crate::shc_protocol::DeviceProtocol;
 use crate::web::auth::{AuthRuntime, Lookup, build_auth_runtime_from, process_env};
 use crate::web::device_keys::DeviceKeyStore;
 use crate::web::health::shutdown_signal;
@@ -170,11 +171,18 @@ pub(crate) struct Application {
 }
 
 impl Application {
-    pub async fn build(args: Args) -> Result<Self, String> {
-        Self::build_with(args, Settings::from_env()?).await
+    pub async fn build(
+        args: Args,
+        protocol: Option<Arc<dyn DeviceProtocol>>,
+    ) -> Result<Self, String> {
+        Self::build_with(args, Settings::from_env()?, protocol).await
     }
 
-    pub async fn build_with(args: Args, settings: Settings) -> Result<Self, String> {
+    pub async fn build_with(
+        args: Args,
+        settings: Settings,
+        protocol: Option<Arc<dyn DeviceProtocol>>,
+    ) -> Result<Self, String> {
         let base_url = settings.base_url.clone();
 
         // Infrastructure
@@ -257,7 +265,10 @@ impl Application {
         let receiver = match settings.radio_port {
             Some(port) => {
                 let key = PostgresReceiverKey::new(database.clone()).await?;
-                Some(Receiver::open(port, &key).await?)
+                // SHC mode: `protocol` is the controller engine, injected at
+                // startup (see `crate::run`). The open-source build passes `None`
+                // and only records what it hears.
+                Some(Receiver::open(port, &key, protocol).await?)
             }
             None => None,
         };

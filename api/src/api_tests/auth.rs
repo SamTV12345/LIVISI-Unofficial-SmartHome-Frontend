@@ -237,6 +237,7 @@ async fn bad_auth_settings_stop_the_start_with_a_clear_message() {
                 restore: true,
             },
             settings,
+            None,
         )
         .await
         .err()
@@ -432,6 +433,7 @@ mod oidc {
                 restore: true,
             },
             settings,
+            None,
         )
         .await
         .err()

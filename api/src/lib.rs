@@ -16,6 +16,7 @@ mod logging;
 mod receiver;
 mod restore;
 pub mod shc_crypto;
+pub mod shc_protocol;
 mod web;
 #[cfg(test)]
 mod wiring_tests;
@@ -28,14 +29,20 @@ use crate::application::Application;
 use crate::cli::Args;
 use crate::logging::init_logging;
 use crate::shc_crypto::NetworkKeyCodec;
+use crate::shc_protocol::DeviceProtocol;
 
 /// Start the gateway.
 ///
-/// `codec` is the SHC inclusion implementation. The public build passes `None` and runs
-/// without SHC inclusion; a build that has the (non-public) codec passes `Some(..)`.
-/// The gateway→antenna send path that will consume the codec does not exist yet, so for now
-/// this only reports whether the codec is present.
-pub async fn run(codec: Option<Arc<dyn NetworkKeyCodec>>) -> std::io::Result<()> {
+/// `codec` is the SHC inclusion crypto; `protocol` is the engine that reads the
+/// devices' radio packets. The public build passes `None` for both and runs without
+/// SHC mode; a build that has the (non-public) implementations passes `Some(..)`.
+/// The codec's gateway→antenna send path does not exist yet, so for now its mere
+/// presence is only reported; the protocol, when present, is fed every packet the
+/// receiver hears.
+pub async fn run(
+    codec: Option<Arc<dyn NetworkKeyCodec>>,
+    protocol: Option<Arc<dyn DeviceProtocol>>,
+) -> std::io::Result<()> {
     init_logging();
 
     if codec.is_some() {
@@ -44,7 +51,7 @@ pub async fn run(codec: Option<Arc<dyn NetworkKeyCodec>>) -> std::io::Result<()>
         log::info!("SHC inclusion codec not present; this build cannot act as an SHC.");
     }
 
-    let app = match Application::build(Args::parse()).await {
+    let app = match Application::build(Args::parse(), protocol).await {
         Ok(app) => app,
         Err(err) => {
             log::error!("The gateway cannot start: {}", err);
