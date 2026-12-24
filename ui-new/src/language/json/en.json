@@ -696,7 +696,9 @@
         "reset": "Reset controller",
         "reset_hint": "Deletes everything on the controller",
         "receiver": "Radio receiver",
-        "receiver_hint": "Hears your devices directly"
+        "receiver_hint": "Hears your devices directly",
+        "logging": "Logging",
+        "logging_hint": "Raise the controller's log level"
       }
     },
     "smoke_detector": {
@@ -1187,6 +1189,16 @@
       "readable": "Checksum is right",
       "unreadable": "Not readable",
       "download": "Download packets"
+    },
+    "logging": {
+      "page_title": "Logging",
+      "title": "Controller logging",
+      "description": "Temporarily raises the controller's log level so it logs more detail while you diagnose something. It returns to normal on its own after the time below.",
+      "minutes": "Minutes until it resets",
+      "module": "Module (optional, empty = all)",
+      "activate": "Raise logging",
+      "done": "The controller accepted the change.",
+      "failed": "The controller refused the change."
     }
   }
 }

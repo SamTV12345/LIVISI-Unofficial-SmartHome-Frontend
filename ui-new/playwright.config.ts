@@ -32,6 +32,8 @@ const gatewayEnv = (listen: number, database: string, extra: Record<string, stri
 
 export default defineConfig({
     testDir: "./e2e",
+    // Live tests talk to a real SHC and have their own config (no mock/gateway).
+    testIgnore: /.*\.live\.spec\.ts/,
     // The mock controller is shared, so the specs run one after the other.
     workers: 1,
     fullyParallel: false,

@@ -116,22 +116,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/localtoken": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["get_local_tokens_doc"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/device/states": {
         parameters: {
             query?: never;
@@ -366,6 +350,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["trigger_interaction_doc"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/localtoken": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_local_tokens_doc"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -628,6 +628,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/shc/logging": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["set_shc_logging_doc"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/status": {
         parameters: {
             query?: never;
@@ -694,12 +710,6 @@ export interface components {
             entityId: string;
             eventTime: string;
             eventType: string;
-        };
-        LocalTokenDoc: {
-            clientId: string;
-            id: string;
-            permissions: string;
-            status: string;
         };
         DeviceKeyDoc: {
             device?: components["schemas"]["PairedDeviceDoc"] | null;
@@ -823,6 +833,16 @@ export interface components {
         HomeSetupDoc: {
             config: components["schemas"]["HomeSetupConfigDoc"];
             id?: string | null;
+        };
+        /**
+         * @description One local access token the SHC issued to a local client (`GET /localtoken`).
+         *     The SHC's own local-access mechanism, unrelated to the gateway's Keycloak login.
+         */
+        LocalTokenDoc: {
+            clientId: string;
+            id: string;
+            permissions: string;
+            status: string;
         };
         LocationDoc: {
             config: unknown;
@@ -994,6 +1014,15 @@ export interface components {
         };
         SentryTestDoc: {
             result: string;
+        };
+        ShcLoggingRequestDoc: {
+            /**
+             * Format: int32
+             * @description Minutes after which the SHC returns to its normal logging level.
+             */
+            expiresAfterMinutes: number;
+            /** @description Optional module/add-in to raise the level for; empty means all. */
+            module?: string | null;
         };
         SunTimesDoc: {
             geoLocation: string;
@@ -1242,26 +1271,6 @@ export interface operations {
                 };
                 content: {
                     "text/csv": string;
-                };
-            };
-        };
-    };
-    get_local_tokens_doc: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Local access tokens the SHC issued to local clients */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LocalTokenDoc"][];
                 };
             };
         };
@@ -1810,6 +1819,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    get_local_tokens_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Local access tokens the SHC issued to local clients */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocalTokenDoc"][];
                 };
             };
         };
@@ -2386,6 +2415,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SunTimesDoc"];
+                };
+            };
+        };
+    };
+    set_shc_logging_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShcLoggingRequestDoc"];
+            };
+        };
+        responses: {
+            /** @description SHC accepted the logging change */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description SHC rejected the action */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description The controller is not known yet */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
         };

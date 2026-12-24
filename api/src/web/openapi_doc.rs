@@ -265,6 +265,28 @@ pub struct DeviceStateDoc {
 )]
 fn post_action_doc() {}
 
+#[derive(Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ShcLoggingRequestDoc {
+    /// Minutes after which the SHC returns to its normal logging level.
+    pub expires_after_minutes: u32,
+    /// Optional module/add-in to raise the level for; empty means all.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub module: Option<String>,
+}
+
+#[utoipa::path(
+    post,
+    path = "/shc/logging",
+    request_body = ShcLoggingRequestDoc,
+    responses(
+        (status = 200, description = "SHC accepted the logging change", body = Value),
+        (status = 409, description = "The controller is not known yet", body = Value),
+        (status = 400, description = "SHC rejected the action", body = Value)
+    )
+)]
+fn set_shc_logging_doc() {}
+
 #[utoipa::path(
     post,
     path = "/login",
@@ -936,6 +958,7 @@ fn get_local_tokens_doc() {}
 #[openapi(
     paths(
         post_action_doc,
+        set_shc_logging_doc,
         post_login_doc,
         get_device_states_doc,
         get_api_server_doc,
@@ -995,6 +1018,7 @@ fn get_local_tokens_doc() {}
     components(
         schemas(
             LoginRequestDoc,
+            ShcLoggingRequestDoc,
             RestoreDoc,
             RestoreDeviceDoc,
             RestoreScenarioDoc,
