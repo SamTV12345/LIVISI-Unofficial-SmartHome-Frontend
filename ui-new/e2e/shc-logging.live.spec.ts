@@ -89,10 +89,11 @@ test.describe("SHC SetLoggingConfig (live)", () => {
             return {status: resp.status(), body};
         };
 
-        // Genau die params, die das Gateway baut (handlers.rs: set_shc_logging).
+        // Genau die params, die das Gateway baut (handlers.rs: set_shc_logging):
+        // loggingGroup als Constant mit leerem String (Basiswert, keine Gruppe).
         const gatewayParams = {
             loggingLevel: {type: "Constant", value: 2},
-            loggingGroup: {type: "Constant", value: null}
+            loggingGroup: {type: "Constant", value: ""}
         };
         const primary = await postAction(gatewayParams);
 
@@ -100,12 +101,15 @@ test.describe("SHC SetLoggingConfig (live)", () => {
             // Die Encoding-Annahme stimmt nicht — gegen die ECHTE Zentrale
             // durchprobieren, damit wir in EINEM Lauf sehen, was sie akzeptiert.
             const alternatives: Record<string, Record<string, unknown>> = {
-                "loggingGroup: bare null": {loggingLevel: {type: "Constant", value: 2}, loggingGroup: null},
-                "loggingGroup: Constant leerer String": {
+                "loggingGroup: Constant null": {
                     loggingLevel: {type: "Constant", value: 2},
-                    loggingGroup: {type: "Constant", value: ""}
+                    loggingGroup: {type: "Constant", value: null}
                 },
-                "loggingGroup: bare leerer String": {loggingLevel: {type: "Constant", value: 2}, loggingGroup: ""}
+                "loggingGroup: bare leerer String": {loggingLevel: {type: "Constant", value: 2}, loggingGroup: ""},
+                "loggingGroup: Constant 'Cosip'": {
+                    loggingLevel: {type: "Constant", value: 2},
+                    loggingGroup: {type: "Constant", value: "Cosip"}
+                }
             };
             const report: Record<string, unknown> = {
                 "gateway (Constant/null)": primary.body
