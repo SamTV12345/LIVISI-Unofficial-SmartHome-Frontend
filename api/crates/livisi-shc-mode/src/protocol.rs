@@ -1,15 +1,12 @@
-//! The seam for "SHC mode": reading the devices' radio packets as the controller.
+//! The driving port: reading the devices' radio packets as the controller.
 //!
 //! The receiver board is a dumb bridge — it hands the raw packets the devices send
-//! to the gateway over [`livisi_radio::link`] and sends back what the gateway wants
-//! on air — so all of the controller logic (framing, crypto, inclusion, device
-//! types) lives in the gateway.
-//!
-//! The gateway defines only this interface, next to [`crate::shc_crypto`]. The
-//! engine that implements it — reconstructed from the original hub and kept out of
-//! this repository — is handed in at startup (see [`crate::run`]). Without it the
-//! gateway builds and runs normally; it just records what it hears instead of
-//! acting on it.
+//! to the gateway and sends back what the gateway wants on air — so all of the
+//! controller logic (framing, crypto, inclusion, device types) lives in the engine
+//! that implements this port. The gateway defines only the interface; the engine,
+//! reconstructed from the original hub and kept out of the public repository, is
+//! handed in at startup (see `api::run`). Without it the gateway builds and runs
+//! normally; it just records what it hears instead of acting on it.
 
 use chrono::{DateTime, Utc};
 

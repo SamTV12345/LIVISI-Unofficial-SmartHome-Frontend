@@ -168,6 +168,7 @@ dependencies = [
  "livisi-sentry",
  "livisi-shc",
  "livisi-shc-mock",
+ "livisi-shc-mode",
  "livisi-snapshots",
  "log",
  "path-clean",
@@ -2503,6 +2504,7 @@ dependencies = [
  "livisi-exposure",
  "livisi-infrastructure",
  "livisi-sentry",
+ "livisi-shc-mode",
  "livisi-snapshots",
  "serde_json",
  "tokio",
@@ -2569,6 +2571,14 @@ dependencies = [
  "serde_json",
  "serde_yaml",
  "tokio",
+]
+
+[[package]]
+name = "livisi-shc-mode"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "chrono",
 ]
 
 [[package]]

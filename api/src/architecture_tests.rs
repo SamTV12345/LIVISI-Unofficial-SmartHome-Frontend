@@ -6,12 +6,13 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 /// The crates that hold a context's domain and application code.
-const CONTEXTS: [&str; 5] = [
+const CONTEXTS: [&str; 6] = [
     "livisi-home",
     "livisi-sentry",
     "livisi-snapshots",
     "livisi-restore",
     "livisi-exposure",
+    "livisi-shc-mode",
 ];
 /// Adapters: they implement a context's ports against a technology.
 const ADAPTERS: [&str; 6] = [

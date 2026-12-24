@@ -1,0 +1,43 @@
+//! The driven port: what the SHC engine must not forget across restarts.
+//!
+//! The engine (the core) declares what it needs; an adapter (`livisi-postgres`)
+//! implements it against a database. This keeps the engine ignorant of storage,
+//! and lets the public adapter serve the private engine without seeing it.
+
+use async_trait::async_trait;
+
+/// A device the gateway has paired, found by its radio address.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Pairing {
+    /// The device's SGTIN, which keys its printed device key.
+    pub sgtin: String,
+    /// The security sequence last seen from the device.
+    pub security_sequence: [u8; 4],
+}
+
+/// The gateway's own network key, the device keys the user supplied, and the
+/// devices the gateway has paired. Errors are returned as a message, as the rest
+/// of the storage layer does.
+#[async_trait]
+pub trait ShcStore: Send + Sync {
+    /// The gateway's own 16-byte network key: the stored one, or `fresh` if there
+    /// is none yet (then it is kept from now on). Minting `fresh` is the caller's
+    /// job, so this port invents no keys of its own.
+    async fn network_key(&self, fresh: &[u8; 16]) -> Result<[u8; 16], String>;
+
+    /// The key printed for the device with this SGTIN, as stored (the engine knows
+    /// its encoding); `None` if the user has not supplied it.
+    async fn device_key(&self, sgtin: &str) -> Result<Option<String>, String>;
+
+    /// Remember that the device at `address` is paired as `sgtin`, with the last
+    /// security sequence seen from it. Replaces any earlier pairing of that address.
+    async fn remember_pairing(
+        &self,
+        address: &str,
+        sgtin: &str,
+        security_sequence: [u8; 4],
+    ) -> Result<(), String>;
+
+    /// The device paired at `address`, if any.
+    async fn pairing(&self, address: &str) -> Result<Option<Pairing>, String>;
+}

@@ -6,6 +6,7 @@ mod exposure;
 mod plugin_texts;
 mod receiver_key;
 mod sentry_settings;
+mod shc_store;
 mod snapshots;
 mod unrecognized_events;
 
@@ -15,6 +16,7 @@ pub use exposure::PostgresExposureStore;
 pub use plugin_texts::PostgresPluginTextsRepository;
 pub use receiver_key::PostgresReceiverKey;
 pub use sentry_settings::PostgresSettingsRepository;
+pub use shc_store::PostgresShcStore;
 pub use snapshots::PostgresSnapshotRepository;
 pub use unrecognized_events::{
     PostgresUnrecognizedEvents, StoredUnrecognizedEvent, UnrecognizedEventRow,
