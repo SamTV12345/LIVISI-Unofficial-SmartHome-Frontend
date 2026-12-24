@@ -112,6 +112,10 @@ const generalPage = page(
     () => import('@/features/settings/general/GeneralPage'),
     (module) => module.GeneralPage,
 )
+const loggingPage = page(
+    () => import('@/features/settings/logging/LoggingPage'),
+    (module) => module.LoggingPage,
+)
 const emailPage = page(
     () => import('@/features/settings/email/EmailPage'),
     (module) => module.EmailPage,
@@ -258,6 +262,7 @@ export const routes: RouteObject[] = [
                             { path: 'deviceLocations', lazy: deviceLocationsPage },
                             { path: 'deviceLocations/:id', lazy: locationUpdateScreen },
                             { path: 'general', lazy: generalPage },
+                            { path: 'logging', lazy: loggingPage },
                             { path: 'email', lazy: emailPage },
                             { path: 'matter', lazy: matterPage },
                             { path: 'homekit', lazy: homekitPage },

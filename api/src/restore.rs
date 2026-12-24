@@ -23,7 +23,7 @@ use serde_json::{Value, json};
 use tokio::sync::mpsc::UnboundedReceiver;
 
 /// The namespace the controller's own actions go out in.
-const CONTROLLER_NAMESPACE: &str = "core.RWE";
+pub(crate) const CONTROLLER_NAMESPACE: &str = "core.RWE";
 
 /// The saved configuration with the most devices, read as a blueprint.
 pub(crate) struct SnapshotBlueprints {
@@ -366,7 +366,7 @@ impl Discovery for ControllerDiscovery {
 }
 
 /// An id for an action: unique within this process and the clock, which is all the controller asks.
-fn action_id() -> String {
+pub(crate) fn action_id() -> String {
     static COUNTER: AtomicU64 = AtomicU64::new(0);
     let nanos = SystemTime::now()
         .duration_since(UNIX_EPOCH)

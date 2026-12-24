@@ -11,6 +11,8 @@ use livisi_exposure::domain::{Ability, DeviceId, Protocol};
 use livisi_home::application::{ControllerError, SunTimesError};
 use livisi_home::domain::action::ActionPost;
 use livisi_home::domain::email::EmailAPI;
+use livisi_home::domain::interaction::{FieldValue, ValueItem};
+use std::collections::HashMap;
 use livisi_home::domain::home_setup::HomeSetupResponse;
 use livisi_home::domain::livisi_response_type::{ErrorConstruct, LivisResponseType};
 use livisi_home::domain::location::LocationResponse;
@@ -234,6 +236,73 @@ pub(crate) async fn post_action(
     Json(action_data): Json<ActionPost>,
 ) -> Response {
     match state.home.post_action(action_data).await {
+        Ok(LivisResponseType::Ok(result)) => (StatusCode::OK, Json(result)).into_response(),
+        Ok(LivisResponseType::Err(err)) => map_livisi_error(err),
+        Err(err) => upstream_error(err),
+    }
+}
+
+/// How long the elevated SHC logging should stay on, and optionally which
+/// module to target. Mirrors the controller's `SetLoggingConfig` action.
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct ShcLoggingRequest {
+    /// Minutes after which the SHC returns to its normal logging level.
+    expires_after_minutes: u32,
+    /// Optional module/add-in to raise the level for; empty means all.
+    #[serde(default)]
+    module: Option<String>,
+}
+
+fn logging_constant(value: FieldValue) -> ValueItem {
+    ValueItem {
+        r#type: "Constant".to_owned(),
+        value: Some(value),
+    }
+}
+
+/// Raises the SHC's logging level for a while by sending the `SetLoggingConfig`
+/// action to the controller. Used to make the SHC log more while diagnosing.
+pub(crate) async fn set_shc_logging(
+    State(state): State<AppState>,
+    Json(body): Json<ShcLoggingRequest>,
+) -> Response {
+    let controller = state.home.read(|home| {
+        home.devices
+            .iter()
+            .find(|(_, device)| matches!(device.r#type.as_str(), "SHC" | "SHCA"))
+            .map(|(id, _)| id.clone())
+    });
+    let Some(controller) = controller else {
+        return (
+            StatusCode::CONFLICT,
+            Json(json!({ "error": "The controller is not known yet." })),
+        )
+            .into_response();
+    };
+    let mut params = HashMap::new();
+    params.insert(
+        "reason".to_owned(),
+        logging_constant(FieldValue::StringValue("gateway".to_owned())),
+    );
+    params.insert(
+        "expiresAfterMinutes".to_owned(),
+        logging_constant(FieldValue::IntegerValue(body.expires_after_minutes as i32)),
+    );
+    if let Some(module) = body.module.filter(|module| !module.is_empty()) {
+        params.insert(
+            "module".to_owned(),
+            logging_constant(FieldValue::StringValue(module)),
+        );
+    }
+    let action = ActionPost {
+        r#type: "SetLoggingConfig".to_owned(),
+        id: crate::restore::action_id(),
+        namespace: crate::restore::CONTROLLER_NAMESPACE.to_owned(),
+        target: format!("/device/{controller}"),
+        params: Some(params),
+    };
+    match state.home.post_action(action).await {
         Ok(LivisResponseType::Ok(result)) => (StatusCode::OK, Json(result)).into_response(),
         Ok(LivisResponseType::Err(err)) => map_livisi_error(err),
         Err(err) => upstream_error(err),

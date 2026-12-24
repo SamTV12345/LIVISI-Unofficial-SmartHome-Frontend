@@ -76,6 +76,7 @@ pub fn build(state: AppState) -> Router {
         .route("/home/setup", get(get_home_setup).put(update_home_setup))
         .route("/service/sun-times", get(get_sun_times))
         .route("/action", post(post_action))
+        .route("/shc/logging", post(set_shc_logging))
         .route("/relationship", get(get_relationship))
         .route("/localtoken", get(get_local_tokens))
         .route(

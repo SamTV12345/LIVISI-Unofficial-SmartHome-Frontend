@@ -689,7 +689,9 @@
         "reset": "Réinitialiser la centrale",
         "reset_hint": "Efface tout sur la centrale",
         "receiver": "Récepteur radio",
-        "receiver_hint": "Écoute vos appareils directement"
+        "receiver_hint": "Écoute vos appareils directement",
+        "logging": "Journalisation",
+        "logging_hint": "Augmenter le niveau de journalisation"
       }
     },
     "smoke_detector": {
@@ -1187,6 +1189,16 @@
       "readable": "Somme de contrôle correcte",
       "unreadable": "Illisible",
       "download": "Télécharger les paquets"
+    },
+    "logging": {
+      "page_title": "Journalisation",
+      "title": "Journalisation de la centrale",
+      "description": "Augmente temporairement le niveau de journalisation de la centrale pour obtenir plus de détails lors d'un diagnostic. Elle revient à la normale d'elle-même après le délai ci-dessous.",
+      "minutes": "Minutes avant réinitialisation",
+      "module": "Module (facultatif, vide = tous)",
+      "activate": "Augmenter la journalisation",
+      "done": "La centrale a accepté la modification.",
+      "failed": "La centrale a refusé la modification."
     }
   }
 }

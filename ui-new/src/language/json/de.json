@@ -2591,7 +2591,9 @@
         "reset": "Zentrale zurücksetzen",
         "reset_hint": "Löscht alles auf der Zentrale",
         "receiver": "Funkempfänger",
-        "receiver_hint": "Hört deine Geräte direkt"
+        "receiver_hint": "Hört deine Geräte direkt",
+        "logging": "Logging",
+        "logging_hint": "Log-Level der Zentrale anheben"
       }
     },
     "smoke_detector": {
@@ -3038,6 +3040,16 @@
       "readable": "Prüfsumme stimmt",
       "unreadable": "Nicht lesbar",
       "download": "Pakete herunterladen"
+    },
+    "logging": {
+      "page_title": "Logging",
+      "title": "Zentralen-Logging",
+      "description": "Hebt das Log-Level der Zentrale vorübergehend an, damit sie beim Diagnostizieren mehr protokolliert. Nach der unten gewählten Zeit stellt sie sich von selbst zurück.",
+      "minutes": "Minuten bis zum Zurücksetzen",
+      "module": "Modul (optional, leer = alle)",
+      "activate": "Logging anheben",
+      "done": "Die Zentrale hat die Änderung übernommen.",
+      "failed": "Die Zentrale hat die Änderung abgelehnt."
     }
   }
 }

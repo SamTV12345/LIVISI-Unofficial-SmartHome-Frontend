@@ -9,27 +9,6 @@
     "version": "0.1.0"
   },
   "paths": {
-    "/localtoken": {
-      "get": {
-        "tags": [],
-        "operationId": "get_local_tokens_doc",
-        "responses": {
-          "200": {
-            "description": "Local access tokens the SHC issued to local clients",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/LocalTokenDoc"
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/action": {
       "post": {
         "tags": [],
@@ -856,6 +835,27 @@
         }
       }
     },
+    "/localtoken": {
+      "get": {
+        "tags": [],
+        "operationId": "get_local_tokens_doc",
+        "responses": {
+          "200": {
+            "description": "Local access tokens the SHC issued to local clients",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LocalTokenDoc"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/location": {
       "get": {
         "tags": [],
@@ -1470,6 +1470,48 @@
         }
       }
     },
+    "/shc/logging": {
+      "post": {
+        "tags": [],
+        "operationId": "set_shc_logging_doc",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShcLoggingRequestDoc"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "SHC accepted the logging change",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "SHC rejected the action",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "409": {
+            "description": "The controller is not known yet",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
     "/status": {
       "get": {
         "tags": [],
@@ -1525,29 +1567,6 @@
   },
   "components": {
     "schemas": {
-      "LocalTokenDoc": {
-        "type": "object",
-        "required": [
-          "id",
-          "clientId",
-          "permissions",
-          "status"
-        ],
-        "properties": {
-          "clientId": {
-            "type": "string"
-          },
-          "id": {
-            "type": "string"
-          },
-          "permissions": {
-            "type": "string"
-          },
-          "status": {
-            "type": "string"
-          }
-        }
-      },
       "ApiServerConfigDoc": {
         "type": "object",
         "required": [
@@ -2042,6 +2061,30 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "LocalTokenDoc": {
+        "type": "object",
+        "description": "One local access token the SHC issued to a local client (`GET /localtoken`).\nThe SHC's own local-access mechanism, unrelated to the gateway's Keycloak login.",
+        "required": [
+          "id",
+          "clientId",
+          "permissions",
+          "status"
+        ],
+        "properties": {
+          "clientId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "permissions": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
           }
         }
       },
@@ -2695,6 +2738,27 @@
         "properties": {
           "result": {
             "type": "string"
+          }
+        }
+      },
+      "ShcLoggingRequestDoc": {
+        "type": "object",
+        "required": [
+          "expiresAfterMinutes"
+        ],
+        "properties": {
+          "expiresAfterMinutes": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Minutes after which the SHC returns to its normal logging level.",
+            "minimum": 0
+          },
+          "module": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional module/add-in to raise the level for; empty means all."
           }
         }
       },
