@@ -280,6 +280,9 @@ pub struct ShcLoggingRequestDoc {
     /// cosip: Serilog level 0=Verbose, 1=Debug, 2=Information, 3=Warning, 4=Error, 5=Fatal.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub level: Option<i32>,
+    /// cosip: LoggingGroups member to raise (DeviceCommunication, BackendCommunication, Configuration, StartupInitializationUpdate); defaults to DeviceCommunication.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub logging_group: Option<String>,
 }
 
 #[utoipa::path(
