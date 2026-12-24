@@ -1193,12 +1193,22 @@
     "logging": {
       "page_title": "Journalisation",
       "title": "Journalisation de la centrale",
-      "description": "Augmente temporairement le niveau de journalisation de la centrale pour obtenir plus de détails lors d'un diagnostic. Elle revient à la normale d'elle-même après le délai ci-dessous.",
+      "description": "Augmente la journalisation. La cible Centrale élève le niveau temporairement pour le diagnostic. La cible Add-in CoSip règle l'add-in sur un niveau fixe; Verbose ou Debug capture l'échange de clés des appareils.",
+      "target": "Cible",
+      "target_core": "Centrale (temporaire)",
+      "target_cosip": "Add-in CoSip (par niveau)",
       "minutes": "Minutes avant réinitialisation",
       "module": "Module (facultatif, vide = tous)",
-      "activate": "Augmenter la journalisation",
+      "level": "Niveau",
+      "activate": "Appliquer",
       "done": "La centrale a accepté la modification.",
-      "failed": "La centrale a refusé la modification."
+      "failed": "La centrale a refusé la modification.",
+      "level_0": "Verbose",
+      "level_1": "Debug",
+      "level_2": "Information",
+      "level_3": "Warning",
+      "level_4": "Error",
+      "level_5": "Fatal"
     }
   }
 }

@@ -1193,12 +1193,22 @@
     "logging": {
       "page_title": "Logging",
       "title": "Controller logging",
-      "description": "Temporarily raises the controller's log level so it logs more detail while you diagnose something. It returns to normal on its own after the time below.",
+      "description": "Raises the controller's logging. Target Controller bumps the level for a while for diagnostics. Target CoSip add-in sets the add-in to a fixed level; Verbose or Debug captures the device key exchange.",
+      "target": "Target",
+      "target_core": "Controller (time-limited)",
+      "target_cosip": "CoSip add-in (by level)",
       "minutes": "Minutes until it resets",
       "module": "Module (optional, empty = all)",
-      "activate": "Raise logging",
-      "done": "The controller accepted the change.",
-      "failed": "The controller refused the change."
+      "level": "Level",
+      "activate": "Apply",
+      "done": "The controller acceptéd the change.",
+      "failed": "The controller refuséd the change.",
+      "level_0": "Verbose",
+      "level_1": "Debug",
+      "level_2": "Information",
+      "level_3": "Warning",
+      "level_4": "Error",
+      "level_5": "Fatal"
     }
   }
 }

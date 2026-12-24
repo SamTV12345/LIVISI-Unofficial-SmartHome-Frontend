@@ -242,17 +242,40 @@ pub(crate) async fn post_action(
     }
 }
 
-/// How long the elevated SHC logging should stay on, and optionally which
-/// module to target. Mirrors the controller's `SetLoggingConfig` action.
+/// Where to raise the logging: the whole controller for a while, or one add-in
+/// at an explicit level (the CoSip add-in logs the device key exchange there).
+#[derive(serde::Deserialize, Default, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub(crate) enum LoggingTarget {
+    /// The controller itself; time-limited via `expiresAfterMinutes`.
+    #[default]
+    Core,
+    /// The CoSip add-in (`/product/CosipDevices.RWE/1.0`); set by `level`.
+    Cosip,
+}
+
+/// Parameters for `SetLoggingConfig`. Which fields apply depends on `target`:
+/// core uses `expiresAfterMinutes` (+ optional `module`), cosip uses `level`.
 #[derive(serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ShcLoggingRequest {
-    /// Minutes after which the SHC returns to its normal logging level.
-    expires_after_minutes: u32,
-    /// Optional module/add-in to raise the level for; empty means all.
+    #[serde(default)]
+    target: LoggingTarget,
+    /// core: minutes after which the controller returns to its normal level.
+    #[serde(default)]
+    expires_after_minutes: Option<u32>,
+    /// core: optional module/add-in to raise; empty means all.
     #[serde(default)]
     module: Option<String>,
+    /// cosip: Serilog level 0=Verbose, 1=Debug, 2=Information, 3=Warning,
+    /// 4=Error, 5=Fatal. 0 or 1 is needed to log the device key exchange.
+    #[serde(default)]
+    level: Option<i32>,
 }
+
+/// The CoSip add-in that handles Sipcos/CoSip devices and their key exchange.
+const COSIP_ADDIN_TARGET: &str = "/product/CosipDevices.RWE/1.0";
+const COSIP_ADDIN_NAMESPACE: &str = "CosipDevices.RWE";
 
 fn logging_constant(value: FieldValue) -> ValueItem {
     ValueItem {
@@ -261,46 +284,64 @@ fn logging_constant(value: FieldValue) -> ValueItem {
     }
 }
 
-/// Raises the SHC's logging level for a while by sending the `SetLoggingConfig`
-/// action to the controller. Used to make the SHC log more while diagnosing.
+/// Raises the SHC's logging level by sending the `SetLoggingConfig` action.
+/// `target: "core"` raises the controller for `expiresAfterMinutes`; `"cosip"`
+/// sets the CoSip add-in to `level` (0/1 to capture the device key exchange).
 pub(crate) async fn set_shc_logging(
     State(state): State<AppState>,
     Json(body): Json<ShcLoggingRequest>,
 ) -> Response {
-    let controller = state.home.read(|home| {
-        home.devices
-            .iter()
-            .find(|(_, device)| matches!(device.r#type.as_str(), "SHC" | "SHCA"))
-            .map(|(id, _)| id.clone())
-    });
-    let Some(controller) = controller else {
-        return (
-            StatusCode::CONFLICT,
-            Json(json!({ "error": "The controller is not known yet." })),
-        )
-            .into_response();
-    };
-    let mut params = HashMap::new();
-    params.insert(
-        "reason".to_owned(),
-        logging_constant(FieldValue::StringValue("gateway".to_owned())),
-    );
-    params.insert(
-        "expiresAfterMinutes".to_owned(),
-        logging_constant(FieldValue::IntegerValue(body.expires_after_minutes as i32)),
-    );
-    if let Some(module) = body.module.filter(|module| !module.is_empty()) {
+    let action = if body.target == LoggingTarget::Cosip {
+        let mut params = HashMap::new();
         params.insert(
-            "module".to_owned(),
-            logging_constant(FieldValue::StringValue(module)),
+            "loggingLevel".to_owned(),
+            logging_constant(FieldValue::IntegerValue(body.level.unwrap_or(0))),
         );
-    }
-    let action = ActionPost {
-        r#type: "SetLoggingConfig".to_owned(),
-        id: crate::restore::action_id(),
-        namespace: crate::restore::CONTROLLER_NAMESPACE.to_owned(),
-        target: format!("/device/{controller}"),
-        params: Some(params),
+        ActionPost {
+            r#type: "SetLoggingConfig".to_owned(),
+            id: crate::restore::action_id(),
+            namespace: COSIP_ADDIN_NAMESPACE.to_owned(),
+            target: COSIP_ADDIN_TARGET.to_owned(),
+            params: Some(params),
+        }
+    } else {
+        let controller = state.home.read(|home| {
+            home.devices
+                .iter()
+                .find(|(_, device)| matches!(device.r#type.as_str(), "SHC" | "SHCA"))
+                .map(|(id, _)| id.clone())
+        });
+        let Some(controller) = controller else {
+            return (
+                StatusCode::CONFLICT,
+                Json(json!({ "error": "The controller is not known yet." })),
+            )
+                .into_response();
+        };
+        let mut params = HashMap::new();
+        params.insert(
+            "reason".to_owned(),
+            logging_constant(FieldValue::StringValue("gateway".to_owned())),
+        );
+        params.insert(
+            "expiresAfterMinutes".to_owned(),
+            logging_constant(FieldValue::IntegerValue(
+                body.expires_after_minutes.unwrap_or(60) as i32,
+            )),
+        );
+        if let Some(module) = body.module.filter(|module| !module.is_empty()) {
+            params.insert(
+                "module".to_owned(),
+                logging_constant(FieldValue::StringValue(module)),
+            );
+        }
+        ActionPost {
+            r#type: "SetLoggingConfig".to_owned(),
+            id: crate::restore::action_id(),
+            namespace: crate::restore::CONTROLLER_NAMESPACE.to_owned(),
+            target: format!("/device/{controller}"),
+            params: Some(params),
+        }
     };
     match state.home.post_action(action).await {
         Ok(LivisResponseType::Ok(result)) => (StatusCode::OK, Json(result)).into_response(),
