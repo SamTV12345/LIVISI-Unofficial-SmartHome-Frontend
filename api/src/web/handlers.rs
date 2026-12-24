@@ -299,15 +299,14 @@ pub(crate) async fn set_shc_logging(
         );
         // The CoSip add-in's `SetLoggingConfig` declares `loggingGroup` as a
         // mandatory parameter; without the key the SHC rejects the action with
-        // errorcode 1005 ("Parameter [ loggingGroup ] is mandatory"). A null
-        // value means "all groups" (the add-in then sets the whole add-in's
-        // level), matching the action the controller sends itself.
+        // errorcode 1005 ("Parameter [ loggingGroup ] is mandatory"). The SHC
+        // reads it as a `Constant` and insists its value be a basic type (a
+        // null is rejected as "expected a basic type and got an object or
+        // array"), so send an empty string, which selects no particular group
+        // and raises the whole add-in's level.
         params.insert(
             "loggingGroup".to_owned(),
-            ValueItem {
-                r#type: "Constant".to_owned(),
-                value: None,
-            },
+            logging_constant(FieldValue::StringValue(String::new())),
         );
         ActionPost {
             r#type: "SetLoggingConfig".to_owned(),
