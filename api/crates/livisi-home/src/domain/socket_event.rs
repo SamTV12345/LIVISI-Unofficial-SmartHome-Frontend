@@ -123,6 +123,8 @@ pub enum Properties {
     OnOff(OnOff),
     Brightness(Brightness),
     ColorTemperature(ColorTemperature),
+    Hue(Hue),
+    Saturation(Saturation),
     ButtonPress(ButtonPress),
     LastButtonPress(LastButtonPress),
     Daylight(Daylight),
@@ -182,6 +184,20 @@ pub struct ColorTemperature {
     pub color_temperature: Number,
 }
 
+/// The hue of a colour light (a Hue lamp), on the 0-360 colour wheel.
+#[derive(Serialize, Deserialize, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Hue {
+    pub hue: Number,
+}
+
+/// How saturated a colour light's colour is, in percent.
+#[derive(Serialize, Deserialize, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Saturation {
+    pub saturation: Number,
+}
+
 /// A button of a remote control or wall switch was pressed.
 #[derive(Serialize, Deserialize, Debug)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -193,12 +209,14 @@ pub struct ButtonPress {
     pub r#type: String,
 }
 
-/// What a remote control remembers of the last press.
+/// What a remote control or wall switch remembers of the last press. A WSC2
+/// wall switch reports only the counter; a BRC8 remote adds which button.
 #[derive(Serialize, Deserialize, Debug)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct LastButtonPress {
     pub last_key_press_counter: Number,
-    pub last_pressed_button_index: Number,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub last_pressed_button_index: Option<Number>,
 }
 
 /// Sent at sunrise with the next sunrise, and at sunset with the next sunset.
@@ -372,7 +390,7 @@ mod tests {
     }
 
     /// One event of each kind that a user's controller sent on 2026-12-22, with other ids.
-    const FROM_A_CONTROLLER: [(&str, &str); 9] = [
+    const FROM_A_CONTROLLER: [(&str, &str); 12] = [
         ("StateChanged", r#"{"motionDetectedCount":69}"#),
         ("StateChanged", r#"{"luminance":61}"#),
         ("MotionDetected", r#"{"luminance":61}"#),
@@ -380,6 +398,8 @@ mod tests {
         ("StateChanged", r#"{"onOff":false}"#),
         ("StateChanged", r#"{"brightness":50}"#),
         ("StateChanged", r#"{"colorTemperature":1}"#),
+        ("StateChanged", r#"{"hue":30}"#),
+        ("StateChanged", r#"{"saturation":193}"#),
         (
             "ButtonPressed",
             r#"{"index":4,"keyPressCounter":26,"lastPressedButtonIndex":4,"type":"ShortPress"}"#,
@@ -388,6 +408,8 @@ mod tests {
             "StateChanged",
             r#"{"lastKeyPressCounter":26,"lastPressedButtonIndex":4}"#,
         ),
+        // A WSC2 wall switch reports only the counter, without a button index.
+        ("StateChanged", r#"{"lastKeyPressCounter":101}"#),
     ];
     const SUNRISE: &str = r#"{"isDay":true,"nextSunrise":"2026-12-23T07:32:15+00:00","nextTimeEvent":"2026-12-22T15:18:45+00:00"}"#;
 

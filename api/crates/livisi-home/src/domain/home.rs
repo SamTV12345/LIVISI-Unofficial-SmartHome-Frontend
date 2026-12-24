@@ -315,6 +315,8 @@ impl Home {
                                                         | Properties::OnOff(_)
                                                         | Properties::Brightness(_)
                                                         | Properties::ColorTemperature(_)
+                                                        | Properties::Hue(_)
+                                                        | Properties::Saturation(_)
                                                         | Properties::LastButtonPress(_)
                                                         | Properties::Daylight(_) => {
                                                             if let Ok(raw) = serde_json::to_value(props) {
@@ -326,8 +328,7 @@ impl Home {
                                                         }
                                                         // Every property the SHC can report has a
                                                         // typed variant above only when we bothered
-                                                        // to model it; one we have not (a Hue
-                                                        // light's `hue` and `saturation`) falls
+                                                        // to model it; one we have not yet falls
                                                         // through to the untagged catch-all
                                                         // `Value`. Without
                                                         // this, such a capability's cached state
