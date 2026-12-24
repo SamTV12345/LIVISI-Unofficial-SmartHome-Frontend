@@ -5,6 +5,9 @@ mod application;
 mod architecture_tests;
 mod bridge_watch;
 mod cli;
+// Not wired into a send path yet (the board only receives today); the tests exercise it.
+#[cfg_attr(not(test), allow(dead_code))]
+mod cosip;
 mod event_bus;
 mod exposure;
 mod ingest;
