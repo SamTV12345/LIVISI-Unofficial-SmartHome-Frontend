@@ -117,7 +117,7 @@ impl Gateway {
             radio_port: options.radio_port,
             auth: AuthSettings::Variables(options.auth),
         };
-        let application = Application::build_with(options.args, settings)
+        let application = Application::build_with(options.args, settings, None)
             .await
             .unwrap_or_else(|err| panic!("the gateway does not start: {err}"));
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();

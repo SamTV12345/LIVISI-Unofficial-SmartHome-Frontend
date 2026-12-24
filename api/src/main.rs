@@ -1,7 +1,8 @@
-//! The public gateway binary: starts the gateway without an SHC inclusion codec.
-//! See `api::run` and `api::shc_crypto` for how a non-public build injects one.
+//! The public gateway binary: starts the gateway without an SHC inclusion codec
+//! or device protocol. See `api::run`, `api::shc_crypto` and `api::shc_protocol`
+//! for how a non-public build injects them.
 
 #[tokio::main]
 async fn main() -> std::io::Result<()> {
-    api::run(None).await
+    api::run(None, None).await
 }

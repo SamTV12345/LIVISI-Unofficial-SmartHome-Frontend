@@ -171,6 +171,7 @@ async fn it_refuses_to_start_without_a_database() {
             restore: false,
         },
         settings,
+        None,
     )
     .await;
     let message = result.err().expect("no database, no gateway");
