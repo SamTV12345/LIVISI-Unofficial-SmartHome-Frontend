@@ -90,25 +90,29 @@ test.describe("SHC SetLoggingConfig (live)", () => {
         };
 
         // Genau die params, die das Gateway baut (handlers.rs: set_shc_logging):
-        // loggingGroup als Constant mit leerem String (Basiswert, keine Gruppe).
+        // loggingGroup als Constant mit einem LoggingGroups-Enum-Namen des Addins.
+        // DeviceCommunication deckt Inclusion/Schlüsselaustausch ab.
         const gatewayParams = {
             loggingLevel: {type: "Constant", value: 2},
-            loggingGroup: {type: "Constant", value: ""}
+            loggingGroup: {type: "Constant", value: "DeviceCommunication"}
         };
         const primary = await postAction(gatewayParams);
 
         if (primary.body.errorcode !== undefined) {
-            // Die Encoding-Annahme stimmt nicht — gegen die ECHTE Zentrale
-            // durchprobieren, damit wir in EINEM Lauf sehen, was sie akzeptiert.
+            // Falls die Zentrale die Gruppe doch ablehnt: die übrigen
+            // LoggingGroups-Mitglieder durchprobieren und melden, was geht.
             const alternatives: Record<string, Record<string, unknown>> = {
-                "loggingGroup: Constant null": {
+                "loggingGroup: BackendCommunication": {
                     loggingLevel: {type: "Constant", value: 2},
-                    loggingGroup: {type: "Constant", value: null}
+                    loggingGroup: {type: "Constant", value: "BackendCommunication"}
                 },
-                "loggingGroup: bare leerer String": {loggingLevel: {type: "Constant", value: 2}, loggingGroup: ""},
-                "loggingGroup: Constant 'Cosip'": {
+                "loggingGroup: Configuration": {
                     loggingLevel: {type: "Constant", value: 2},
-                    loggingGroup: {type: "Constant", value: "Cosip"}
+                    loggingGroup: {type: "Constant", value: "Configuration"}
+                },
+                "loggingGroup: StartupInitializationUpdate": {
+                    loggingLevel: {type: "Constant", value: 2},
+                    loggingGroup: {type: "Constant", value: "StartupInitializationUpdate"}
                 }
             };
             const report: Record<string, unknown> = {

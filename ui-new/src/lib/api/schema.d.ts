@@ -1026,6 +1026,8 @@ export interface components {
              * @description cosip: Serilog level 0=Verbose, 1=Debug, 2=Information, 3=Warning, 4=Error, 5=Fatal.
              */
             level?: number | null;
+            /** @description cosip: LoggingGroups member to raise (DeviceCommunication, BackendCommunication, Configuration, StartupInitializationUpdate); defaults to DeviceCommunication. */
+            loggingGroup?: string | null;
             /** @description core: optional module/add-in to raise the level for; empty means all. */
             module?: string | null;
             /** @description "core" (controller, time-limited) or "cosip" (CoSip add-in, explicit level). */

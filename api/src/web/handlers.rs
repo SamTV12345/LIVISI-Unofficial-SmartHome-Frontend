@@ -271,6 +271,11 @@ pub(crate) struct ShcLoggingRequest {
     /// 4=Error, 5=Fatal. 0 or 1 is needed to log the device key exchange.
     #[serde(default)]
     level: Option<i32>,
+    /// cosip: which `LoggingGroups` member to raise (DeviceCommunication,
+    /// BackendCommunication, Configuration, StartupInitializationUpdate).
+    /// Empty/absent defaults to DeviceCommunication (the key exchange).
+    #[serde(default)]
+    logging_group: Option<String>,
 }
 
 /// The CoSip add-in that handles Sipcos/CoSip devices and their key exchange.
@@ -298,15 +303,22 @@ pub(crate) async fn set_shc_logging(
             logging_constant(FieldValue::IntegerValue(body.level.unwrap_or(0))),
         );
         // The CoSip add-in's `SetLoggingConfig` declares `loggingGroup` as a
-        // mandatory parameter; without the key the SHC rejects the action with
-        // errorcode 1005 ("Parameter [ loggingGroup ] is mandatory"). The SHC
-        // reads it as a `Constant` and insists its value be a basic type (a
-        // null is rejected as "expected a basic type and got an object or
-        // array"), so send an empty string, which selects no particular group
-        // and raises the whole add-in's level.
+        // mandatory `Constant` string (a missing key gives errorcode 1005
+        // "mandatory", a null value gives "expected a basic type"). The add-in
+        // parses the string against its `LoggingGroups` enum, so only its four
+        // members are meaningful: DeviceCommunication, BackendCommunication,
+        // Configuration, StartupInitializationUpdate (there is no "all" — the
+        // controller omits the key internally for that, which the HTTP API does
+        // not allow). The device key exchange and inclusion are logged under
+        // DeviceCommunication, so default to it; the caller may override.
+        let group = body
+            .logging_group
+            .as_deref()
+            .filter(|group| !group.is_empty())
+            .unwrap_or("DeviceCommunication");
         params.insert(
             "loggingGroup".to_owned(),
-            logging_constant(FieldValue::StringValue(String::new())),
+            logging_constant(FieldValue::StringValue(group.to_owned())),
         );
         ActionPost {
             r#type: "SetLoggingConfig".to_owned(),
