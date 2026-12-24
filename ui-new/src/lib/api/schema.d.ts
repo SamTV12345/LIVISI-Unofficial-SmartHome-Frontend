@@ -1018,11 +1018,18 @@ export interface components {
         ShcLoggingRequestDoc: {
             /**
              * Format: int32
-             * @description Minutes after which the SHC returns to its normal logging level.
+             * @description core: minutes after which the controller returns to its normal level.
              */
-            expiresAfterMinutes: number;
-            /** @description Optional module/add-in to raise the level for; empty means all. */
+            expiresAfterMinutes?: number | null;
+            /**
+             * Format: int32
+             * @description cosip: Serilog level 0=Verbose, 1=Debug, 2=Information, 3=Warning, 4=Error, 5=Fatal.
+             */
+            level?: number | null;
+            /** @description core: optional module/add-in to raise the level for; empty means all. */
             module?: string | null;
+            /** @description "core" (controller, time-limited) or "cosip" (CoSip add-in, explicit level). */
+            target?: string | null;
         };
         SunTimesDoc: {
             geoLocation: string;

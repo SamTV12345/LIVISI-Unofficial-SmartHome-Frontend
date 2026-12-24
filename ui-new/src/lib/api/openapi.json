@@ -2743,22 +2743,37 @@
       },
       "ShcLoggingRequestDoc": {
         "type": "object",
-        "required": [
-          "expiresAfterMinutes"
-        ],
         "properties": {
           "expiresAfterMinutes": {
-            "type": "integer",
+            "type": [
+              "integer",
+              "null"
+            ],
             "format": "int32",
-            "description": "Minutes after which the SHC returns to its normal logging level.",
+            "description": "core: minutes after which the controller returns to its normal level.",
             "minimum": 0
+          },
+          "level": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "cosip: Serilog level 0=Verbose, 1=Debug, 2=Information, 3=Warning, 4=Error, 5=Fatal."
           },
           "module": {
             "type": [
               "string",
               "null"
             ],
-            "description": "Optional module/add-in to raise the level for; empty means all."
+            "description": "core: optional module/add-in to raise the level for; empty means all."
+          },
+          "target": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "\"core\" (controller, time-limited) or \"cosip\" (CoSip add-in, explicit level)."
           }
         }
       },

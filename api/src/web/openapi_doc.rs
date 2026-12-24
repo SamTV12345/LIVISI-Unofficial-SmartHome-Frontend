@@ -268,11 +268,18 @@ fn post_action_doc() {}
 #[derive(Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ShcLoggingRequestDoc {
-    /// Minutes after which the SHC returns to its normal logging level.
-    pub expires_after_minutes: u32,
-    /// Optional module/add-in to raise the level for; empty means all.
+    /// "core" (controller, time-limited) or "cosip" (CoSip add-in, explicit level).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub target: Option<String>,
+    /// core: minutes after which the controller returns to its normal level.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub expires_after_minutes: Option<u32>,
+    /// core: optional module/add-in to raise the level for; empty means all.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub module: Option<String>,
+    /// cosip: Serilog level 0=Verbose, 1=Debug, 2=Information, 3=Warning, 4=Error, 5=Fatal.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub level: Option<i32>,
 }
 
 #[utoipa::path(
