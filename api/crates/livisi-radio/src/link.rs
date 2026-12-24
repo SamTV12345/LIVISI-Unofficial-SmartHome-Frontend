@@ -108,6 +108,16 @@ pub enum Message {
     },
 }
 
+/// What the gateway tells the board to do. The board is a dumb bridge, so the only
+/// command is to put bytes on air exactly as given (e.g. a NetworkAccept the gateway
+/// built during inclusion). It travels on the gateway→board direction of the same
+/// connection; the board answers with [`Message`]s as before.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Command {
+    /// Transmit these bytes on air, unchanged.
+    Transmit { raw: Vec<u8> },
+}
+
 /// The board's side of getting to know each other.
 pub struct Knock(HandshakeState);
 
@@ -136,14 +146,34 @@ pub fn answer(key: &Key, entropy: Entropy, first: &[u8]) -> Result<(Link, Vec<u8
 pub struct Link(TransportState);
 
 impl Link {
+    /// Seal a board→gateway [`Message`].
     pub fn seal(&mut self, message: &Message) -> Result<Vec<u8>, Refused> {
-        let plain = postcard::to_allocvec(message).map_err(|_| Refused)?;
+        self.seal_any(message)
+    }
+
+    /// Open a board→gateway [`Message`].
+    pub fn open(&mut self, sealed: &[u8]) -> Result<Message, Refused> {
+        self.open_any(sealed)
+    }
+
+    /// Seal a gateway→board [`Command`].
+    pub fn seal_command(&mut self, command: &Command) -> Result<Vec<u8>, Refused> {
+        self.seal_any(command)
+    }
+
+    /// Open a gateway→board [`Command`].
+    pub fn open_command(&mut self, sealed: &[u8]) -> Result<Command, Refused> {
+        self.open_any(sealed)
+    }
+
+    fn seal_any<T: Serialize>(&mut self, value: &T) -> Result<Vec<u8>, Refused> {
+        let plain = postcard::to_allocvec(value).map_err(|_| Refused)?;
         let mut sealed = vec![0; plain.len() + TAG_LEN];
         self.0.write_message(&plain, &mut sealed)?;
         Ok(sealed)
     }
 
-    pub fn open(&mut self, sealed: &[u8]) -> Result<Message, Refused> {
+    fn open_any<T: for<'de> Deserialize<'de>>(&mut self, sealed: &[u8]) -> Result<T, Refused> {
         let mut plain = vec![0; sealed.len()];
         let length = self.0.read_message(sealed, &mut plain)?;
         postcard::from_bytes(&plain[..length]).map_err(|_| Refused)
@@ -236,6 +266,32 @@ mod tests {
         let (mut board, mut gateway) = connected();
         let sealed = board.seal(&heard()).unwrap();
         assert_eq!(gateway.open(&sealed), Ok(heard()));
+    }
+
+    #[test]
+    fn a_command_reaches_the_board() {
+        let (mut board, mut gateway) = connected();
+        let command = Command::Transmit {
+            raw: vec![0x11, 0x69, 0xe5, 0x94],
+        };
+        let sealed = gateway.seal_command(&command).unwrap();
+        assert_eq!(board.open_command(&sealed), Ok(command));
+    }
+
+    #[test]
+    fn both_directions_run_at_once() {
+        // The board keeps reporting while the gateway sends a command; the two
+        // directions have their own keys, so neither disturbs the other.
+        let (mut board, mut gateway) = connected();
+        let up = board.seal(&heard()).unwrap();
+        let down = gateway
+            .seal_command(&Command::Transmit { raw: vec![0xab] })
+            .unwrap();
+        assert_eq!(gateway.open(&up), Ok(heard()));
+        assert_eq!(
+            board.open_command(&down),
+            Ok(Command::Transmit { raw: vec![0xab] })
+        );
     }
 
     #[test]

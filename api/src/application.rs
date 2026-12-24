@@ -22,7 +22,7 @@ use livisi_notifiers::HttpNotifier;
 use livisi_postgres::{
     PostgresAssetsRepository, PostgresDeviceKeysRepository, PostgresExposureStore,
     PostgresPluginTextsRepository, PostgresReceiverKey, PostgresSettingsRepository,
-    PostgresSnapshotRepository, PostgresUnrecognizedEvents,
+    PostgresShcStore, PostgresSnapshotRepository, PostgresUnrecognizedEvents,
 };
 use livisi_restore::RestoreService;
 use livisi_sentry::application::SentryService;
@@ -266,8 +266,15 @@ impl Application {
             Some(port) => {
                 let key = PostgresReceiverKey::new(database.clone()).await?;
                 // SHC mode: `protocol` is the controller engine, injected at
-                // startup (see `crate::run`). The open-source build passes `None`
-                // and only records what it hears.
+                // startup (see `crate::run`). Before it sees any packet, hand it the
+                // persistence port so it can load the network key, the device keys
+                // and the pairings and keep `on_packet` synchronous. The
+                // open-source build passes `None` and only records what it hears.
+                if let Some(protocol) = &protocol {
+                    let store: Arc<dyn crate::shc_store::ShcStore> =
+                        Arc::new(PostgresShcStore::new(database.clone()).await?);
+                    protocol.prepare(store).await;
+                }
                 Some(Receiver::open(port, &key, protocol).await?)
             }
             None => None,

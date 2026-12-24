@@ -8,7 +8,11 @@
 //! handed in at startup (see `api::run`). Without it the gateway builds and runs
 //! normally; it just records what it hears instead of acting on it.
 
+use std::sync::Arc;
+
 use chrono::{DateTime, Utc};
+
+use crate::store::ShcStore;
 
 /// What is known about a packet besides its bytes.
 #[derive(Debug, Clone)]
@@ -46,6 +50,9 @@ pub struct PacketOutcome {
     pub decoded: Option<String>,
     /// Events for the gateway to apply.
     pub events: Vec<ProtocolEvent>,
+    /// Raw frames the gateway should send back on air, in order — e.g. a
+    /// NetworkAccept during inclusion. Empty for a packet that needs no answer.
+    pub outbound: Vec<Vec<u8>>,
 }
 
 /// The gateway's controller brain for the radio side: it turns the raw packets a
@@ -53,10 +60,17 @@ pub struct PacketOutcome {
 /// framing, decryption and device knowledge live in the implementation, which is
 /// supplied at startup.
 ///
-/// It is called from the receiver's packet path and must not block.
+/// `on_packet` is called from the receiver's packet path and must not block.
+#[async_trait::async_trait]
 pub trait DeviceProtocol: Send + Sync {
     /// Handle one raw device packet heard on air.
     fn on_packet(&self, packet: &[u8], meta: &PacketMeta) -> PacketOutcome;
+
+    /// Called once at startup, before any packets, with the persistence port.
+    /// A protocol that needs to remember things (the gateway's network key, the
+    /// device keys, the paired devices) loads them here so that `on_packet` stays
+    /// synchronous. The default keeps no state and ignores it.
+    async fn prepare(&self, _store: Arc<dyn ShcStore>) {}
 }
 
 #[cfg(test)]
@@ -74,6 +88,7 @@ mod tests {
                     events: vec![ProtocolEvent::DeviceSeen {
                         address: format!("{address:#04x}"),
                     }],
+                    ..Default::default()
                 },
                 None => PacketOutcome::default(),
             }
