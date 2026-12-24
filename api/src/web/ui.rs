@@ -222,6 +222,8 @@ fn content_type_from_path(path: &str) -> &'static str {
         "text/css; charset=utf-8"
     } else if path.ends_with(".json") {
         "application/json; charset=utf-8"
+    } else if path.ends_with(".webmanifest") {
+        "application/manifest+json"
     } else if path.ends_with(".png") {
         "image/png"
     } else if path.ends_with(".jpg") || path.ends_with(".jpeg") {
