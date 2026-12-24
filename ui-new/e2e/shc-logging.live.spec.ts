@@ -9,7 +9,8 @@ import {expect, test} from "@playwright/test";
 //   SHC_URL=http://10.0.0.43:8080 \
 //   SHC_CLIENT_BASIC=<base64("clientId:clientPass")> \
 //   SHC_USER=admin SHC_PASSWORD=<pw> \
-//   pnpm exec playwright test e2e/shc-logging.live.spec.ts
+//   pnpm exec playwright test --config=playwright.live.config.ts
+// (eigene Config ohne Mock/Gateway; nicht über die Standard-e2e-Suite laufen lassen.)
 //
 // Räumt nichts an der Zentrale dauerhaft um: das erhöhte Logging läuft nach
 // EXPIRES_MINUTES von selbst wieder ab.
