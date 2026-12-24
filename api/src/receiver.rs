@@ -12,7 +12,7 @@ use livisi_postgres::PostgresReceiverKey;
 use livisi_radio::frame;
 use livisi_radio::link::{self, Command, Key, Link, Message};
 
-use crate::shc_protocol::{DeviceProtocol, PacketMeta};
+use crate::shc_protocol::{ArmOutcome, DeviceProtocol, PacketMeta};
 use serde::Serialize;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
@@ -126,6 +126,15 @@ impl Receiver {
             key: self.0.key.to_text(),
             board: heard.board.as_ref().map(|board| board.view.clone()),
             packets: heard.packets.iter().rev().cloned().collect(),
+        }
+    }
+
+    /// Arm the engine to pair the device with this SGTIN (from the key list). With
+    /// no engine (the open-source build) there is nothing to arm.
+    pub async fn arm_inclusion(&self, sgtin: &str) -> ArmOutcome {
+        match &self.0.protocol {
+            Some(protocol) => protocol.arm(sgtin).await,
+            None => ArmOutcome::NotReady,
         }
     }
 
