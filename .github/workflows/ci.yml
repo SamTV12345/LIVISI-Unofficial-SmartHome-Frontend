@@ -134,6 +134,12 @@ jobs:
           buildtargets: esp32s3
           default: false
           ldproxy: false
+        # espup lists the rust-build releases through the GitHub API; without a
+        # token that call is unauthenticated (60 requests/hour per runner IP)
+        # and fails with "rate limit exceeded". The automatic per-run token
+        # raises the limit and needs no secret to be configured.
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2
         with:
