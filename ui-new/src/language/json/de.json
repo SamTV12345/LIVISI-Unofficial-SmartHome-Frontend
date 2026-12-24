@@ -3044,12 +3044,22 @@
     "logging": {
       "page_title": "Logging",
       "title": "Zentralen-Logging",
-      "description": "Hebt das Log-Level der Zentrale vorübergehend an, damit sie beim Diagnostizieren mehr protokolliert. Nach der unten gewählten Zeit stellt sie sich von selbst zurück.",
+      "description": "Hebt das Logging der Zentrale an. Ziel Zentrale erhöht das Level zeitbegrenzt für die Fehlersuche. Ziel CoSip-Addin setzt das Addin auf eine feste Stufe; Verbose oder Debug loggt den Geräte-Schlüsselaustausch mit.",
+      "target": "Ziel",
+      "target_core": "Zentrale (zeitbegrenzt)",
+      "target_cosip": "CoSip-Addin (nach Stufe)",
       "minutes": "Minuten bis zum Zurücksetzen",
       "module": "Modul (optional, leer = alle)",
-      "activate": "Logging anheben",
+      "level": "Stufe",
+      "activate": "Anwenden",
       "done": "Die Zentrale hat die Änderung übernommen.",
-      "failed": "Die Zentrale hat die Änderung abgelehnt."
+      "failed": "Die Zentrale hat die Änderung abgelehnt.",
+      "level_0": "Verbose",
+      "level_1": "Debug",
+      "level_2": "Information",
+      "level_3": "Warning",
+      "level_4": "Error",
+      "level_5": "Fatal"
     }
   }
 }

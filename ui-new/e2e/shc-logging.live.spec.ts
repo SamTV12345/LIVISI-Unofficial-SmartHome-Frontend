@@ -63,5 +63,19 @@ test.describe("SHC SetLoggingConfig (live)", () => {
         const body = await result.json();
         // Ein Livisi-Fehler trägt einen errorcode; ein akzeptiertes Ergebnis nicht.
         expect(body.errorcode, `Zentrale lehnte die Action ab: ${JSON.stringify(body)}`).toBeUndefined();
+
+        // 4. Dasselbe für den CoSip-Addin (explizite Stufe, Verbose=0) — der Weg,
+        //    über den der Geräte-Schlüsselaustausch geloggt wird.
+        const cosip = {
+            id: actionId(),
+            type: "SetLoggingConfig",
+            namespace: "CosipDevices.RWE",
+            target: "/product/CosipDevices.RWE/1.0",
+            params: {loggingLevel: {type: "Constant", value: 2}}
+        };
+        const cosipResult = await request.post(`${SHC_URL}/action`, {headers: bearer, data: cosip});
+        expect(cosipResult.ok(), `CoSip-action fehlgeschlagen: ${cosipResult.status()} ${await cosipResult.text()}`).toBeTruthy();
+        const cosipBody = await cosipResult.json();
+        expect(cosipBody.errorcode, `Zentrale lehnte die CoSip-Action ab: ${JSON.stringify(cosipBody)}`).toBeUndefined();
     });
 });
