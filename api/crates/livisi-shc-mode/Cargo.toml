@@ -1,0 +1,10 @@
+[package]
+name = "livisi-shc-mode"
+version = "0.1.0"
+edition = "2024"
+description = "The gateway's SHC-mode ports: the DeviceProtocol the engine implements and the ShcStore it needs. Pure interfaces, no I/O — the engine (private) and the Postgres adapter both depend on this."
+publish = false
+
+[dependencies]
+chrono = "0.4.44"
+async-trait = "0.1"

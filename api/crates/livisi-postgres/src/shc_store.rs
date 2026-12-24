@@ -1,0 +1,235 @@
+use async_trait::async_trait;
+use livisi_infrastructure::Database;
+use livisi_shc_mode::store::{Pairing, ShcStore};
+
+/// The Postgres adapter for the SHC engine's [`ShcStore`] port: the gateway's own
+/// network key and the devices it has paired live in their own tables here; the
+/// device keys the user uploaded are read from the shared `device_keys` table
+/// (owned by `PostgresDeviceKeysRepository`).
+pub struct PostgresShcStore {
+    database: Database,
+}
+
+impl PostgresShcStore {
+    pub async fn new(database: Database) -> Result<Self, String> {
+        database
+            .client()
+            .await
+            .map_err(|err| format!("Could not connect to Postgres: {err}"))?
+            .batch_execute(
+                "
+                create table if not exists shc_network_key (
+                    only_one boolean primary key default true check (only_one),
+                    key bytea not null
+                );
+                create table if not exists shc_paired_devices (
+                    address text primary key,
+                    sgtin text not null,
+                    security_sequence bytea not null,
+                    paired_at timestamptz not null default now()
+                );
+                ",
+            )
+            .await
+            .map_err(|err| format!("Could not create the SHC tables: {err}"))?;
+        Ok(Self { database })
+    }
+}
+
+#[async_trait]
+impl ShcStore for PostgresShcStore {
+    async fn network_key(&self, fresh: &[u8; 16]) -> Result<[u8; 16], String> {
+        let client = self
+            .database
+            .client()
+            .await
+            .map_err(|err| format!("Could not read the network key: {err}"))?;
+        let fresh: &[u8] = fresh;
+        client
+            .execute(
+                "insert into shc_network_key (key) values ($1) on conflict do nothing",
+                &[&fresh],
+            )
+            .await
+            .map_err(|err| format!("Could not store the network key: {err}"))?;
+        let row = client
+            .query_one("select key from shc_network_key", &[])
+            .await
+            .map_err(|err| format!("Could not read the network key: {err}"))?;
+        let bytes: Vec<u8> = row.get("key");
+        bytes
+            .try_into()
+            .map_err(|_| "The stored network key is not 16 bytes".to_string())
+    }
+
+    async fn device_key(&self, sgtin: &str) -> Result<Option<String>, String> {
+        let client = self
+            .database
+            .client()
+            .await
+            .map_err(|err| format!("Could not read the device key: {err}"))?;
+        let row = client
+            .query_opt(
+                "select key from device_keys where sgtin = $1 limit 1",
+                &[&sgtin],
+            )
+            .await
+            .map_err(|err| format!("Could not read the device key: {err}"))?;
+        Ok(row.map(|row| row.get("key")))
+    }
+
+    async fn remember_pairing(
+        &self,
+        address: &str,
+        sgtin: &str,
+        security_sequence: [u8; 4],
+    ) -> Result<(), String> {
+        let client = self
+            .database
+            .client()
+            .await
+            .map_err(|err| format!("Could not store the pairing: {err}"))?;
+        let sequence: &[u8] = &security_sequence;
+        client
+            .execute(
+                "
+                insert into shc_paired_devices (address, sgtin, security_sequence)
+                values ($1, $2, $3)
+                on conflict (address) do update
+                    set sgtin = excluded.sgtin,
+                        security_sequence = excluded.security_sequence,
+                        paired_at = now()
+                ",
+                &[&address, &sgtin, &sequence],
+            )
+            .await
+            .map_err(|err| format!("Could not store the pairing: {err}"))?;
+        Ok(())
+    }
+
+    async fn pairing(&self, address: &str) -> Result<Option<Pairing>, String> {
+        let client = self
+            .database
+            .client()
+            .await
+            .map_err(|err| format!("Could not read the pairing: {err}"))?;
+        let row = client
+            .query_opt(
+                "select sgtin, security_sequence from shc_paired_devices where address = $1",
+                &[&address],
+            )
+            .await
+            .map_err(|err| format!("Could not read the pairing: {err}"))?;
+        row.map(|row| {
+            let sequence: Vec<u8> = row.get("security_sequence");
+            let security_sequence = sequence
+                .try_into()
+                .map_err(|_| "A stored security sequence is not 4 bytes".to_string())?;
+            Ok(Pairing {
+                sgtin: row.get("sgtin"),
+                security_sequence,
+            })
+        })
+        .transpose()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{DeviceKeyRow, PostgresDeviceKeysRepository};
+
+    /// A fresh schema per test, as the other Postgres tests do.
+    async fn fresh() -> Database {
+        let url = std::env::var("LIVISI_TEST_DATABASE_URL").unwrap_or_else(|_| {
+            "postgres://postgres:postgres@127.0.0.1:55002/postgres".to_string()
+        });
+        let schema = {
+            use std::time::{SystemTime, UNIX_EPOCH};
+            let nanos = SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos();
+            format!("x_{nanos}_{}", std::process::id())
+        };
+        Database::connect(&url)
+            .unwrap()
+            .client()
+            .await
+            .unwrap_or_else(|e| panic!("the test database is not reachable: {e}"))
+            .batch_execute(&format!("create schema {schema}"))
+            .await
+            .unwrap();
+        let mut config: tokio_postgres::Config = url.parse().unwrap();
+        config.options(format!("-c search_path={schema}"));
+        Database::from_config(config).unwrap()
+    }
+
+    #[tokio::test]
+    async fn the_network_key_is_minted_once_and_then_kept() {
+        let store = PostgresShcStore::new(fresh().await).await.unwrap();
+        let first = [7u8; 16];
+        let kept = store.network_key(&first).await.unwrap();
+        assert_eq!(kept, first);
+        // A later call with a different fresh key returns the one already stored.
+        let later = store.network_key(&[9u8; 16]).await.unwrap();
+        assert_eq!(later, first, "the network key must not change once minted");
+    }
+
+    #[tokio::test]
+    async fn a_device_key_is_found_by_sgtin_or_is_absent() {
+        let database = fresh().await;
+        let keys = PostgresDeviceKeysRepository::new(database.clone())
+            .await
+            .unwrap();
+        keys.put_all(&[DeviceKeyRow {
+            serial_no: "SN-1".to_string(),
+            sgtin: "3014F711A000000000000001".to_string(),
+            key: "printed-key-1".to_string(),
+        }])
+        .await
+        .unwrap();
+        let store = PostgresShcStore::new(database).await.unwrap();
+
+        assert_eq!(
+            store
+                .device_key("3014F711A000000000000001")
+                .await
+                .unwrap()
+                .as_deref(),
+            Some("printed-key-1")
+        );
+        assert_eq!(store.device_key("unknown-sgtin").await.unwrap(), None);
+    }
+
+    #[tokio::test]
+    async fn a_pairing_is_remembered_updated_and_read_back() {
+        let store = PostgresShcStore::new(fresh().await).await.unwrap();
+        assert_eq!(store.pairing("16a947").await.unwrap(), None);
+
+        store
+            .remember_pairing("16a947", "sgtin-A", [0, 0, 0, 1])
+            .await
+            .unwrap();
+        assert_eq!(
+            store.pairing("16a947").await.unwrap(),
+            Some(Pairing {
+                sgtin: "sgtin-A".to_string(),
+                security_sequence: [0, 0, 0, 1],
+            })
+        );
+
+        // Re-pairing the same address replaces the sgtin and the sequence.
+        store
+            .remember_pairing("16a947", "sgtin-B", [0, 0, 0, 9])
+            .await
+            .unwrap();
+        assert_eq!(
+            store.pairing("16a947").await.unwrap(),
+            Some(Pairing {
+                sgtin: "sgtin-B".to_string(),
+                security_sequence: [0, 0, 0, 9],
+            })
+        );
+    }
+}

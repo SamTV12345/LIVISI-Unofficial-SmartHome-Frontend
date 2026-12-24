@@ -16,6 +16,7 @@ members = [
     "crates/livisi-homekit",
     "crates/livisi-radio",
     "crates/sx1262",
+    "crates/livisi-shc-mode",
 ]
 resolver = "3"
 
@@ -36,6 +37,7 @@ livisi-events = { path = "crates/livisi-events" }
 livisi-infrastructure = { path = "crates/livisi-infrastructure" }
 livisi-home = { path = "crates/livisi-home" }
 livisi-shc = { path = "crates/livisi-shc" }
+livisi-shc-mode = { path = "crates/livisi-shc-mode" }
 livisi-snapshots = { path = "crates/livisi-snapshots" }
 livisi-radio = { path = "crates/livisi-radio" }
 getrandom = "0.3"

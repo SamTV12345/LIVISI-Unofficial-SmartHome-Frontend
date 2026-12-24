@@ -9,6 +9,7 @@ livisi-infrastructure = { path = "../livisi-infrastructure" }
 livisi-exposure = { path = "../livisi-exposure" }
 livisi-sentry = { path = "../livisi-sentry" }
 livisi-snapshots = { path = "../livisi-snapshots" }
+livisi-shc-mode = { path = "../livisi-shc-mode" }
 async-trait = "0.1"
 serde_json = "1.0.150"
 tokio-postgres = { version = "0.7.15", features = ["with-serde_json-1"] }
