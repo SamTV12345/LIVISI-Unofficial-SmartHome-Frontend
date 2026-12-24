@@ -3059,7 +3059,12 @@
       "level_2": "Information",
       "level_3": "Warning",
       "level_4": "Error",
-      "level_5": "Fatal"
+      "level_5": "Fatal",
+      "group": "Logging-Gruppe",
+      "group_DeviceCommunication": "Gerätekommunikation",
+      "group_BackendCommunication": "Backend-Kommunikation",
+      "group_Configuration": "Konfiguration",
+      "group_StartupInitializationUpdate": "Start / Initialisierung / Update"
     }
   }
 }
