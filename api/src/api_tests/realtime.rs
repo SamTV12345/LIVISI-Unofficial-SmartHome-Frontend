@@ -214,9 +214,13 @@ async fn events_without_a_type_can_be_looked_at_and_the_rare_ones_stay() {
         .push_event(device_event(DEVICE, json!({"isReachable": false})));
 
     let newest = json!({"tiltCount": 24});
+    // Wait for the settled state: the newest stored and the chatty device
+    // trimmed to its limit. Polling must not stop on a transient count while
+    // the store is still trimming, or the length assert below flakes.
     let events = gateway
         .eventually("/events/unrecognized", |events| {
             events[0]["payload"]["properties"] == newest
+                && events.as_array().is_some_and(|all| all.len() == 22)
         })
         .await;
     let events = events.as_array().unwrap();

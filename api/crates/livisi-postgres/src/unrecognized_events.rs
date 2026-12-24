@@ -60,9 +60,13 @@ impl PostgresUnrecognizedEvents {
             |err: &dyn std::fmt::Display| format!("Could not store an unrecognized event: {}", err);
         // Postgres cannot store NUL in a text.
         let clean = |text: &str| text.replace('\0', "\u{fffd}");
-        let client = self.database.client().await.map_err(|err| failed(&err))?;
+        let mut client = self.database.client().await.map_err(|err| failed(&err))?;
         let kind = clean(&event.kind);
-        client
+        // Insert and trim in one transaction, so a reader of /events/unrecognized
+        // never catches the moment between the insert and the trim (when a chatty
+        // device would briefly show one over the kept-per-kind limit).
+        let transaction = client.transaction().await.map_err(|err| failed(&err))?;
+        transaction
             .execute(
                 "insert into unrecognized_events (reason, event_type, source, kind, payload)
                  values ($1, $2, $3, $4, $5)",
@@ -76,7 +80,7 @@ impl PostgresUnrecognizedEvents {
             )
             .await
             .map_err(|err| failed(&err))?;
-        client
+        transaction
             .execute(
                 "delete from unrecognized_events
                  where kind = $1 and id <= (
@@ -87,6 +91,7 @@ impl PostgresUnrecognizedEvents {
             )
             .await
             .map_err(|err| failed(&err))?;
+        transaction.commit().await.map_err(|err| failed(&err))?;
         Ok(())
     }
 
