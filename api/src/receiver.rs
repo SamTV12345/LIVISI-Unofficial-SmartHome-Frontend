@@ -10,7 +10,7 @@ use std::time::Duration;
 use chrono::{DateTime, TimeDelta, Utc};
 use livisi_postgres::PostgresReceiverKey;
 use livisi_radio::frame;
-use livisi_radio::link::{self, Key, Link, Message};
+use livisi_radio::link::{self, Command, Key, Link, Message};
 
 use crate::shc_protocol::{DeviceProtocol, PacketMeta};
 use serde::Serialize;
@@ -190,9 +190,23 @@ impl Receiver {
                 Ok(Err(reason)) => return reason,
                 Err(_) => return "it has not said anything for too long".to_string(),
             };
-            match link.open(&part) {
+            let outbound = match link.open(&part) {
                 Ok(message) => self.take(message, connection),
                 Err(reason) => return reason.to_string(),
+            };
+            // Anything the engine wants on air (e.g. a NetworkAccept) goes back to
+            // the board as a Transmit command, which it sends unchanged.
+            for raw in outbound {
+                let sealed = match link.seal_command(&Command::Transmit { raw }) {
+                    Ok(sealed) => sealed,
+                    Err(_) => {
+                        log::warn!("The radio receiver's transmit command could not be sealed.");
+                        continue;
+                    }
+                };
+                if let Err(err) = stream.write_all(&link::framed(&sealed)).await {
+                    return err.to_string();
+                }
             }
         }
     }
@@ -219,28 +233,31 @@ impl Receiver {
         heard.board.take_if(|board| board.connection == connection);
     }
 
-    /// What the view shows for a packet's bytes: in SHC mode, the engine's decoded
-    /// summary when it could read the packet; otherwise the still-encrypted bytes
-    /// as hex. Any events the engine raises are logged for now.
+    /// Hands a packet to the engine. Returns what the view shows for its bytes (in
+    /// SHC mode the engine's decoded summary when it could read the packet,
+    /// otherwise the still-encrypted bytes as hex) and any frames the engine wants
+    /// sent back on air. Events the engine raises are logged for now.
     fn read_packet(
         &self,
         bytes: &[u8],
         dbm: Option<i16>,
         at: DateTime<Utc>,
         number: u64,
-    ) -> String {
+    ) -> (String, Vec<Vec<u8>>) {
         let Some(protocol) = &self.0.protocol else {
-            return link::to_hex(bytes);
+            return (link::to_hex(bytes), Vec::new());
         };
         let outcome = protocol.on_packet(bytes, &PacketMeta { dbm, at });
         for event in &outcome.events {
             log::debug!("Radio packet {number}: {event:?}");
         }
-        outcome.decoded.unwrap_or_else(|| link::to_hex(bytes))
+        let content = outcome.decoded.unwrap_or_else(|| link::to_hex(bytes));
+        (content, outcome.outbound)
     }
 
-    fn take(&self, message: Message, connection: u64) {
+    fn take(&self, message: Message, connection: u64) -> Vec<Vec<u8>> {
         let mut heard = self.heard();
+        let mut outbound = Vec::new();
         match message {
             Message::Heard { age_ms, dbm, raw } => {
                 let at = Utc::now() - TimeDelta::milliseconds(age_ms.into());
@@ -257,7 +274,11 @@ impl Receiver {
                     let number = heard.packet_count;
                     let at = at + time_on_air(bit);
                     let dbm = (nth == 0).then_some(dbm);
-                    let content = bytes.map(|bytes| self.read_packet(&bytes, dbm, at, number));
+                    let content = bytes.map(|bytes| {
+                        let (content, mut frames) = self.read_packet(&bytes, dbm, at, number);
+                        outbound.append(&mut frames);
+                        content
+                    });
                     let packet = Packet {
                         number,
                         at,
@@ -284,6 +305,7 @@ impl Receiver {
                 }
             }
         }
+        outbound
     }
 }
 
