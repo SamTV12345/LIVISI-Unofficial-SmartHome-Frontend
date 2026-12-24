@@ -297,6 +297,18 @@ pub(crate) async fn set_shc_logging(
             "loggingLevel".to_owned(),
             logging_constant(FieldValue::IntegerValue(body.level.unwrap_or(0))),
         );
+        // The CoSip add-in's `SetLoggingConfig` declares `loggingGroup` as a
+        // mandatory parameter; without the key the SHC rejects the action with
+        // errorcode 1005 ("Parameter [ loggingGroup ] is mandatory"). A null
+        // value means "all groups" (the add-in then sets the whole add-in's
+        // level), matching the action the controller sends itself.
+        params.insert(
+            "loggingGroup".to_owned(),
+            ValueItem {
+                r#type: "Constant".to_owned(),
+                value: None,
+            },
+        );
         ActionPost {
             r#type: "SetLoggingConfig".to_owned(),
             id: crate::restore::action_id(),

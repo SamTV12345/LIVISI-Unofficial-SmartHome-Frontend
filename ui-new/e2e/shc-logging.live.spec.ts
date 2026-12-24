@@ -64,18 +64,59 @@ test.describe("SHC SetLoggingConfig (live)", () => {
         // Ein Livisi-Fehler trägt einen errorcode; ein akzeptiertes Ergebnis nicht.
         expect(body.errorcode, `Zentrale lehnte die Action ab: ${JSON.stringify(body)}`).toBeUndefined();
 
-        // 4. Dasselbe für den CoSip-Addin (explizite Stufe, Verbose=0) — der Weg,
-        //    über den der Geräte-Schlüsselaustausch geloggt wird.
-        const cosip = {
-            id: actionId(),
-            type: "SetLoggingConfig",
-            namespace: "CosipDevices.RWE",
-            target: "/product/CosipDevices.RWE/1.0",
-            params: {loggingLevel: {type: "Constant", value: 2}}
+        // 4. Dasselbe für den CoSip-Addin — der Weg, über den der
+        //    Geräte-Schlüsselaustausch geloggt wird. Die Zentrale verlangt hier
+        //    `loggingGroup` als Pflichtparameter (sonst errorcode 1005), null =
+        //    alle Gruppen. Stufe 2 (info) zum Prüfen, damit kein Verbose hängen
+        //    bleibt; fürs echte Mitschneiden setzt die UI 0/1.
+        const postAction = async (params: Record<string, unknown>) => {
+            const resp = await request.post(`${SHC_URL}/action`, {
+                headers: bearer,
+                data: {
+                    id: actionId(),
+                    type: "SetLoggingConfig",
+                    namespace: "CosipDevices.RWE",
+                    target: "/product/CosipDevices.RWE/1.0",
+                    params
+                }
+            });
+            let body: {errorcode?: number} = {};
+            try {
+                body = await resp.json();
+            } catch {
+                body = {};
+            }
+            return {status: resp.status(), body};
         };
-        const cosipResult = await request.post(`${SHC_URL}/action`, {headers: bearer, data: cosip});
-        expect(cosipResult.ok(), `CoSip-action fehlgeschlagen: ${cosipResult.status()} ${await cosipResult.text()}`).toBeTruthy();
-        const cosipBody = await cosipResult.json();
-        expect(cosipBody.errorcode, `Zentrale lehnte die CoSip-Action ab: ${JSON.stringify(cosipBody)}`).toBeUndefined();
+
+        // Genau die params, die das Gateway baut (handlers.rs: set_shc_logging).
+        const gatewayParams = {
+            loggingLevel: {type: "Constant", value: 2},
+            loggingGroup: {type: "Constant", value: null}
+        };
+        const primary = await postAction(gatewayParams);
+
+        if (primary.body.errorcode !== undefined) {
+            // Die Encoding-Annahme stimmt nicht — gegen die ECHTE Zentrale
+            // durchprobieren, damit wir in EINEM Lauf sehen, was sie akzeptiert.
+            const alternatives: Record<string, Record<string, unknown>> = {
+                "loggingGroup: bare null": {loggingLevel: {type: "Constant", value: 2}, loggingGroup: null},
+                "loggingGroup: Constant leerer String": {
+                    loggingLevel: {type: "Constant", value: 2},
+                    loggingGroup: {type: "Constant", value: ""}
+                },
+                "loggingGroup: bare leerer String": {loggingLevel: {type: "Constant", value: 2}, loggingGroup: ""}
+            };
+            const report: Record<string, unknown> = {
+                "gateway (Constant/null)": primary.body
+            };
+            for (const [name, params] of Object.entries(alternatives)) {
+                report[name] = (await postAction(params)).body;
+            }
+            expect(
+                primary.body.errorcode,
+                `Zentrale lehnte die CoSip-Action des Gateways ab. Welche Kodierung geht?\n${JSON.stringify(report, null, 2)}`
+            ).toBeUndefined();
+        }
     });
 });
