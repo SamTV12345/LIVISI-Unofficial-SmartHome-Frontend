@@ -11,6 +11,18 @@ const selectClassName = "mt-1 w-full rounded-lg border border-line bg-surface px
 /** Serilog levels the CoSip add-in understands (0=Verbose … 5=Fatal). */
 const LEVELS = [0, 1, 2, 3, 4, 5] as const;
 
+/**
+ * The add-in logging groups (the shared `LoggingGroups` enum, so the same for
+ * every add-in). DeviceCommunication covers device inclusion and the key
+ * exchange.
+ */
+const GROUPS = [
+    "DeviceCommunication",
+    "BackendCommunication",
+    "Configuration",
+    "StartupInitializationUpdate"
+] as const;
+
 /** Keeps the minutes field a sane positive integer. */
 const parseMinutes = (text: string): number => {
     const value = Number.parseInt(text, 10);
@@ -23,6 +35,7 @@ const LoggingPageContent = () => {
     const [minutes, setMinutes] = useState(60);
     const [module, setModule] = useState("");
     const [level, setLevel] = useState(0);
+    const [group, setGroup] = useState<(typeof GROUPS)[number]>("DeviceCommunication");
     const [done, setDone] = useState(false);
 
     const raise = apiQueryClient.useMutation("post", "/shc/logging", {
@@ -32,7 +45,7 @@ const LoggingPageContent = () => {
     const activate = () => {
         setDone(false);
         const body = target === "cosip"
-            ? {target, level}
+            ? {target, level, logging_group: group}
             : {target, expiresAfterMinutes: minutes, ...(module.trim() ? {module: module.trim()} : {})};
         raise.mutate({body});
     };
@@ -57,12 +70,20 @@ const LoggingPageContent = () => {
                         <label className="block text-xs font-medium text-ink">{t("ui_new.logging.module")}
                             <Input value={module} onChange={(event) => setModule(event.target.value)}/>
                         </label>
-                    </> : <label className="block text-xs font-medium text-ink">{t("ui_new.logging.level")}
-                        <select className={selectClassName} value={level}
-                                onChange={(event) => setLevel(Number.parseInt(event.target.value, 10))}>
-                            {LEVELS.map((value) => <option key={value} value={value}>{t(`ui_new.logging.level_${value}`)}</option>)}
-                        </select>
-                    </label>}
+                    </> : <>
+                        <label className="block text-xs font-medium text-ink">{t("ui_new.logging.group")}
+                            <select className={selectClassName} value={group}
+                                    onChange={(event) => setGroup(event.target.value as (typeof GROUPS)[number])}>
+                                {GROUPS.map((value) => <option key={value} value={value}>{t(`ui_new.logging.group_${value}`)}</option>)}
+                            </select>
+                        </label>
+                        <label className="block text-xs font-medium text-ink">{t("ui_new.logging.level")}
+                            <select className={selectClassName} value={level}
+                                    onChange={(event) => setLevel(Number.parseInt(event.target.value, 10))}>
+                                {LEVELS.map((value) => <option key={value} value={value}>{t(`ui_new.logging.level_${value}`)}</option>)}
+                            </select>
+                        </label>
+                    </>}
 
                     {raise.isError && <p className="text-sm text-alarm-text" role="alert">{t("ui_new.logging.failed")}</p>}
                     {done && <p className="text-sm text-ok-ink" role="status">{t("ui_new.logging.done")}</p>}

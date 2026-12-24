@@ -1208,7 +1208,12 @@
       "level_2": "Information",
       "level_3": "Warning",
       "level_4": "Error",
-      "level_5": "Fatal"
+      "level_5": "Fatal",
+      "group": "Logging group",
+      "group_DeviceCommunication": "Device communication",
+      "group_BackendCommunication": "Backend communication",
+      "group_Configuration": "Configuration",
+      "group_StartupInitializationUpdate": "Startup / init / update"
     }
   }
 }
