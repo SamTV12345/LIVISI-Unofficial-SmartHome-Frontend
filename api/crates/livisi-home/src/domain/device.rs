@@ -65,6 +65,10 @@ pub struct DeviceConfig {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub underlying_device_ids: Option<String>,
     pub paired_since: Option<String>,
+    /// Fields this gateway does not know, like the time zone of the controller; a write sends them
+    /// back unchanged.
+    #[serde(flatten)]
+    pub other: serde_json::Map<String, Value>,
 }
 
 fn null_as_empty<'de, D>(deserializer: D) -> Result<HashMap<String, CapValueType>, D::Error>
@@ -75,4 +79,16 @@ where
         <Option<HashMap<String, CapValueType>> as serde::Deserialize>::deserialize(deserializer)?
             .unwrap_or_default(),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_setting_the_gateway_does_not_know_survives_a_write() {
+        let config = r#"{"name":"SHC","pairedSince":null,"timeZone":"W. Europe Standard Time"}"#;
+        let read: DeviceConfig = serde_json::from_str(config).unwrap();
+        assert_eq!(serde_json::to_string(&read).unwrap(), config);
+    }
 }

@@ -792,7 +792,9 @@
         "receiver": "Radio receiver",
         "receiver_hint": "Hears your devices directly",
         "logging": "Logging",
-        "logging_hint": "Raise the controller's log level"
+        "logging_hint": "Raise the controller's log level",
+        "controller": "Controller",
+        "controller_hint": "Update, time zone and restart"
       }
     },
     "smoke_detector": {
@@ -827,7 +829,13 @@
       "ssid": "SSID",
       "title": "Wi-Fi",
       "wps": "WPS",
-      "wps_hint": "Enable WPS on the router and press PAIR on the controller."
+      "wps_hint": "Enable WPS on the router and press PAIR on the controller.",
+      "forget": "Delete Wi-Fi",
+      "forget_text": "The controller forgets the Wi-Fi network and its password.",
+      "forget_needs_lan": "Connect the controller with a network cable before you delete it, or it cannot be reached any more.",
+      "forget_warning": "After that the controller can only be reached through the network cable.",
+      "forgotten": "The Wi-Fi network was deleted.",
+      "forget_failed": "The Wi-Fi network could not be deleted."
     },
     "events": {
       "title": "Events",
@@ -1049,7 +1057,12 @@
       "persons": "Persons",
       "save": "Save",
       "saved": "Saved.",
-      "failed": "The settings could not be saved."
+      "failed": "The settings could not be saved.",
+      "location": "Location (latitude,longitude)",
+      "location_hint": "The controller works out sunrise and sunset from it.",
+      "location_invalid": "Please enter it like this: 49.2,6.7",
+      "locate": "Use my location",
+      "locate_failed": "The location could not be found."
     },
     "location_types": {
       "Livingroom": "Living room",
@@ -1418,6 +1431,26 @@
       "target_hint": "A fan or a state of your own. Other scenarios can react to the state, for example with a message.",
       "gone": "Device no longer there",
       "nothing_chosen": "Please choose a room, a sensor and a device."
+    },
+    "controller_settings": {
+      "title": "Controller",
+      "software": "Software",
+      "version": "Installed: {{version}}",
+      "no_update": "The controller reports no new update.",
+      "update": "Update to {{version}}",
+      "update_warning": "The update can take up to 25 minutes. Until then no scenario runs, and the controller must not be unplugged.",
+      "update_started": "The update has started. Please do not unplug the controller.",
+      "update_failed": "The update could not be started.",
+      "time_zone": "Time zone",
+      "time_zone_text": "Heating plans and all scenarios with a time go by it.",
+      "time_zone_unknown": "Unknown",
+      "time_zone_failed": "The time zone could not be changed.",
+      "restart": "Restart the controller",
+      "restart_text": "Often helps when something no longer reacts.",
+      "restart_warning": "Until the controller is back, no scenario runs and no device can be switched. That takes a few minutes.",
+      "restarting": "The controller is restarting and will be back in a few minutes.",
+      "restart_failed": "The controller could not be restarted.",
+      "missing": "No controller is known."
     }
   }
 }

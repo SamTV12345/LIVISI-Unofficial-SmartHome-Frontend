@@ -103,6 +103,7 @@ const SettingsPageContent = () => {
             {key: "lan", to: "/settings/lan"},
             {key: "wlan", to: "/settings/wlan"},
             {key: "general", to: "/settings/general"},
+            {key: "controller", to: "/settings/controller"},
             {key: "logging", to: "/settings/logging"}
         ],
         home: [
