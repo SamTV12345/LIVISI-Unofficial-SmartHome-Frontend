@@ -795,7 +795,9 @@
         "logging": "Journalisation",
         "logging_hint": "Augmenter le niveau de journalisation",
         "notifications": "Notifications",
-        "notifications_hint": "Push et SMS sur votre téléphone"
+        "notifications_hint": "Push et SMS sur votre téléphone",
+        "controller": "Centrale",
+        "controller_hint": "Mise à jour, fuseau horaire et redémarrage"
       }
     },
     "smoke_detector": {
@@ -830,7 +832,13 @@
       "ssid": "SSID",
       "title": "Wi-Fi",
       "wps": "WPS",
-      "wps_hint": "Activez WPS sur le routeur et appuyez sur PAIR sur la centrale."
+      "wps_hint": "Activez WPS sur le routeur et appuyez sur PAIR sur la centrale.",
+      "forget": "Supprimer le Wi-Fi",
+      "forget_text": "La centrale oublie le réseau Wi-Fi et son mot de passe.",
+      "forget_needs_lan": "Reliez d'abord la centrale avec un câble réseau, sinon elle ne sera plus joignable.",
+      "forget_warning": "Ensuite, la centrale ne sera joignable que par le câble réseau.",
+      "forgotten": "Le réseau Wi-Fi a été supprimé.",
+      "forget_failed": "Le réseau Wi-Fi n'a pas pu être supprimé."
     },
     "events": {
       "title": "Événements",
@@ -1059,7 +1067,12 @@
       "persons": "Personnes",
       "save": "Enregistrer",
       "saved": "Enregistré.",
-      "failed": "Les réglages n'ont pas pu être enregistrés."
+      "failed": "Les réglages n'ont pas pu être enregistrés.",
+      "location": "Emplacement (latitude,longitude)",
+      "location_hint": "La centrale en déduit le lever et le coucher du soleil.",
+      "location_invalid": "Veuillez saisir ainsi : 49.2,6.7",
+      "locate": "Utiliser ma position",
+      "locate_failed": "La position n'a pas pu être déterminée."
     },
     "location_types": {
       "Livingroom": "Salon",
@@ -1474,6 +1487,26 @@
       "test_sent": "Le message de test est en route.",
       "test_failed": "Le message de test n'a pas pu être envoyé.",
       "open_scenario": "Ouvrir le scénario {{name}}"
+    },
+    "controller_settings": {
+      "title": "Centrale",
+      "software": "Logiciel",
+      "version": "Installé : {{version}}",
+      "no_update": "La centrale ne signale aucune mise à jour.",
+      "update": "Mettre à jour vers {{version}}",
+      "update_warning": "La mise à jour peut durer jusqu'à 25 minutes. Pendant ce temps aucun scénario ne s'exécute et la centrale ne doit pas être débranchée.",
+      "update_started": "La mise à jour a commencé. Veuillez ne pas débrancher la centrale.",
+      "update_failed": "La mise à jour n'a pas pu être lancée.",
+      "time_zone": "Fuseau horaire",
+      "time_zone_text": "Les programmes de chauffage et tous les scénarios avec une heure s'y réfèrent.",
+      "time_zone_unknown": "Inconnu",
+      "time_zone_failed": "Le fuseau horaire n'a pas pu être modifié.",
+      "restart": "Redémarrer la centrale",
+      "restart_text": "Aide souvent quand quelque chose ne réagit plus.",
+      "restart_warning": "Jusqu'au retour de la centrale, aucun scénario ne s'exécute et aucun appareil ne peut être commandé. Cela prend quelques minutes.",
+      "restarting": "La centrale redémarre et sera de nouveau disponible dans quelques minutes.",
+      "restart_failed": "La centrale n'a pas pu être redémarrée.",
+      "missing": "Aucune centrale connue."
     }
   }
 }

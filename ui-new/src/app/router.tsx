@@ -108,6 +108,10 @@ const locationUpdateScreen = page(
     () => import('@/features/settings/locations/LocationUpdateScreen'),
     (module) => module.LocationUpdateScreen,
 )
+const controllerPage = page(
+    () => import('@/features/settings/controller/ControllerPage'),
+    (module) => module.ControllerPage,
+)
 const generalPage = page(
     () => import('@/features/settings/general/GeneralPage'),
     (module) => module.GeneralPage,
@@ -266,6 +270,7 @@ export const routes: RouteObject[] = [
                             { path: 'deviceLocations', lazy: deviceLocationsPage },
                             { path: 'deviceLocations/:id', lazy: locationUpdateScreen },
                             { path: 'general', lazy: generalPage },
+                            { path: 'controller', lazy: controllerPage },
                             { path: 'logging', lazy: loggingPage },
                             { path: 'email', lazy: emailPage },
                             { path: 'matter', lazy: matterPage },

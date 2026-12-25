@@ -7,6 +7,7 @@ import {PrimaryButton} from "@/components/ui/PrimaryButton";
 import {PageSkeleton} from "@/app/layout/PageSkeleton";
 import {apiQueryClient} from "@/lib/api/openapiClient";
 import {queryClient} from "@/app/queryClient";
+import {HomeLocation} from "@/features/settings/general/HomeLocation";
 import {
     type HomeSetupConfig,
     isHomeSetupChanged,
@@ -50,9 +51,10 @@ const GeneralPageContent = () => {
                     {field(t("ui_new.general.living_area"), config.livingArea, (text) => edit({livingArea: parseCount(text)}))}
                     {field(t("ui_new.general.floors"), config.numberOfFloors, (text) => edit({numberOfFloors: parseCount(text)}))}
                     {field(t("ui_new.general.persons"), config.numberOfPersons, (text) => edit({numberOfPersons: parseCount(text)}))}
+                    <HomeLocation value={config.geoLocation} onChange={(geoLocation) => edit({geoLocation})}/>
                     {saved && <p className="text-sm text-ok-ink" role="status">{t("ui_new.general.saved")}</p>}
                     <PrimaryButton status="success" filled
-                                   disabled={save.isPending || !isHomeSetupValid(config) || !isHomeSetupChanged(stored.config, config)}
+                                   disabled={save.isPending || !isHomeSetupValid(stored.config, config) || !isHomeSetupChanged(stored.config, config)}
                                    onClick={() => save.mutate({body: {...stored, config}})}>
                         {t("ui_new.general.save")}
                     </PrimaryButton>

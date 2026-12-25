@@ -272,6 +272,9 @@
     "config": {
       "name": "SmartHome Controller",
       "protocolId": "Virtual",
+      "firmwareVersion": "1.2",
+      "softwareVersion": "44.498",
+      "timeZone": "W. Europe Standard Time",
       "pairedSince": null
     },
     "volatile": null,
