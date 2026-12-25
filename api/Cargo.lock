@@ -152,7 +152,7 @@ dependencies = [
  "chrono",
  "clap",
  "env_logger",
- "getrandom 0.3.4",
+ "getrandom 0.4.1",
  "include_dir",
  "jsonwebtoken",
  "livisi-events",
@@ -2536,7 +2536,7 @@ dependencies = [
 name = "livisi-radio"
 version = "0.1.0"
 dependencies = [
- "getrandom 0.3.4",
+ "getrandom 0.4.1",
  "postcard",
  "serde",
  "snow",
