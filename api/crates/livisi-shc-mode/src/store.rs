@@ -29,6 +29,11 @@ pub trait ShcStore: Send + Sync {
     /// its encoding); `None` if the user has not supplied it.
     async fn device_key(&self, sgtin: &str) -> Result<Option<String>, String>;
 
+    /// Every device key on file, as `(sgtin, stored key)` pairs. The engine loads
+    /// these once at startup so it can match an SGTIN heard on air without a
+    /// database round-trip on the packet path.
+    async fn device_keys(&self) -> Result<Vec<(String, String)>, String>;
+
     /// Remember that the device at `address` is paired as `sgtin`, with the last
     /// security sequence seen from it. Replaces any earlier pairing of that address.
     async fn remember_pairing(

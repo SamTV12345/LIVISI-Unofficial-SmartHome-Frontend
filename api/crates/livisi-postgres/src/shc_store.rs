@@ -78,6 +78,22 @@ impl ShcStore for PostgresShcStore {
         Ok(row.map(|row| row.get("key")))
     }
 
+    async fn device_keys(&self) -> Result<Vec<(String, String)>, String> {
+        let client = self
+            .database
+            .client()
+            .await
+            .map_err(|err| format!("Could not read the device keys: {err}"))?;
+        let rows = client
+            .query("select sgtin, key from device_keys", &[])
+            .await
+            .map_err(|err| format!("Could not read the device keys: {err}"))?;
+        Ok(rows
+            .into_iter()
+            .map(|row| (row.get("sgtin"), row.get("key")))
+            .collect())
+    }
+
     async fn remember_pairing(
         &self,
         address: &str,
@@ -200,6 +216,12 @@ mod tests {
             Some("printed-key-1")
         );
         assert_eq!(store.device_key("unknown-sgtin").await.unwrap(), None);
+        // ...and it shows up in the full list the engine loads at startup.
+        let all = store.device_keys().await.unwrap();
+        assert!(all.contains(&(
+            "3014F711A000000000000001".to_string(),
+            "printed-key-1".to_string()
+        )));
     }
 
     #[tokio::test]
