@@ -50,10 +50,23 @@ const AREA_OF_KIND: Record<DeviceKind, Area | undefined> = {
     contact: "doors",
     motion: "security",
     smoke: "security",
-    remote: undefined
+    remote: undefined,
+    siren: "security",
+    lock: "doors",
+    garage: "doors",
+    mower: "outside",
+    appliance: "energy",
+    weather: "climate",
+    meter: "energy",
+    storage: "energy",
+    boiler: "climate",
+    camera: "security",
+    shock: "security",
+    trigger: undefined,
+    helper: undefined
 };
 
-const OUTSIDE: string[] = [ZWISCHENSTECKER_OUTDOOR, BEWEGUNGSMELDER_OUTDOOR];
+const OUTSIDE: string[] = [ZWISCHENSTECKER_OUTDOOR, BEWEGUNGSMELDER_OUTDOOR, "OutdoorModule", "RainModule", "WindModule"];
 
 export const areaOf = (device: Device): Area | undefined => {
     if (isUserState(device)) return "states";
@@ -70,7 +83,7 @@ export const homeAreas = (devices: Device[]): Array<{area: Area, devices: Device
 export type RecentChange = {device: Device, time: string};
 
 /** The kinds whose last change tells what happened at home; a temperature that moved by 0.1° does not. */
-const TELLING = new Set(["plug", "lightSwitch", "dimmer", "hue", "shutter", "contact", "motion", "smoke"]);
+const TELLING = new Set(["plug", "lightSwitch", "dimmer", "hue", "shutter", "contact", "motion", "smoke", "siren", "lock", "garage", "mower", "appliance", "shock"]);
 
 export const recentChanges = (devices: Device[], count: number): RecentChange[] =>
     devices

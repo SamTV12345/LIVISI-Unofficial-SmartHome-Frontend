@@ -32,7 +32,7 @@ const RoomClimate = ({device, interactions}: {device: Device, interactions: Inte
                 <SetpointStepper device={device}/>
             </section>
             <section className="min-w-0 rounded-2xl bg-surface p-5 md:p-6">
-                <CapabilityHistory device={device} capabilityType="RoomTemperature" title={t("ui_new.common.temperature")}/>
+                <CapabilityHistory measurements={[{key: "RoomTemperature", device, capabilityType: "RoomTemperature", property: "temperature", name: t("ui_new.common.temperature"), unit: "°C"}]} title={t("ui_new.common.temperature")}/>
             </section>
         </div>
         {plan && <HeatingPlanToday plan={plan} now={now}/>}

@@ -340,6 +340,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_camera_images_doc"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/image/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_camera_image_doc"];
+        put?: never;
+        post?: never;
+        delete: operations["delete_camera_image_doc"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/interaction": {
         parameters: {
             query?: never;
@@ -848,6 +880,14 @@ export interface components {
         };
         /** @enum {string} */
         AuthModeDoc: "none" | "basic" | "oidc";
+        CameraImageDoc: {
+            /** @description The picture as a `data:` address; none if the controller has lost it. */
+            data?: string | null;
+            /** @description The scenario that asked for it, if there was one. */
+            description?: string | null;
+            id: string;
+            timestamp: string;
+        };
         CapabilityHistoryDoc: {
             dataName: string;
             dataValue: string;
@@ -1949,6 +1989,82 @@ export interface operations {
         responses: {
             /** @description Setup of the home written */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_camera_images_doc: {
+        parameters: {
+            query: {
+                /** @description Id of the camera's capability */
+                camera: string;
+                /** @description From 1, with 12 pictures each */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Small pictures, the newest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CameraImageDoc"][];
+                };
+            };
+            /** @description No valid id */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_camera_image_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id of the picture */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The picture in full size */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CameraImageDoc"];
+                };
+            };
+        };
+    };
+    delete_camera_image_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id of the picture */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };

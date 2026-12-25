@@ -81,6 +81,9 @@ struct Store {
     user: Value,
     usb_storage: Value,
     history: Value,
+    /// What the camera took, the newest first.
+    images: Vec<Value>,
+    pictures_taken: usize,
     /// The plugins the resource server of the SHC hands out (`/resources/@bundle/custom/`).
     plugins: Vec<Value>,
 }
@@ -96,7 +99,25 @@ fn array(source: &str) -> Vec<Value> {
     }
 }
 
+/// The smallest JPEG there is: one grey pixel.
+const PICTURE: &str = "/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=";
+
 impl Store {
+    /// The controller keeps what a camera took, with the newest first.
+    fn take_picture(&mut self) {
+        let number = self.pictures_taken;
+        self.pictures_taken += 1;
+        self.images.insert(
+            0,
+            json!({
+                "id": format!("{:032x}", 0xf000 + number),
+                "timestamp": format!("2026-12-25T10:{:02}:00Z", number % 60),
+                "metadata": {"cameraId": "camera", "description": ""},
+                "raw": PICTURE
+            }),
+        );
+    }
+
     fn load() -> Self {
         Self {
             devices: fixture(include_str!("../fixtures/devices.json")),
@@ -115,6 +136,8 @@ impl Store {
             user: fixture(include_str!("../fixtures/user.json")),
             usb_storage: fixture(include_str!("../fixtures/usb_storage.json")),
             history: fixture(include_str!("../fixtures/capability_history.json")),
+            images: Vec::new(),
+            pictures_taken: 0,
             plugins: Vec::new(),
         }
     }
@@ -484,8 +507,11 @@ fn known_route(method: &Method, segments: &[&str]) -> bool {
             | ["user"]
             | ["unmount"]
             | ["usb_storage"]
-            | ["data", "capability", ..],
+            | ["data", "capability", ..]
+            | ["data", "image", "thumbnail"]
+            | ["data", "image", _, "raw"],
         ) => true,
+        (&M::DELETE, ["data", "image", _]) => true,
         (&M::PUT, ["email", "settings"] | ["home", "setup"]) => true,
         (&M::GET | &M::PUT | &M::DELETE, ["device", _]) | (&M::POST, ["device"]) => true,
         (&M::GET | &M::PUT, ["capability", _]) => true,
@@ -783,6 +809,20 @@ fn route(
             }
         }
         (&M::GET, ["data", "capability", ..]) => json_response(200, inner.store.history.clone()),
+        (&M::GET, ["data", "image", "thumbnail"]) => {
+            let small = |image: &Value| json!({"id": image["id"], "timestamp": image["timestamp"], "metadata": image["metadata"], "thumbnail": image["raw"]});
+            json_response(200, inner.store.images.iter().map(small).collect())
+        }
+        (&M::GET, ["data", "image", id, "raw"]) => {
+            match inner.store.images.iter().find(|image| image["id"] == **id) {
+                Some(image) => json_response(200, image.clone()),
+                None => livisi_error(404, 3000, "no such image"),
+            }
+        }
+        (&M::DELETE, ["data", "image", id]) => {
+            inner.store.images.retain(|image| image["id"] != **id);
+            (StatusCode::OK, "").into_response()
+        }
         (&M::GET, ["userstorage"]) => json_response(200, inner.store.userstorage.clone()),
         (&M::GET, ["product"]) => json_response(200, inner.store.product.clone()),
         (&M::GET, ["product", "add", _]) => json_response(200, json!({})),
@@ -992,6 +1032,9 @@ fn route(
                 if !action.get(key).is_some_and(Value::is_string) {
                     return livisi_error(400, 3001, &format!("the action has no {key}"));
                 }
+            }
+            if action["type"] == "TakeSnapshot" {
+                inner.store.take_picture();
             }
             json_response(
                 200,

@@ -748,6 +748,101 @@
         }
       }
     },
+    "/image": {
+      "get": {
+        "tags": [],
+        "operationId": "get_camera_images_doc",
+        "parameters": [
+          {
+            "name": "camera",
+            "in": "query",
+            "description": "Id of the camera's capability",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "From 1, with 12 pictures each",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Small pictures, the newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CameraImageDoc"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "No valid id"
+          }
+        }
+      }
+    },
+    "/image/{id}": {
+      "get": {
+        "tags": [],
+        "operationId": "get_camera_image_doc",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the picture",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The picture in full size",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CameraImageDoc"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [],
+        "operationId": "delete_camera_image_doc",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the picture",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          }
+        }
+      }
+    },
     "/interaction": {
       "get": {
         "tags": [],
@@ -1858,6 +1953,35 @@
           "basic",
           "oidc"
         ]
+      },
+      "CameraImageDoc": {
+        "type": "object",
+        "required": [
+          "id",
+          "timestamp"
+        ],
+        "properties": {
+          "data": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The picture as a `data:` address; none if the controller has lost it."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The scenario that asked for it, if there was one."
+          },
+          "id": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string"
+          }
+        }
       },
       "CapabilityHistoryDoc": {
         "type": "object",

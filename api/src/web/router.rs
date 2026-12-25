@@ -10,6 +10,7 @@ use crate::web::auth::{auth_middleware, get_api_config, login};
 use crate::web::device_keys::{export_device_keys, get_device_keys, put_device_keys};
 use crate::web::handlers::*;
 use crate::web::health::{liveness_probe, readiness_probe};
+use crate::web::images::{delete_image, get_image, get_images_of_camera};
 use crate::web::notifications::{
     create_signal, delete_message, forget_push, get_notifications, put_message, put_sms,
     register_push, send_test,
@@ -85,6 +86,8 @@ pub fn build(state: AppState) -> Router {
                 .put(update_location)
                 .delete(delete_location),
         )
+        .route("/image", get(get_images_of_camera))
+        .route("/image/{id}", get(get_image).delete(delete_image))
         .route("/capability", get(get_capabilities))
         .route("/capability/states", get(get_capability_states))
         .route("/capability/{id}", get(get_capability_by_id))

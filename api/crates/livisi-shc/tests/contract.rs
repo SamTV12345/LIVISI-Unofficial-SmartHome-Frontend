@@ -544,3 +544,31 @@ async fn the_mock_flags_unknown_routes_and_missing_tokens() {
 async fn reqwest_get_without_token(url: &str) {
     let _ = reqwest::get(url).await;
 }
+
+#[tokio::test]
+async fn a_picture_is_only_fetched_from_the_controller_itself() {
+    let (shc, _, api) = connected().await;
+    for url in [
+        "https://elsewhere.example/a.jpg",
+        "//elsewhere.example/a.jpg",
+    ] {
+        shc.fail(
+            "GET",
+            "/data/image/one/raw",
+            200,
+            json!({"imageUrl": url, "timestamp": "t"}),
+            Some(1),
+        );
+        assert_eq!(api.images.get("one").await.unwrap().data, None, "{url}");
+    }
+    // One of the controller's own files is asked for there; that this mock's is no picture is another matter.
+    shc.fail(
+        "GET",
+        "/data/image/one/raw",
+        200,
+        json!({"imageUrl": "/images/one.jpg"}),
+        Some(1),
+    );
+    api.images.get("one").await.unwrap();
+    assert_eq!(shc.requests_to("GET", "/images/one.jpg").len(), 1);
+}

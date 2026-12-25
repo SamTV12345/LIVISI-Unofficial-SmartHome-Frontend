@@ -1,3 +1,4 @@
+import type {TFunction} from "i18next";
 import {Link, useParams} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {ChevronRight, LineChart} from "lucide-react";
@@ -10,6 +11,7 @@ import {RemoveDevice} from "@/features/devices/RemoveDevice";
 import {DeviceControls} from "@/features/devices/controls/DeviceControls";
 import {isShown, kindOf} from "@/features/devices/deviceModel";
 import {automationsOf, linkedDeviceIds, stateRows, type StateRow} from "@/features/devices/deviceRelations";
+import {isListed, labelKeyOf, readingText} from "@/features/devices/deviceReadings";
 import {statusText} from "@/features/devices/deviceTexts";
 import {formatDecimal, formatPercent} from "@/lib/format";
 import {formatTime} from "@/lib/timeUtils";
@@ -40,8 +42,18 @@ const useStateText = () => {
             if (name.includes("humidity")) return formatPercent(value);
             return new Intl.NumberFormat(i18n.language, {maximumFractionDigits: 2}).format(value);
         }
+        if (typeof value === "object" && value !== null) return JSON.stringify(value);
         return value === undefined || value === null || value === "" ? "–" : String(value);
     };
+};
+
+/** Weather stations, meters and the like have names and units for what they measure. */
+const measuredRow = (device: Device, {capabilityId, key, value}: StateRow, t: TFunction, language: string): {label: string, value: string} | undefined => {
+    if (!isListed(kindOf(device))) return undefined;
+    const capabilityType = device.capabilityData?.find(({id}) => id === capabilityId)?.type ?? "";
+    const label = labelKeyOf(device, {capabilityType, property: key});
+    const text = readingText({property: key, value}, t, language);
+    return label && text ? {label: t(`ui_new.reading.${label}`), value: text} : undefined;
 };
 
 const ROW = "flex min-h-12 items-center justify-between gap-4 py-2.5";
@@ -110,6 +122,7 @@ const LoadedDevice = ({device}: {device: Device}) => {
                         ? <Rows rows={states.map((row) => ({
                             label: STATE_LABELS[row.key] ? t(STATE_LABELS[row.key]) : row.key,
                             value: stateText(row),
+                            ...measuredRow(device, row, t, i18n.language),
                             note: row.lastChanged && formatTime(row.lastChanged)
                         }))}/>
                         : <p className="text-ink-soft">{t("ui_new.device_detail.no_state_data")}</p>}

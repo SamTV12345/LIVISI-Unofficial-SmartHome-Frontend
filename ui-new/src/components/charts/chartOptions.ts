@@ -10,12 +10,21 @@ export type DataPoint = {
 
 type HistoryRow = {
     eventTime: string,
+    /** Which value of the capability it is; some have several. */
+    dataName?: string,
     dataValue: string
 }
 
+/** The rows of one value; all of them if the controller names it differently. */
+const rowsOf = (rows: HistoryRow[], property: string | undefined): HistoryRow[] => {
+    const name = property?.toLowerCase();
+    const matching = rows.filter((row) => row.dataName?.toLowerCase() === name);
+    return matching.length > 0 ? matching : rows;
+};
+
 /** The measurements of a history answer in the order of time; what is no number is left out. */
-export const toDataPoints = (rows: HistoryRow[] | undefined): DataPoint[] =>
-    (rows ?? [])
+export const toDataPoints = (rows: HistoryRow[] | undefined, property?: string): DataPoint[] =>
+    rowsOf(rows ?? [], property)
         .map((row) => ({timeString: row.eventTime, value: Number.parseFloat(row.dataValue)}))
         .filter((point) => Number.isFinite(point.value))
         .sort((a, b) => Date.parse(a.timeString) - Date.parse(b.timeString));
@@ -43,20 +52,48 @@ export const axisRange = (values: number[]): {min: number, max: number, tickAmou
     return {min, max, tickAmount: Math.round((max - min) / step)};
 };
 
+/** One line of a chart. */
+export type ChartSeries = {name: string, unit?: string, data: DataPoint[]};
+
 type ChartLook = {
-    unit?: string,
     language: string,
     dark: boolean
 }
 
 /** The values of `--ink-soft`, `--line` and the chart colours in index.css; ApexCharts cannot read CSS variables. */
-const LIGHT = {text: "#52607c", line: "#dce6f6", warm: "#d24e00", cold: "#2b78e4"};
-const DARK = {text: "#a9b5d0", line: "#303d63", warm: "#ffa45c", cold: "#7fb1ff"};
+const LIGHT = {text: "#52607c", line: "#dce6f6", warm: "#d24e00", cold: "#2b78e4", others: ["#1f8a5b", "#8a4fd0", "#b8860b"]};
+const DARK = {text: "#a9b5d0", line: "#303d63", warm: "#ffa45c", cold: "#7fb1ff", others: ["#5fd3a0", "#c9a2ff", "#f2cf63"]};
 
-export const buildChartOptions = (data: DataPoint[], {unit, language, dark}: ChartLook): ApexOptions => {
-    const colors = dark ? DARK : LIGHT;
+/** The first line keeps the colour of what it measures; every other one gets the next that is free. */
+const colorsOf = (series: ChartSeries[], {warm, cold, others}: typeof LIGHT): string[] => {
+    const first = series[0]?.unit === "°C" ? warm : cold;
+    return [first, first === warm ? cold : warm, ...others].slice(0, series.length);
+};
+
+type Axis = Extract<NonNullable<ApexOptions["yaxis"]>, unknown[]>[number];
+
+/**
+ * An axis for each unit, the second one on the right. Lines of one unit share theirs, or a room of
+ * 19° could stand above one of 22°. ApexCharts wants an entry per line, so the others stay hidden.
+ */
+const axesOf = (series: ChartSeries[], language: string): Axis[] => {
     const number = new Intl.NumberFormat(language, {maximumFractionDigits: 1});
-    const withUnit = (value: number) => (unit ? `${number.format(value)} ${unit}` : number.format(value));
+    const units = [...new Set(series.map(({unit}) => unit))];
+    return series.map(({name, unit}, index) => {
+        const same = series.filter((entry) => entry.unit === unit);
+        return {
+            seriesName: name,
+            show: series.findIndex((entry) => entry.unit === unit) === index,
+            opposite: units.indexOf(unit) > 0,
+            ...axisRange(same.flatMap(({data}) => data.map((point) => point.value))),
+            labels: {formatter: (value: number) => (unit ? `${number.format(value)} ${unit}` : number.format(value))}
+        };
+    });
+};
+
+export const buildChartOptions = (series: ChartSeries[], {language, dark}: ChartLook): ApexOptions => {
+    const colors = dark ? DARK : LIGHT;
+    const alone = series.length === 1;
     const locales = [de, en, fr];
 
     return {
@@ -72,11 +109,13 @@ export const buildChartOptions = (data: DataPoint[], {unit, language, dark}: Cha
             defaultLocale: locales.find((locale) => language.startsWith(locale.name))?.name ?? "en"
         },
         theme: {mode: dark ? "dark" : "light"},
-        colors: [unit === "°C" ? colors.warm : colors.cold],
+        colors: colorsOf(series, colors),
         dataLabels: {enabled: false},
         // The line joins what was measured. A smoothed one shows values that never were.
         stroke: {curve: "straight", width: 2},
-        fill: {type: "gradient", gradient: {opacityFrom: 0.3, opacityTo: 0.03, stops: [0, 100]}},
+        // Several areas on top of each other hide what one wants to compare.
+        fill: alone ? {type: "gradient", gradient: {opacityFrom: 0.3, opacityTo: 0.03, stops: [0, 100]}} : {type: "solid", opacity: 0},
+        legend: {show: !alone, position: "top", horizontalAlign: "left", onItemClick: {toggleDataSeries: false}},
         grid: {borderColor: colors.line},
         xaxis: {
             type: "datetime",
@@ -88,10 +127,8 @@ export const buildChartOptions = (data: DataPoint[], {unit, language, dark}: Cha
             axisBorder: {color: colors.line},
             axisTicks: {color: colors.line}
         },
-        yaxis: {
-            ...axisRange(data.map((point) => point.value)),
-            labels: {formatter: withUnit}
-        },
-        tooltip: {theme: dark ? "dark" : "light", x: {format: "dd. MMM, HH:mm"}}
+        yaxis: axesOf(series, language),
+        // Every device measures at times of its own.
+        tooltip: {shared: alone, theme: dark ? "dark" : "light", x: {format: "dd. MMM, HH:mm"}}
     };
 };

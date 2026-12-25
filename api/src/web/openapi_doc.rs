@@ -1055,6 +1055,43 @@ fn forget_push_doc() {}
 )]
 fn send_test_message_doc() {}
 
+#[derive(Serialize, Deserialize, ToSchema)]
+pub struct CameraImageDoc {
+    pub id: String,
+    pub timestamp: String,
+    /// The scenario that asked for it, if there was one.
+    pub description: Option<String>,
+    /// The picture as a `data:` address; none if the controller has lost it.
+    pub data: Option<String>,
+}
+
+#[utoipa::path(
+    get,
+    path = "/image",
+    params(
+        ("camera" = String, Query, description = "Id of the camera's capability"),
+        ("page" = Option<u32>, Query, description = "From 1, with 12 pictures each")
+    ),
+    responses((status = 200, description = "Small pictures, the newest first", body = Vec<CameraImageDoc>), (status = 400, description = "No valid id"))
+)]
+fn get_camera_images_doc() {}
+
+#[utoipa::path(
+    get,
+    path = "/image/{id}",
+    params(("id" = String, Path, description = "Id of the picture")),
+    responses((status = 200, description = "The picture in full size", body = CameraImageDoc))
+)]
+fn get_camera_image_doc() {}
+
+#[utoipa::path(
+    delete,
+    path = "/image/{id}",
+    params(("id" = String, Path, description = "Id of the picture")),
+    responses((status = 204, description = "Deleted"))
+)]
+fn delete_camera_image_doc() {}
+
 #[utoipa::path(
     get,
     path = "/events/stats",
@@ -1186,6 +1223,9 @@ fn get_local_tokens_doc() {}
         post_reopen_matter_pairing_window_doc,
         put_sentry_settings_doc,
         post_sentry_test_doc,
+        get_camera_images_doc,
+        get_camera_image_doc,
+        delete_camera_image_doc,
         get_notifications_doc,
         put_message_rule_doc,
         delete_message_rule_doc,
@@ -1204,6 +1244,7 @@ fn get_local_tokens_doc() {}
     components(
         schemas(
             LoginRequestDoc,
+            CameraImageDoc,
             MessageTriggerDoc,
             MessageDoc,
             PushDeviceDoc,

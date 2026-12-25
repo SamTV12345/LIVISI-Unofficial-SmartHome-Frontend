@@ -9,6 +9,7 @@ pub mod device;
 pub mod email;
 pub mod hash;
 pub mod home;
+pub mod image;
 pub mod interaction;
 pub mod local_token;
 pub mod location;

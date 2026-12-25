@@ -160,3 +160,50 @@ async fn the_openapi_document_lists_the_routes() {
         );
     }
 }
+
+#[tokio::test]
+async fn the_pictures_of_a_camera_are_listed_shown_and_deleted() {
+    let gateway = Gateway::start().await;
+    let none = assert_ok(gateway.get("/image?camera=abc").await);
+    assert_eq!(none, serde_json::json!([]));
+
+    let snapshot = serde_json::json!({
+        "id": "00000000000000000000000000000001", "type": "TakeSnapshot",
+        "namespace": "Camera.Samsung", "target": "/capability/abc", "params": {}
+    });
+    assert_ok(gateway.post("/action", snapshot).await);
+
+    let images = assert_ok(gateway.get("/image?camera=abc&page=1").await);
+    let id = images[0]["id"].as_str().unwrap();
+    assert!(
+        images[0]["data"]
+            .as_str()
+            .unwrap()
+            .starts_with("data:image/jpeg;base64,/9j/")
+    );
+    // An empty description is none.
+    assert_eq!(images[0]["description"], serde_json::Value::Null);
+
+    let image = assert_ok(gateway.get(&format!("/image/{id}")).await);
+    assert_eq!(image["id"], id);
+
+    let (status, _) = gateway.delete(&format!("/image/{id}")).await;
+    assert_eq!(status, 204);
+    assert_eq!(
+        assert_ok(gateway.get("/image?camera=abc").await),
+        serde_json::json!([])
+    );
+    gateway.mock.assert_clean();
+}
+
+#[tokio::test]
+async fn an_id_of_a_picture_cannot_lead_anywhere_else() {
+    let gateway = Gateway::start().await;
+    for path in [
+        "/image/..%2F..%2Fdevice",
+        "/image/a%3Fb",
+        "/image?camera=a%26size%3Dlarge",
+    ] {
+        assert_eq!(gateway.status_of(path).await, 400, "{path}");
+    }
+}

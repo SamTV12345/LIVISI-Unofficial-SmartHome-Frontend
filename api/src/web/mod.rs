@@ -4,6 +4,7 @@ pub mod constants;
 pub mod device_keys;
 pub mod handlers;
 pub mod health;
+pub(crate) mod images;
 pub(crate) mod login_brake;
 pub(crate) mod notifications;
 pub mod openapi_doc;
