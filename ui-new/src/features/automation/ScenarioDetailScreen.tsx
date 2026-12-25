@@ -29,7 +29,12 @@ import {
 } from "@/features/automation/heatingAutomation";
 import {disabledTimestamp} from "@/features/automation/newScenario";
 import {useTranslation} from "react-i18next";
+import {readWindowReduction, windowReductionRules} from "@/features/automation/roomPlans";
+import {WindowReductionEditor} from "@/features/automation/WindowReductionEditor";
+import {DurationField} from "@/features/automation/DurationField";
 import {DeleteScenario} from "@/features/automation/DeleteScenario";
+// The form starts anew with what was saved, so a message inside of it would be gone at once.
+import {toast} from "@/lib/useToast";
 import {CopyScenario} from "@/features/automation/CopyScenario";
 
 const toDateTimeInput = (isoDateTime?: string): string => {
@@ -72,6 +77,7 @@ const ScenarioDetailForm = ({interaction, interactionId}: {interaction: Interact
     const heatingAutomation = useMemo(() => isHeatingAutomation(interaction), [interaction]);
     const capabilityCatalog = useMemo(() => buildCapabilityCatalog(allThings), [allThings]);
 
+    const [reduction, setReduction] = useState(() => readWindowReduction(interaction));
     const [name, setName] = useState(interaction.name ?? "");
     const [description, setDescription] = useState(interaction.tags?.description ?? "");
     const [homeVisible, setHomeVisible] = useState(interaction.tags?.homeScreenVisible === "true");
@@ -80,12 +86,12 @@ const ScenarioDetailForm = ({interaction, interactionId}: {interaction: Interact
     const [validTo, setValidTo] = useState(toDateTimeInput(interaction.validTo));
     const [heatingSchedules, setHeatingSchedules] = useState<HeatingDaySchedule[]>(() => parseHeatingDaySchedules(interaction));
     const [ruleDrafts, setRuleDrafts] = useState<AutomationRuleDraft[]>(() => createRuleDraftsFromInteraction(interaction));
+    const [freezeTime, setFreezeTime] = useState(interaction.freezeTime ?? 0);
     const saveMutation = apiQueryClient.useMutation("put", "/interaction/{id}", {meta: {failed: t("ui_new.automation.save_failed")}});
     const triggerMutation = apiQueryClient.useMutation("post", "/interaction/{id}/trigger", {meta: {failed: t("ui_new.automation.trigger_failed")}});
     const savePending = saveMutation.isPending;
     const triggerPending = triggerMutation.isPending;
     const [error, setError] = useState<string | undefined>(undefined);
-    const [success, setSuccess] = useState<string | undefined>(undefined);
     const heatingValidation = useMemo(() => validateHeatingSchedules(heatingSchedules), [heatingSchedules]);
     const ruleValidation = useMemo(() => validateAutomationRuleDrafts(ruleDrafts), [ruleDrafts]);
 
@@ -112,26 +118,26 @@ const ScenarioDetailForm = ({interaction, interactionId}: {interaction: Interact
         if (heatingAutomation) {
             if (heatingSchedules.length === 0) {
                 setError(t("ui_new.automation.heating_no_rules"));
-                setSuccess(undefined);
                 return;
             }
             if (heatingSchedules.some((schedule) => !schedule.targetCapability)) {
                 setError(t("ui_new.automation.heating_no_target"));
-                setSuccess(undefined);
                 return;
             }
             const validationMessage = validateHeatingSchedules(heatingSchedules);
             if (validationMessage) {
                 setError(t("ui_new.automation.heating_invalid", {message: validationMessage}));
-                setSuccess(undefined);
                 return;
             }
         }
-        if (!heatingAutomation) {
+        if (reduction && (reduction.windows.length === 0 || reduction.climates.length === 0)) {
+            setError(t("ui_new.window_reduction.nothing_chosen"));
+            return;
+        }
+        if (!heatingAutomation && !reduction) {
             const validationMessage = validateAutomationRuleDrafts(ruleDrafts);
             if (validationMessage) {
                 setError(t("ui_new.automation.rules_invalid", {message: validationMessage}));
-                setSuccess(undefined);
                 return;
             }
         }
@@ -149,6 +155,7 @@ const ScenarioDetailForm = ({interaction, interactionId}: {interaction: Interact
             ...interaction,
             name: name.trim(),
             tags: nextTags,
+            freezeTime,
             validFrom: toISOStringOrUndefined(validFrom),
             validTo: toISOStringOrUndefined(validTo)
         };
@@ -163,7 +170,9 @@ const ScenarioDetailForm = ({interaction, interactionId}: {interaction: Interact
         if (!heatingAutomation) {
             nextInteractionBase = {
                 ...nextInteractionBase,
-                rules: buildInteractionRulesFromDrafts(ruleDrafts, capabilityCatalog)
+                rules: reduction
+                    ? windowReductionRules(reduction, interaction.rules)
+                    : buildInteractionRulesFromDrafts(ruleDrafts, capabilityCatalog)
             };
         }
 
@@ -172,7 +181,6 @@ const ScenarioDetailForm = ({interaction, interactionId}: {interaction: Interact
             : nextInteractionBase;
 
         setError(undefined);
-        setSuccess(undefined);
         saveMutation.mutate({params: {path: {id: interactionId}}, body: nextInteraction}, {
             onSuccess: (response) => {
                 const persisted = (response as Interaction | undefined) ?? nextInteraction;
@@ -189,17 +197,16 @@ const ScenarioDetailForm = ({interaction, interactionId}: {interaction: Interact
                             : [...interactions, persisted]
                     };
                 });
-                setSuccess(t("ui_new.automation.save_success"));
+                toast({title: t("ui_new.automation.save_success")});
             }
         });
-    }, [automationEnabled, capabilityCatalog, description, heatingAutomation, heatingSchedules, homeVisible, interaction, interactionId, name, ruleDrafts, savePending, saveMutation, t, validFrom, validTo, writableStateBinding]);
+    }, [automationEnabled, capabilityCatalog, description, freezeTime, heatingAutomation, heatingSchedules, homeVisible, interaction, interactionId, name, reduction, ruleDrafts, savePending, saveMutation, t, validFrom, validTo, writableStateBinding]);
 
     const onTrigger = useCallback(() => {
         if (triggerPending) return;
         setError(undefined);
-        setSuccess(undefined);
         triggerMutation.mutate({params: {path: {id: interactionId}}}, {
-            onSuccess: () => setSuccess(t("ui_new.automation.trigger_success"))
+            onSuccess: () => toast({title: t("ui_new.automation.trigger_success")})
         });
     }, [interactionId, t, triggerMutation, triggerPending]);
 
@@ -207,13 +214,12 @@ const ScenarioDetailForm = ({interaction, interactionId}: {interaction: Interact
         <PageComponent title={interaction.name ?? t("ui_new.automation.edit_title")} to="/automation" subtitle={heatingAutomation ? t("ui_new.automation.heating_editor_subtitle") : t("ui_new.automation.edit_subtitle") }>
             <div className="space-y-5">
                 {error && <div className="rounded-xl border border-alarm bg-alarm px-4 py-3 text-sm text-alarm-text">{error}</div>}
-                {success && <div className="rounded-xl border border-ok bg-ok px-4 py-3 text-sm text-ok-ink">{success}</div>}
                 {heatingAutomation && heatingValidation && (
                     <div className="rounded-xl border border-warn bg-warn px-4 py-3 text-sm text-warn-ink">
                         {t("ui_new.automation.heating_validation_label")}: {heatingValidation}
                     </div>
                 )}
-                {!heatingAutomation && ruleValidation && (
+                {!heatingAutomation && !reduction && ruleValidation && (
                     <div className="rounded-xl border border-warn bg-warn px-4 py-3 text-sm text-warn-ink">
                         {t("ui_new.automation.rule_validation_label")}: {ruleValidation}
                     </div>
@@ -233,7 +239,13 @@ const ScenarioDetailForm = ({interaction, interactionId}: {interaction: Interact
                     </ModernSection>
                 )}
 
-                {!heatingAutomation && (
+                {reduction && (
+                    <ModernSection title={t("ui_new.window_reduction.title")} icon={<Workflow size={18}/>}>
+                        <WindowReductionEditor roomId={interaction.tags?.locationId} value={reduction} onChange={setReduction}/>
+                    </ModernSection>
+                )}
+
+                {!heatingAutomation && !reduction && (
                     <ModernSection
                         title={t("ui_new.automation.edit_rules_title")}
                         description={t("ui_new.automation.edit_rules_description")}
@@ -308,6 +320,14 @@ const ScenarioDetailForm = ({interaction, interactionId}: {interaction: Interact
                             <div className="text-xs text-ink-soft">
                                 {t("ui_new.automation.enabled_readonly_hint")}
                             </div>
+                        )}
+                        {!heatingAutomation && (
+                            <DurationField
+                                label={t("ui_new.automation.freeze_time")}
+                                hint={t("ui_new.automation.freeze_time_hint")}
+                                seconds={freezeTime}
+                                onChange={setFreezeTime}
+                            />
                         )}
                         {!heatingAutomation && (
                             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">

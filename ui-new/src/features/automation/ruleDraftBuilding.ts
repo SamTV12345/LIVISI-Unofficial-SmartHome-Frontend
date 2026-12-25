@@ -10,28 +10,17 @@ import {
     type RuleTriggerDraft
 } from "@/features/automation/ruleDraftTypes";
 import {normalizeTime, withCapabilityPrefix} from "@/features/automation/ruleDraftSupport";
+import {compare, constant, eventValue} from "@/features/automation/ruleFunctions";
+import type {StateTest} from "@/features/automation/ruleStates";
+import {newActionId} from "@/lib/api/controllerAction";
 
-const buildButtonCondition = (buttonIndex: number) => ({
-    type: "Equal",
-    params: {
-        leftOp: {
-            desc: "/desc/function/GetEventProperty",
-            type: "GetEventProperty",
-            params: {
-                eventPropertyName: {
-                    desc: "/desc/function/Constant",
-                    type: "Constant",
-                    value: "index"
-                }
-            }
-        },
-        rightOp: {
-            desc: "/desc/function/Constant",
-            type: "Constant",
-            value: Math.max(0, buttonIndex - 1)
-        }
+const buildStateConditions = (property: string, test: StateTest): unknown[] => {
+    if (test.operator === "Changed") return [];
+    if (test.operator === "Between") {
+        return [compare("Greater", eventValue(property), constant(test.min)), compare("Less", eventValue(property), constant(test.max))];
     }
-});
+    return [compare(test.operator, eventValue(property), constant(test.value))];
+};
 
 const buildTrigger = (draft: RuleTriggerDraft): unknown[] => {
     if (draft.kind === "button") {
@@ -40,7 +29,7 @@ const buildTrigger = (draft: RuleTriggerDraft): unknown[] => {
             eventType: "ButtonPressed",
             namespace: draft.namespace || "core.RWE",
             source: withCapabilityPrefix(draft.source),
-            conditions: [buildButtonCondition(draft.buttonIndex)]
+            conditions: [compare("Equal", eventValue("index"), constant(Math.max(0, draft.buttonIndex - 1)))]
         }];
     }
 
@@ -68,14 +57,17 @@ const buildTrigger = (draft: RuleTriggerDraft): unknown[] => {
         }];
     }
 
+    if (draft.kind === "state") {
+        return [{
+            type: "Event",
+            eventType: draft.eventType,
+            source: withCapabilityPrefix(draft.source),
+            conditions: draft.property === undefined ? [] : buildStateConditions(draft.property, draft.test)
+        }];
+    }
+
     return draft.rawTriggers;
 };
-
-const constantValue = (value: unknown) => ({
-    desc: "/desc/function/Constant",
-    type: "Constant",
-    value
-});
 
 const chooseActionNamespace = (targetId: string, explicitNamespace: string, catalog: CapabilityCatalog): string => {
     if (explicitNamespace.trim().length > 0) return explicitNamespace;
@@ -89,8 +81,18 @@ const buildAction = (draft: RuleActionDraft, catalog: CapabilityCatalog): Intera
             namespace: chooseActionNamespace(draft.target, draft.namespace, catalog),
             target: withCapabilityPrefix(draft.target),
             params: {
-                switchOffDelayTime: constantValue(Math.max(0, Math.round(draft.delaySeconds)))
+                switchOffDelayTime: constant(Math.max(0, Math.round(draft.delaySeconds)))
             }
+        }];
+    }
+
+    // The user's own states know no "onState"; they have an action of their own.
+    if (draft.kind === "onState" && catalog.byId.get(draft.target)?.type === "BooleanStateActuator") {
+        return [{
+            type: "SwitchWithOffTimer",
+            namespace: chooseActionNamespace(draft.target, draft.namespace, catalog),
+            target: withCapabilityPrefix(draft.target),
+            params: {targetState: constant(draft.value)}
         }];
     }
 
@@ -100,18 +102,21 @@ const buildAction = (draft: RuleActionDraft, catalog: CapabilityCatalog): Intera
             namespace: chooseActionNamespace(draft.target, draft.namespace, catalog),
             target: withCapabilityPrefix(draft.target),
             params: {
-                onState: constantValue(draft.value)
+                onState: constant(draft.value)
             }
         }];
     }
 
     if (draft.kind === "setpoint") {
+        const type = catalog.byId.get(draft.target)?.type;
+        const property = type === "ThermostatActuator" ? "pointTemperature" : "setpointTemperature";
         return [{
             type: "SetState",
-            namespace: chooseActionNamespace(draft.target, draft.namespace, catalog),
+            // The climate of a room belongs to the controller itself, whatever product the device names.
+            namespace: type === "RoomSetpoint" ? "core.RWE" : chooseActionNamespace(draft.target, draft.namespace, catalog),
             target: withCapabilityPrefix(draft.target),
             params: {
-                setpointTemperature: constantValue(Math.max(6, Math.min(30, Math.round(draft.temperature * 2) / 2)))
+                [property]: constant(Math.max(6, Math.min(30, Math.round(draft.temperature * 2) / 2)))
             }
         }];
     }
@@ -122,7 +127,7 @@ const buildAction = (draft: RuleActionDraft, catalog: CapabilityCatalog): Intera
             namespace: chooseActionNamespace(draft.target, draft.namespace, catalog),
             target: withCapabilityPrefix(draft.target),
             params: {
-                [draft.property]: constantValue(clampLevel(draft.property, draft.value))
+                [draft.property]: constant(clampLevel(draft.property, draft.value))
             }
         }];
     }
@@ -139,6 +144,12 @@ const buildAction = (draft: RuleActionDraft, catalog: CapabilityCatalog): Intera
     return draft.rawActions;
 };
 
+const delayOf = (seconds: number | undefined, referenceName: boolean): Pick<InteractionRule, "conditionsEvaluationDelay" | "conditionEvaluationDelay"> => {
+    if (seconds === undefined) return {};
+    const delay = Math.max(0, Math.round(seconds));
+    return referenceName ? {conditionEvaluationDelay: delay} : {conditionsEvaluationDelay: delay};
+};
+
 export const buildInteractionRulesFromDrafts = (drafts: AutomationRuleDraft[], catalog: CapabilityCatalog): InteractionRule[] => {
     return drafts
         .map((draft) => {
@@ -146,13 +157,19 @@ export const buildInteractionRulesFromDrafts = (drafts: AutomationRuleDraft[], c
                 return draft.rawRule;
             }
 
+            // Only what was changed is written anew. A rule can hold more than one trigger or action; the editor shows the first.
+            const {original} = draft;
+            const {conditionsEvaluationDelay, conditionEvaluationDelay, ...stored} = original?.rule ?? {};
+            const sameTrigger = original !== undefined && original.trigger === draft.trigger;
+            const sameAction = original !== undefined && original.action === draft.action;
             return {
-                id: draft.id,
-                conditionEvaluationDelay: draft.conditionEvaluationDelay,
+                ...stored,
+                id: draft.id ?? newActionId(),
+                ...delayOf(draft.delaySeconds, conditionEvaluationDelay !== undefined && conditionsEvaluationDelay === undefined),
                 constraints: draft.constraints ?? [],
                 tags: draft.tags ?? {},
-                triggers: buildTrigger(draft.trigger),
-                actions: buildAction(draft.action, catalog)
+                triggers: sameTrigger ? stored.triggers : [...buildTrigger(draft.trigger), ...(stored.triggers ?? []).slice(1)],
+                actions: sameAction ? stored.actions : [...buildAction(draft.action, catalog), ...(stored.actions ?? []).slice(1)]
             } satisfies InteractionRule;
         })
         .filter((rule) => {

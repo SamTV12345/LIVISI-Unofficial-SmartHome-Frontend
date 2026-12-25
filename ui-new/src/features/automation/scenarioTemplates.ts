@@ -3,8 +3,11 @@ import {SUN_NAMESPACE} from "@/features/automation/ruleDraftTypes";
 import {createDefaultRuleDraft} from "@/features/automation/automationRuleEditor";
 import {DEFAULT_DAY_MASK, DEFAULT_RECURRENCE} from "@/features/automation/ruleDraftSupport";
 
-export const SCENARIO_TEMPLATES = ["blank", "timedLight", "sunsetLight", "saveEnergy"] as const;
+export const SCENARIO_TEMPLATES = ["blank", "timedLight", "sunsetLight", "saveEnergy", "heatingPlan", "windowReduction"] as const;
 export type ScenarioTemplate = typeof SCENARIO_TEMPLATES[number];
+
+/** These are made for one room, so the form asks for it. */
+export const ROOM_TEMPLATES: readonly ScenarioTemplate[] = ["heatingPlan", "windowReduction"];
 
 /** Times the user then adjusts; they are only a starting point. */
 const TIMED_ON = "07:00";
@@ -28,6 +31,8 @@ const hasTarget = (catalog: CapabilityCatalog): boolean => Boolean(createDefault
 /** A template is offered only when the controller has the building blocks it needs. */
 export const isTemplateAvailable = (template: ScenarioTemplate, catalog: CapabilityCatalog): boolean => {
     if (template === "blank") return true;
+    // Whether there is a room for them is known only to the form.
+    if (ROOM_TEMPLATES.includes(template)) return template === "windowReduction" || catalog.calendarSources.length > 0;
     if (!hasTarget(catalog)) return false;
     if (template === "saveEnergy") return hasButtonAndSetpoint(catalog);
     if (template === "timedLight") return catalog.calendarSources.length > 0;
@@ -39,7 +44,7 @@ const rule = (trigger: RuleTriggerDraft, action: RuleActionDraft): AutomationRul
 /** The template is assembled from the same drafts the editor produces, so it can be edited like any rule. */
 export const buildTemplateDrafts = (template: ScenarioTemplate, catalog: CapabilityCatalog): AutomationRuleDraft[] => {
     const base = createDefaultRuleDraft(catalog);
-    if (template === "blank" || !isTemplateAvailable(template, catalog) || base.action.kind !== "onState") return [base];
+    if (template === "blank" || ROOM_TEMPLATES.includes(template) || !isTemplateAvailable(template, catalog) || base.action.kind !== "onState") return [base];
 
     if (template === "saveEnergy") {
         const button: RuleTriggerDraft = {kind: "button", source: catalog.buttonSources[0].id, namespace: "core.RWE", buttonIndex: 1};

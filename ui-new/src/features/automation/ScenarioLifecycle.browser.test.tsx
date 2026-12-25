@@ -75,7 +75,7 @@ describe("scenario lifecycle", () => {
     await userEvent.click(create);
     await expect.element(page.getByText("Editor of new-1")).toBeInTheDocument();
     expect(created).toHaveLength(1);
-    expect(created[0]).toMatchObject({ id: "", name: "Evening", tags: { homeScreenVisible: "false" } });
+    expect(created[0]).toMatchObject({ id: expect.stringMatching(/^[0-9a-f]{32}$/), name: "Evening", tags: { homeScreenVisible: "false" } });
     expect(created[0].validFrom.startsWith("2000-")).toBe(true);
     expect(created[0].rules).toHaveLength(1);
   });
@@ -108,9 +108,9 @@ describe("scenario lifecycle", () => {
       rules: [{ id: "r1", triggers: [], actions: [{ id: "a1", type: "SetState", namespace: "core.RWE", target: "/capability/sw", params: {} }] }] }} />);
     await userEvent.click(page.getByRole("button", { name: "Copy scenario" }));
     await expect.element(page.getByText("Editor of new-1")).toBeInTheDocument();
-    expect(created[0]).toMatchObject({ id: "", name: "Evening (copy)" });
+    expect(created[0]).toMatchObject({ id: expect.stringMatching(/^[0-9a-f]{32}$/), name: "Evening (copy)" });
     expect(created[0].validFrom.startsWith("2000-")).toBe(true);
-    expect(created[0].rules[0].id).toBeUndefined();
+    expect(created[0].rules[0].id).toMatch(/^[0-9a-f]{32}$/);
   });
 
   it("deletes nothing before the second confirmation", async () => {

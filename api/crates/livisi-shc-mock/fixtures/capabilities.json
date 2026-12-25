@@ -313,5 +313,14 @@
       "activityLogActive": true,
       "name": "SunriseSunsetSensor"
     }
+  },
+  {
+    "id": "b7e24d9a61c34c0f9a58d3f07c12e846",
+    "type": "WindowDoorSensor",
+    "device": "/device/5a1d3c7e90b84f6f8d2c41b7e6a90f13",
+    "config": {
+      "activityLogActive": true,
+      "name": "Window Door Sensor"
+    }
   }
 ]

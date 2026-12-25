@@ -5,11 +5,13 @@ import {mock} from "./mock";
 const watch = (page: Page) => {
     const problems: string[] = [];
     page.on("pageerror", (error) => problems.push(`pageerror: ${error.message}`));
+    // The mock has no plugins, and the wording of the messages comes from them; the page does without.
+    const expected = (url: string) => url.endsWith("/message-templates");
     page.on("console", (message) => {
-        if (message.type() === "error") problems.push(`console: ${message.text()}`);
+        if (message.type() === "error" && !expected(message.location().url)) problems.push(`console: ${message.text()}`);
     });
     page.on("response", (response) => {
-        if (response.status() >= 500) problems.push(`${response.status()} ${response.url()}`);
+        if (response.status() >= 500 && !expected(response.url())) problems.push(`${response.status()} ${response.url()}`);
     });
     return problems;
 };

@@ -57,7 +57,7 @@ describe("createRuleDraftsFromInteraction", () => {
     it("reads a button rule", () => {
         const [draft] = createRuleDraftsFromInteraction(interaction([buttonRule(2)]));
         expect(draft).toMatchObject({
-            id: "r-button", editable: true, conditionEvaluationDelay: 5, tags: {k: "v"}, constraints: [{type: "Equal"}],
+            id: "r-button", editable: true, delaySeconds: 5, tags: {k: "v"}, constraints: [{type: "Equal"}],
             trigger: {kind: "button", source: "button-1", namespace: "core.RWE", buttonIndex: 3},
             action: {kind: "onState", target: "lamp-1", value: true}
         });
@@ -94,10 +94,10 @@ describe("createRuleDraftsFromInteraction", () => {
         expect(draft.action.kind).toBe("unknown");
     });
 
-    it("does not offer to edit setpoint actions it read from the controller", () => {
+    it("reads setpoint actions, so that a rule can be edited again after it was saved", () => {
         const rule = weeklyRule();
         rule.actions = [{type: "SetState", namespace: "core.RWE", target: "/capability/t", params: {setpointTemperature: {value: 21}}}];
-        expect(createRuleDraftsFromInteraction(interaction([rule]))[0].editable).toBe(false);
+        expect(createRuleDraftsFromInteraction(interaction([rule]))[0]).toMatchObject({editable: true, action: {kind: "setpoint", target: "t", temperature: 21}});
     });
 
     it("treats missing triggers, actions and sources as unknown", () => {

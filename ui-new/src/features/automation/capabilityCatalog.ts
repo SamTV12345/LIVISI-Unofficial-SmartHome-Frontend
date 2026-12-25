@@ -6,6 +6,7 @@ import {
     type CapabilityOption,
     type LevelProperty
 } from "@/features/automation/ruleDraftTypes";
+import {askableStateOf, stateInfoOf} from "@/features/automation/ruleStates";
 import {asString, normalizeCapabilityId, normalizeDeviceId} from "@/features/automation/ruleDraftSupport";
 
 type DeviceCapabilityRecord = {
@@ -101,6 +102,7 @@ export const buildCapabilityCatalog = (allThings?: AllThingsResponse): Capabilit
                 type: record.type,
                 deviceName,
                 capabilityName,
+                room: device?.locationData?.config?.name,
                 namespace: device?.product ?? "core.RWE",
                 levelProperty: levelPropertyById.get(record.id)
             } satisfies CapabilityOption;
@@ -115,7 +117,9 @@ export const buildCapabilityCatalog = (allThings?: AllThingsResponse): Capabilit
     const calendarSources = byType((type) => type === "Calendar");
     const sunSources = byType((type) => type === "SunriseSunsetSensor");
     const switchTargets = byType((type) => type === "SwitchActuator" || type === "BooleanStateActuator");
-    const setpointTargets = byType((type) => type === "RoomSetpoint" || type === "ThermostatActuator");
+    // A room climate sets all thermostats of its room; the original app offers nothing else either.
+    const rooms = byType((type) => type === "RoomSetpoint");
+    const setpointTargets = rooms.length > 0 ? rooms : byType((type) => type === "ThermostatActuator");
     const levelTargets = options.filter((option) => option.levelProperty !== undefined);
     const notifyTargets = byType((type) => type === "PushNotificationActuator" || type === "SmsActuator" || type === "EmailActuator");
 
@@ -125,6 +129,8 @@ export const buildCapabilityCatalog = (allThings?: AllThingsResponse): Capabilit
         buttonSources: buttonSources.length > 0 ? buttonSources : options,
         calendarSources: calendarSources.length > 0 ? calendarSources : options,
         sunSources,
+        stateSources: options.filter((option) => stateInfoOf(option) !== undefined),
+        askableSources: options.filter((option) => askableStateOf(option) !== undefined),
         switchTargets: switchTargets.length > 0 ? switchTargets : options,
         setpointTargets: setpointTargets.length > 0 ? setpointTargets : options,
         levelTargets: levelTargets.length > 0 ? levelTargets : options,

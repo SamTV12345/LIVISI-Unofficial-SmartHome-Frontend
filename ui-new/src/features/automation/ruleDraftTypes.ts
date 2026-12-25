@@ -1,4 +1,5 @@
 import type {InteractionAction, InteractionRule} from "@/models/Interaction";
+import type {StateTest} from "@/features/automation/ruleStates";
 
 export type CapabilityOption = {
     id: string,
@@ -6,6 +7,7 @@ export type CapabilityOption = {
     type?: string,
     deviceName?: string,
     capabilityName?: string,
+    room?: string,
     namespace?: string,
     /** The setting of a light this capability can take: dimming level, brightness or colour temperature. */
     levelProperty?: LevelProperty
@@ -33,6 +35,10 @@ export type CapabilityCatalog = {
     buttonSources: CapabilityOption[],
     calendarSources: CapabilityOption[],
     sunSources: CapabilityOption[],
+    /** Everything whose state a rule can react to: sensors, but also switches and heaters. */
+    stateSources: CapabilityOption[],
+    /** Everything whose state a rule can ask for before it acts. */
+    askableSources: CapabilityOption[],
     switchTargets: CapabilityOption[],
     setpointTargets: CapabilityOption[],
     levelTargets: CapabilityOption[],
@@ -79,12 +85,22 @@ type RuleTriggerSun = {
     offsetMinutes: number
 };
 
+/** A sensor or device reports something: a window is opened, somebody moves, it gets colder than … */
+export type RuleTriggerState = {
+    kind: "state",
+    source: string,
+    eventType: string,
+    /** Unknown when a stored rule reacts to any change. */
+    property?: string,
+    test: StateTest
+};
+
 type RuleTriggerUnknown = {
     kind: "unknown",
     rawTriggers: unknown[]
 };
 
-export type RuleTriggerDraft = RuleTriggerButton | RuleTriggerWeekly | RuleTriggerSun | RuleTriggerUnknown;
+export type RuleTriggerDraft = RuleTriggerButton | RuleTriggerWeekly | RuleTriggerSun | RuleTriggerState | RuleTriggerUnknown;
 
 type RuleActionSwitchTimer = {
     kind: "switchTimer",
@@ -131,11 +147,15 @@ export type RuleActionDraft = RuleActionSwitchTimer | RuleActionOnState | RuleAc
 
 export type AutomationRuleDraft = {
     id?: string,
-    conditionEvaluationDelay?: number,
+    /** Seconds between the trigger and the look at the conditions. */
+    delaySeconds?: number,
+    /** The conditions in the controller's own format, so that what the editor cannot show stays as it is. */
     constraints?: unknown[],
     tags?: Record<string, string>,
     trigger: RuleTriggerDraft,
     action: RuleActionDraft,
     editable: boolean,
-    rawRule?: InteractionRule
+    rawRule?: InteractionRule,
+    /** What was read. Everything that is not changed goes back exactly like this. */
+    original?: {rule: InteractionRule, trigger: RuleTriggerDraft, action: RuleActionDraft}
 };

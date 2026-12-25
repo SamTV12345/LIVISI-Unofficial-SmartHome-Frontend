@@ -369,5 +369,29 @@
     "capabilities": [
       "/capability/4b9d22c3573c4c8bbf189c83e200d2f4"
     ]
+  },
+  {
+    "manufacturer": "RWE",
+    "type": "WDS",
+    "version": "1.0",
+    "product": "CosipDevices.RWE",
+    "serialNumber": "914100004711",
+    "id": "5a1d3c7e90b84f6f8d2c41b7e6a90f13",
+    "location": "/location/bdc7d99c4f7c4a27b51205524597f1ad",
+    "config": {
+      "name": "Fenster Garten",
+      "protocolId": "Cosip",
+      "timeOfAcceptance": "2018-12-22T11:50:11.120000+00:00",
+      "timeOfDiscovery": "2018-12-22T11:49:38.420000+00:00",
+      "pairedSince": null
+    },
+    "volatile": null,
+    "capabilities": [
+      "/capability/b7e24d9a61c34c0f9a58d3f07c12e846"
+    ],
+    "tags": {
+      "type": "TWindowId",
+      "typeCategory": "TCWindowId"
+    }
   }
 ]

@@ -1,9 +1,14 @@
 import {Plus, Trash2, TriangleAlert} from "lucide-react";
 import {PrimaryButton} from "@/components/ui/PrimaryButton";
 import {SliderCDN} from "@/components/ui/Slider";
-import {AutomationRuleDraft, CapabilityCatalog, clampLevel, LEVEL_RANGES, SUN_OFFSET, SunEvent} from "@/features/automation/ruleDraftTypes";
-import {createDefaultRuleDraft, switchActionKind, switchTriggerKind} from "@/features/automation/automationRuleEditor";
+import {AutomationRuleDraft, CapabilityCatalog, CapabilityOption, clampLevel, LEVEL_RANGES, SUN_OFFSET, SunEvent} from "@/features/automation/ruleDraftTypes";
+import {createDefaultRuleDraft, stateTrigger, switchActionKind, switchTriggerKind} from "@/features/automation/automationRuleEditor";
 import {DAY_MASK_OPTIONS, getDayMaskLabel} from "@/features/automation/ruleDraftSupport";
+import {stateInfoOf} from "@/features/automation/ruleStates";
+import {optionLabel, RuleStateTest, useStateLabel} from "@/features/automation/RuleStateTest";
+import {RuleConditions} from "@/features/automation/RuleConditions";
+import {DurationField} from "@/features/automation/DurationField";
+import {constant, readConstant} from "@/features/automation/ruleFunctions";
 import {FIELD} from "@/components/ui/TextInput";
 import {cn} from "@/lib/utils";
 import {useTranslation} from "react-i18next";
@@ -29,7 +34,19 @@ const sourceOptionsForTrigger = (kind: AutomationRuleDraft["trigger"]["kind"], c
     if (kind === "button") return catalog.buttonSources;
     if (kind === "weekly") return catalog.calendarSources;
     if (kind === "sun") return catalog.sunSources;
+    if (kind === "state") return catalog.stateSources;
     return catalog.options;
+};
+
+/** The device a stored rule points to stays selectable, even if it would not be offered for a new rule. */
+const withCurrent = (options: CapabilityOption[], id: string, catalog: CapabilityCatalog): CapabilityOption[] => {
+    const current = catalog.byId.get(id);
+    return !current || options.includes(current) ? options : [current, ...options];
+};
+
+const text = (value: unknown): string => {
+    const raw = readConstant(value);
+    return typeof raw === "string" ? raw : "";
 };
 
 const updateRule = (drafts: AutomationRuleDraft[], index: number, nextRule: AutomationRuleDraft): AutomationRuleDraft[] => {
@@ -38,6 +55,7 @@ const updateRule = (drafts: AutomationRuleDraft[], index: number, nextRule: Auto
 
 export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRuleEditorProps) => {
     const {t} = useTranslation();
+    const stateLabel = useStateLabel();
     const addRule = () => {
         onChange([...drafts, createDefaultRuleDraft(catalog)]);
     };
@@ -58,10 +76,13 @@ export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRule
     return (
         <div className="space-y-4">
             {drafts.map((draft, ruleIndex) => {
-                const sourceOptions = sourceOptionsForTrigger(draft.trigger.kind, catalog);
-                const targetOptions = targetOptionsForAction(draft.action.kind, catalog);
-                const triggerSourceValue = draft.trigger.kind === "button" || draft.trigger.kind === "weekly" || draft.trigger.kind === "sun" ? draft.trigger.source : "";
+                const triggerSourceValue = draft.trigger.kind !== "unknown" ? draft.trigger.source : "";
                 const actionTargetValue = draft.action.kind !== "unknown" ? draft.action.target : "";
+                const sourceOptions = withCurrent(sourceOptionsForTrigger(draft.trigger.kind, catalog), triggerSourceValue, catalog);
+                const targetOptions = withCurrent(targetOptionsForAction(draft.action.kind, catalog), actionTargetValue, catalog);
+                const stateInfo = draft.trigger.kind === "state" ? stateInfoOf(catalog.byId.get(draft.trigger.source)) : undefined;
+                const moreTriggers = (draft.original?.rule.triggers?.length ?? 1) - 1;
+                const moreActions = (draft.original?.rule.actions?.length ?? 1) - 1;
 
                 return (
                     <div key={`rule-editor-${ruleIndex}`} className="rounded-2xl border border-line-strong p-4 md:p-5">
@@ -94,7 +115,7 @@ export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRule
                                                 className={selectClassName}
                                                 value={draft.trigger.kind}
                                                 onChange={(event) => {
-                                                    const nextKind = event.target.value as "button" | "weekly" | "sun";
+                                                    const nextKind = event.target.value as "button" | "weekly" | "sun" | "state";
                                                     onChange(updateRule(drafts, ruleIndex, switchTriggerKind(draft, nextKind, catalog)));
                                                 }}
                                             >
@@ -102,6 +123,9 @@ export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRule
                                                 <option value="weekly">{t("ui_new.rule_editor.trigger_time")}</option>
                                                 {(catalog.sunSources.length > 0 || draft.trigger.kind === "sun") && (
                                                     <option value="sun">{t("ui_new.rule_editor.trigger_sun")}</option>
+                                                )}
+                                                {(catalog.stateSources.length > 0 || draft.trigger.kind === "state") && (
+                                                    <option value="state">{t("ui_new.rule_editor.trigger_state")}</option>
                                                 )}
                                             </select>
                                         </label>
@@ -122,6 +146,11 @@ export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRule
                                                                 namespace: draft.trigger.namespace
                                                             }
                                                         }));
+                                                        return;
+                                                    }
+
+                                                    if (draft.trigger.kind === "state") {
+                                                        onChange(updateRule(drafts, ruleIndex, {...draft, trigger: stateTrigger(catalog, event.target.value)}));
                                                         return;
                                                     }
 
@@ -150,7 +179,9 @@ export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRule
                                                 }}
                                             >
                                                 {sourceOptions.map((option) => (
-                                                    <option key={option.id} value={option.id}>{option.label}</option>
+                                                    <option key={option.id} value={option.id}>
+                                                        {draft.trigger.kind === "state" ? stateLabel(option, stateInfoOf(option)) : optionLabel(option)}
+                                                    </option>
                                                 ))}
                                             </select>
                                         </label>
@@ -181,6 +212,21 @@ export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRule
                                                     ))}
                                                 </select>
                                             </label>
+                                        </div>
+                                    )}
+
+                                    {draft.trigger.kind === "state" && stateInfo && (
+                                        <div>
+                                            <RuleStateTest
+                                                info={stateInfo}
+                                                test={draft.trigger.test}
+                                                mood="when"
+                                                onChange={(test) => {
+                                                    if (draft.trigger.kind !== "state") return;
+                                                    const property = stateInfo.kind === "event" ? draft.trigger.property : stateInfo.property;
+                                                    onChange(updateRule(drafts, ruleIndex, {...draft, trigger: {...draft.trigger, property, test}}));
+                                                }}
+                                            />
                                         </div>
                                     )}
 
@@ -279,6 +325,26 @@ export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRule
                                             </label>
                                         </div>
                                     )}
+                                    {moreTriggers > 0 && <p className="mt-3 text-sm text-ink-soft">{t("ui_new.rule_editor.more_triggers", {count: moreTriggers})}</p>}
+                                </div>
+
+                                <div className="grid gap-x-6 border-t pt-5 md:grid-cols-[6rem_1fr]">
+                                    <div className="text-xl font-semibold tracking-tight">{t("ui_new.rule_editor.only_if")}</div>
+                                    <div>
+                                        <RuleConditions
+                                            constraints={draft.constraints ?? []}
+                                            catalog={catalog}
+                                            onChange={(constraints) => onChange(updateRule(drafts, ruleIndex, {...draft, constraints}))}
+                                        />
+                                        <div className="mt-4 md:w-1/2 md:pr-1.5">
+                                            <DurationField
+                                                label={t("ui_new.rule_editor.delay")}
+                                                hint={t("ui_new.rule_editor.delay_hint")}
+                                                seconds={draft.delaySeconds ?? 0}
+                                                onChange={(delaySeconds) => onChange(updateRule(drafts, ruleIndex, {...draft, delaySeconds}))}
+                                            />
+                                        </div>
+                                    </div>
                                 </div>
 
                                 <div className="grid gap-x-6 border-t pt-5 md:grid-cols-[6rem_1fr] md:[&>*:not(:first-child)]:col-start-2">
@@ -290,13 +356,15 @@ export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRule
                                                 className={selectClassName}
                                                 value={draft.action.kind}
                                                 onChange={(event) => {
-                                                    const nextKind = event.target.value as "switchTimer" | "onState" | "level";
+                                                    const nextKind = event.target.value as "switchTimer" | "onState" | "level" | "setpoint" | "notify";
                                                     onChange(updateRule(drafts, ruleIndex, switchActionKind(draft, nextKind, catalog)));
                                                 }}
                                             >
                                                 <option value="onState">{t("ui_new.rule_editor.action_on_off")}</option>
                                                 <option value="switchTimer">{t("ui_new.rule_editor.action_switch_timer")}</option>
                                                 <option value="level">{t("ui_new.rule_editor.action_level")}</option>
+                                                <option value="setpoint">{t("ui_new.rule_editor.action_setpoint")}</option>
+                                                <option value="notify">{t("ui_new.rule_editor.action_notify")}</option>
                                             </select>
                                         </label>
 
@@ -372,7 +440,7 @@ export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRule
                                                 }}
                                             >
                                                 {targetOptions.map((option) => (
-                                                    <option key={option.id} value={option.id}>{option.label}</option>
+                                                    <option key={option.id} value={option.id}>{optionLabel(option)}</option>
                                                 ))}
                                             </select>
                                         </label>
@@ -488,30 +556,23 @@ export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRule
 
                                     {draft.action.kind === "notify" && (
                                         <div className="mt-3 grid gap-3">
-                                            <label className="flex flex-col gap-1 text-sm text-ink-soft">
-                                                {t("ui_new.rule_editor.message_optional")}
-                                                <input
-                                                    className={inputClassName}
-                                                    value={typeof draft.action.params.message === "string" ? draft.action.params.message : ""}
-                                                    onChange={(event) => {
-                                                        if (draft.action.kind !== "notify") return;
-                                                        onChange(updateRule(drafts, ruleIndex, {
-                                                            ...draft,
-                                                            action: {
-                                                                kind: "notify",
-                                                                target: draft.action.target,
-                                                                namespace: draft.action.namespace,
-                                                                params: {
-                                                                    ...draft.action.params,
-                                                                    message: event.target.value
-                                                                }
-                                                            }
-                                                        }));
-                                                    }}
-                                                />
-                                            </label>
+                                            {(["notificationBody", "customRecipients"] as const).map((param) => (
+                                                <label key={param} className="flex flex-col gap-1 text-sm text-ink-soft">
+                                                    {t(`ui_new.rule_editor.notify_${param}`)}
+                                                    <input
+                                                        className={inputClassName}
+                                                        value={draft.action.kind === "notify" ? text(draft.action.params[param]) : ""}
+                                                        onChange={(event) => {
+                                                            if (draft.action.kind !== "notify") return;
+                                                            const params = {...draft.action.params, [param]: constant(event.target.value)};
+                                                            onChange(updateRule(drafts, ruleIndex, {...draft, action: {...draft.action, params}}));
+                                                        }}
+                                                    />
+                                                </label>
+                                            ))}
                                         </div>
                                     )}
+                                    {moreActions > 0 && <p className="mt-3 text-sm text-ink-soft">{t("ui_new.rule_editor.more_actions", {count: moreActions})}</p>}
                                 </div>
                             </div>
                         )}
@@ -522,7 +583,7 @@ export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRule
                                     ? t("ui_new.rule_editor.trigger_sun_summary", {event: t(draft.trigger.event === "Sunrise" ? "ui_new.rule_editor.sun_rise" : "ui_new.rule_editor.sun_set"), offset: draft.trigger.offsetMinutes})
                                     : draft.trigger.kind === "weekly"
                                     ? t("ui_new.rule_editor.trigger_weekly_summary", {days: getDayMaskLabel(draft.trigger.dayOfWeek), time: draft.trigger.startTime})
-                                    : t("ui_new.rule_editor.trigger_button_summary")}
+                                    : draft.trigger.kind === "button" && t("ui_new.rule_editor.trigger_button_summary")}
                             </div>
                         )}
                     </div>

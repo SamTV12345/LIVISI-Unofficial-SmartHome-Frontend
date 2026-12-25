@@ -364,5 +364,14 @@
         "lastChanged": "1970-01-01T00:00:00Z"
       }
     }
+  },
+  {
+    "id": "b7e24d9a61c34c0f9a58d3f07c12e846",
+    "state": {
+      "isOpen": {
+        "value": false,
+        "lastChanged": "2024-07-30T05:12:44.120000+00:00"
+      }
+    }
   }
 ]
