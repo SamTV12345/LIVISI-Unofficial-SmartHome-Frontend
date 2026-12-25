@@ -26,6 +26,7 @@ const targetOptionsForAction = (kind: AutomationRuleDraft["action"]["kind"], cat
     if (kind === "onState" || kind === "switchTimer") return catalog.switchTargets;
     if (kind === "setpoint") return catalog.setpointTargets;
     if (kind === "level") return catalog.levelTargets;
+    if (kind === "shutter") return catalog.shutterTargets;
     if (kind === "notify") return catalog.notifyTargets;
     return catalog.options;
 };
@@ -356,7 +357,7 @@ export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRule
                                                 className={selectClassName}
                                                 value={draft.action.kind}
                                                 onChange={(event) => {
-                                                    const nextKind = event.target.value as "switchTimer" | "onState" | "level" | "setpoint" | "notify";
+                                                    const nextKind = event.target.value as "switchTimer" | "onState" | "level" | "setpoint" | "shutter" | "notify";
                                                     onChange(updateRule(drafts, ruleIndex, switchActionKind(draft, nextKind, catalog)));
                                                 }}
                                             >
@@ -364,6 +365,9 @@ export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRule
                                                 <option value="switchTimer">{t("ui_new.rule_editor.action_switch_timer")}</option>
                                                 <option value="level">{t("ui_new.rule_editor.action_level")}</option>
                                                 <option value="setpoint">{t("ui_new.rule_editor.action_setpoint")}</option>
+                                                {(catalog.shutterTargets.length > 0 || draft.action.kind === "shutter") && (
+                                                    <option value="shutter">{t("ui_new.rule_editor.action_shutter")}</option>
+                                                )}
                                                 <option value="notify">{t("ui_new.rule_editor.action_notify")}</option>
                                             </select>
                                         </label>
@@ -400,6 +404,10 @@ export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRule
                                                                 delaySeconds: draft.action.delaySeconds
                                                             }
                                                         }));
+                                                        return;
+                                                    }
+                                                    if (draft.action.kind === "shutter") {
+                                                        onChange(updateRule(drafts, ruleIndex, {...draft, action: {...draft.action, target: event.target.value, namespace: nextNamespace}}));
                                                         return;
                                                     }
                                                     if (draft.action.kind === "level") {
@@ -548,6 +556,28 @@ export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRule
                                                             ...draft,
                                                             action: {...draft.action, value: values[0]}
                                                         }));
+                                                    }}
+                                                />
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {draft.action.kind === "shutter" && (
+                                        <div className="mt-3 rounded-lg border border-line bg-surface p-3">
+                                            <div className="flex items-center justify-between gap-3 text-sm">
+                                                <span className="text-ink-soft">{t("ui_new.rule_editor.shutter_level")}</span>
+                                                <span className="font-semibold text-ink">{draft.action.value} %</span>
+                                            </div>
+                                            <div className="mt-3">
+                                                <SliderCDN
+                                                    min={0}
+                                                    max={100}
+                                                    step={1}
+                                                    variant="default"
+                                                    value={[draft.action.value]}
+                                                    onValueChange={([value]) => {
+                                                        if (draft.action.kind !== "shutter") return;
+                                                        onChange(updateRule(drafts, ruleIndex, {...draft, action: {...draft.action, value}}));
                                                     }}
                                                 />
                                             </div>

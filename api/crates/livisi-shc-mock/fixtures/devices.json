@@ -393,5 +393,54 @@
       "type": "TWindowId",
       "typeCategory": "TCWindowId"
     }
+  },
+  {
+    "manufacturer": "RWE",
+    "type": "WMD",
+    "version": "1.0",
+    "product": "CosipDevices.RWE",
+    "serialNumber": "914130004712",
+    "id": "c2f0a7b14d8e4a63b5d91e7f3a086c24",
+    "location": "/location/07a8d67ab1d74b5894d536f056b93cb4",
+    "config": {
+      "name": "Bewegungsmelder Büro",
+      "protocolId": "Cosip",
+      "timeOfAcceptance": "2020-04-18T09:52:10.790000+00:00",
+      "timeOfDiscovery": "2020-04-18T09:51:35.025000+00:00",
+      "pairedSince": null
+    },
+    "volatile": null,
+    "capabilities": [
+      "/capability/9e6b3d50c1f247a88d2475ab60f3e91c",
+      "/capability/1f8c5a2e7b9d4036a4e0c97d53b6f812"
+    ],
+    "tags": {
+      "type": "TMotionDetectorIdTag",
+      "typeCategory": "TCMotionIdTag"
+    }
+  },
+  {
+    "manufacturer": "RWE",
+    "type": "ISR2",
+    "version": "1.0",
+    "product": "CosipDevices.RWE",
+    "serialNumber": "914130004713",
+    "id": "d85b1e39f6a04c7291c3e8a50f7d2b46",
+    "location": "/location/07a8d67ab1d74b5894d536f056b93cb4",
+    "config": {
+      "name": "Rollladen Büro",
+      "protocolId": "Cosip",
+      "timeOfAcceptance": "2020-04-18T09:52:10.790000+00:00",
+      "timeOfDiscovery": "2020-04-18T09:51:35.025000+00:00",
+      "pairedSince": null
+    },
+    "volatile": null,
+    "capabilities": [
+      "/capability/7ad3f9c06e5b41d2b8a7140e92cf653d"
+    ],
+    "tags": {
+      "type": "TRollershutterId",
+      "typeCategory": "TCRollershutterId"
+    }
   }
 ]

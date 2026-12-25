@@ -42,6 +42,7 @@ export type CapabilityCatalog = {
     switchTargets: CapabilityOption[],
     setpointTargets: CapabilityOption[],
     levelTargets: CapabilityOption[],
+    shutterTargets: CapabilityOption[],
     notifyTargets: CapabilityOption[]
 };
 
@@ -131,6 +132,16 @@ export type RuleActionLevel = {
     value: number
 };
 
+/** A roller shutter; 100 is fully open. */
+export type RuleActionShutter = {
+    kind: "shutter",
+    target: string,
+    namespace: string,
+    value: number,
+    /** How it drives there: in one go or step by step. */
+    params: Record<string, unknown>
+};
+
 type RuleActionNotify = {
     kind: "notify",
     target: string,
@@ -143,7 +154,7 @@ type RuleActionUnknown = {
     rawActions: InteractionAction[]
 };
 
-export type RuleActionDraft = RuleActionSwitchTimer | RuleActionOnState | RuleActionSetpoint | RuleActionLevel | RuleActionNotify | RuleActionUnknown;
+export type RuleActionDraft = RuleActionSwitchTimer | RuleActionOnState | RuleActionSetpoint | RuleActionLevel | RuleActionShutter | RuleActionNotify | RuleActionUnknown;
 
 export type AutomationRuleDraft = {
     id?: string,

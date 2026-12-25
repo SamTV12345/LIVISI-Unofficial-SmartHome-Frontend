@@ -132,6 +132,15 @@ const buildAction = (draft: RuleActionDraft, catalog: CapabilityCatalog): Intera
         }];
     }
 
+    if (draft.kind === "shutter") {
+        return [{
+            type: "SetStateWithBehavior",
+            namespace: chooseActionNamespace(draft.target, draft.namespace, catalog),
+            target: withCapabilityPrefix(draft.target),
+            params: {...draft.params, shutterLevel: constant(Math.min(100, Math.max(0, Math.round(draft.value))))}
+        }];
+    }
+
     if (draft.kind === "notify") {
         return [{
             type: "SendNotification",

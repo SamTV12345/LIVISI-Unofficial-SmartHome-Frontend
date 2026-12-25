@@ -164,3 +164,25 @@ test("a heating plan is created for a room and divided into single days", async 
     await page.reload();
     await expect(page.getByRole("combobox", {name: "How the days are divided"})).toHaveValue("single");
 });
+
+test("the light goes on when somebody moves", async ({page, request}) => {
+    await create(page, "Office light", "Light on motion (2 minutes)");
+    const [created] = await mock(request).requestsTo("POST", "/interaction");
+    const [rule] = (created.body as Scenario).rules;
+    expect(rule.triggers).toEqual([{type: "Event", eventType: "MotionDetected", source: "/capability/9e6b3d50c1f247a88d2475ab60f3e91c", conditions: []}]);
+    expect(rule.actions[0]).toMatchObject({type: "SwitchOnWithOffTimer", params: {switchOffDelayTime: constant(120)}});
+    await expect(page.getByText("detects motion")).toBeVisible();
+});
+
+test("shutters open in the morning and close after sunset", async ({page, request}) => {
+    const id = await create(page, "Office shutters", "Shutters up in the morning (07:00), down in the evening");
+    await expect(page.getByRole("combobox", {name: "Action"}).first()).toHaveValue("shutter");
+    // The evening one stops above the sill.
+    await page.getByRole("slider").last().press("ArrowRight");
+    const {rules} = await save(page, request, id);
+    expect(rules.map((rule) => rule.triggers[0].subtype)).toEqual(["WeeklyTrigger", "Sunset"]);
+    expect(rules.map((rule) => rule.actions[0])).toMatchObject([100, 1].map((value) => ({
+        type: "SetStateWithBehavior", namespace: "CosipDevices.RWE", target: "/capability/7ad3f9c06e5b41d2b8a7140e92cf653d",
+        params: {shutterLevel: constant(value), stepDriveTime: constant(100), shutterControlBehavior: constant("Normal")}
+    })));
+});

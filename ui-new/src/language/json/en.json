@@ -81,7 +81,9 @@
       "freeze_time": "Pause after running",
       "freeze_time_hint": "For this long after a run the scenario does not react to any trigger.",
       "template_heatingPlan": "Heating plan for a room",
-      "template_windowReduction": "Window reduction"
+      "template_windowReduction": "Window reduction",
+      "template_motionLight": "Light on motion (2 minutes)",
+      "template_shutters": "Shutters up in the morning (07:00), down in the evening"
     },
     "common": {
       "active": "Active",
@@ -716,7 +718,9 @@
       "action_setpoint": "Set temperature",
       "action_notify": "Send a message",
       "notify_notificationBody": "Message",
-      "notify_customRecipients": "Recipient"
+      "notify_customRecipients": "Recipient",
+      "action_shutter": "Move roller shutter",
+      "shutter_level": "Position (100 % is open)"
     },
     "services": {
       "available_services_description": "Available services on this controller.",
@@ -1367,6 +1371,11 @@
       "windows": "Windows and doors",
       "climates": "Heating",
       "nothing_chosen": "Please choose at least one window and one heating."
+    },
+    "activity_log": {
+      "title": "Record activity",
+      "hint": "The controller then keeps what the device does. The histories are made from it.",
+      "failed": "The recording could not be changed."
     }
   }
 }

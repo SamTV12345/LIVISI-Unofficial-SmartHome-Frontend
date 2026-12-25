@@ -1932,7 +1932,9 @@
       "freeze_time": "Pause nach der Ausführung",
       "freeze_time_hint": "So lange reagiert das Szenario nach einem Durchlauf auf keinen Auslöser mehr.",
       "template_heatingPlan": "Heizplan für einen Raum",
-      "template_windowReduction": "Fensterabsenkung"
+      "template_windowReduction": "Fensterabsenkung",
+      "template_motionLight": "Licht bei Bewegung (2 Minuten)",
+      "template_shutters": "Rollläden morgens hoch (07:00), abends runter"
     },
     "common": {
       "active": "Aktiv",
@@ -2611,7 +2613,9 @@
       "action_setpoint": "Temperatur einstellen",
       "action_notify": "Nachricht senden",
       "notify_notificationBody": "Nachricht",
-      "notify_customRecipients": "Empfänger"
+      "notify_customRecipients": "Empfänger",
+      "action_shutter": "Rollladen fahren",
+      "shutter_level": "Position (100 % ist offen)"
     },
     "services": {
       "available_services_description": "Verfügbare Dienste dieser Zentrale.",
@@ -3218,6 +3222,11 @@
       "windows": "Fenster und Türen",
       "climates": "Heizung",
       "nothing_chosen": "Bitte mindestens ein Fenster und eine Heizung auswählen."
+    },
+    "activity_log": {
+      "title": "Aktivitäten aufzeichnen",
+      "hint": "Die Zentrale merkt sich dann, was das Gerät tut. Daraus entstehen die Verläufe.",
+      "failed": "Die Aufzeichnung konnte nicht geändert werden."
     }
   }
 }

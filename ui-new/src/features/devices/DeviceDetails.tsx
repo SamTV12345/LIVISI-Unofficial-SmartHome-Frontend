@@ -3,6 +3,7 @@ import {Link} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {Notice} from "@/components/ui/Notice";
 import {DeviceIcon} from "@/features/devices/DeviceIcon";
+import {ActivityLog} from "@/features/devices/ActivityLog";
 import {EditDevice} from "@/features/devices/EditDevice";
 import {DeviceControls} from "@/features/devices/controls/DeviceControls";
 import {climateOf, isOn, kindOf, problemOf} from "@/features/devices/deviceModel";
@@ -63,6 +64,7 @@ export const DeviceDetails = ({device, corner}: DeviceDetailsProps) => {
             </div>)}
         </dl>
         {editing && <EditDevice device={device}/>}
+        {editing && <ActivityLog device={device}/>}
         <div className="flex gap-2.5">
             <button type="button" aria-expanded={editing} onClick={() => setEditing(!editing)} className={LINK}>
                 {t(editing ? "ui_new.device_panel.edit_close" : "ui_new.device_panel.edit")}

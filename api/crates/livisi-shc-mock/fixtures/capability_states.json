@@ -373,5 +373,32 @@
         "lastChanged": "2024-07-30T05:12:44.120000+00:00"
       }
     }
+  },
+  {
+    "id": "9e6b3d50c1f247a88d2475ab60f3e91c",
+    "state": {
+      "motionDetectedCount": {
+        "value": 12,
+        "lastChanged": "2024-07-30T05:12:44.120000+00:00"
+      }
+    }
+  },
+  {
+    "id": "1f8c5a2e7b9d4036a4e0c97d53b6f812",
+    "state": {
+      "luminance": {
+        "value": 35,
+        "lastChanged": "2024-07-30T05:12:44.120000+00:00"
+      }
+    }
+  },
+  {
+    "id": "7ad3f9c06e5b41d2b8a7140e92cf653d",
+    "state": {
+      "shutterLevel": {
+        "value": 100,
+        "lastChanged": "2024-07-30T05:12:44.120000+00:00"
+      }
+    }
   }
 ]

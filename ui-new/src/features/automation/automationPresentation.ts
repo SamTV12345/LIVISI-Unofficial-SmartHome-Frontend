@@ -50,6 +50,7 @@ const EVENT_TYPE_LABELS: Record<string, string> = {
 const ACTION_TYPE_LABELS: Record<string, string> = {
     SwitchOnWithOffTimer: "Einschalten mit Abschalttimer",
     SetState: "Status setzen",
+    SetStateWithBehavior: "Rollladen fahren",
     SendNotification: "Benachrichtigung senden",
     SetTrigger: "Auslöser setzen",
     Execute: "Ausführen"

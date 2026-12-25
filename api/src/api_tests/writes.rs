@@ -331,9 +331,7 @@ async fn a_device_found_by_the_search_is_added_with_post_and_shows_up_in_the_cac
 #[tokio::test]
 async fn capability_settings_change_on_the_shc_and_everything_else_of_it_stays() {
     let gateway = Gateway::start().await;
-    let mut capabilities = gateway.mock.capabilities();
-    // The controller's reference wants it on a PUT; the fixture leaves it out.
-    capabilities[0]["class"] = json!("Actuator");
+    let capabilities = gateway.mock.capabilities();
     let id = capabilities[0]["id"].as_str().unwrap().to_string();
     gateway.mock.set_capabilities(capabilities);
     let stored = assert_ok(gateway.get(&format!("/capability/{id}")).await);

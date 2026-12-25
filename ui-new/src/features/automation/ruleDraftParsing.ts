@@ -182,6 +182,11 @@ const parseActionDraft = (rule: InteractionRule): RuleActionDraft => {
         if (typeof value === "boolean") return {kind: "onState", target: targetId, namespace, value};
     }
 
+    if (actionType === "SetStateWithBehavior") {
+        const value = asNumber(asRecord(params.shutterLevel)?.value);
+        if (value !== undefined) return {kind: "shutter", target: targetId, namespace, value, params};
+    }
+
     if (actionType === "SendNotification") return {kind: "notify", target: targetId, namespace, params};
 
     if (actionType === "SetState") {

@@ -1,4 +1,4 @@
-import type {AutomationRuleDraft, CapabilityCatalog, RuleActionDraft, RuleActionLevel, RuleTriggerDraft, RuleTriggerState} from "@/features/automation/ruleDraftTypes";
+import type {AutomationRuleDraft, CapabilityCatalog, RuleActionDraft, RuleActionLevel, RuleActionShutter, RuleTriggerDraft, RuleTriggerState} from "@/features/automation/ruleDraftTypes";
 import {LEVEL_RANGES, SUN_NAMESPACE, SUN_OFFSET} from "@/features/automation/ruleDraftTypes";
 import {defaultTest, stateInfoOf, testProblem} from "@/features/automation/ruleStates";
 import {constant, readConstant} from "@/features/automation/ruleFunctions";
@@ -17,6 +17,7 @@ const defaultTargetForAction = (kind: RuleActionDraft["kind"], catalog: Capabili
     if (kind === "switchTimer" || kind === "onState") return catalog.switchTargets[0]?.id ?? catalog.options[0]?.id ?? "";
     if (kind === "setpoint") return catalog.setpointTargets[0]?.id ?? catalog.options[0]?.id ?? "";
     if (kind === "level") return catalog.levelTargets[0]?.id ?? catalog.options[0]?.id ?? "";
+    if (kind === "shutter") return catalog.shutterTargets[0]?.id ?? "";
     if (kind === "notify") return catalog.notifyTargets[0]?.id ?? catalog.options[0]?.id ?? "";
     return catalog.options[0]?.id ?? "";
 };
@@ -96,7 +97,12 @@ export const levelDraft = (catalog: CapabilityCatalog, target: string, namespace
     return {kind: "level", target, namespace, property, value: LEVEL_RANGES[property].max};
 };
 
-export const switchActionKind = (draft: AutomationRuleDraft, kind: "switchTimer" | "onState" | "setpoint" | "level" | "notify", catalog: CapabilityCatalog): AutomationRuleDraft => {
+/** The way the original app starts: straight to the position, not in steps. */
+export const shutterDraft = (target: string, namespace: string, value: number): RuleActionShutter => ({
+    kind: "shutter", target, namespace, value, params: {stepDriveTime: constant(100), shutterControlBehavior: constant("Normal")}
+});
+
+export const switchActionKind = (draft: AutomationRuleDraft, kind: "switchTimer" | "onState" | "setpoint" | "level" | "shutter" | "notify", catalog: CapabilityCatalog): AutomationRuleDraft => {
     const target = defaultTargetForAction(kind, catalog);
     const namespace = catalog.byId.get(target)?.namespace ?? "core.RWE";
 
@@ -109,6 +115,8 @@ export const switchActionKind = (draft: AutomationRuleDraft, kind: "switchTimer"
                     ? {kind, target, namespace, temperature: 20}
                     : kind === "level"
                         ? levelDraft(catalog, target, namespace)
+                        : kind === "shutter"
+                        ? shutterDraft(target, namespace, 100)
                         : {kind, target, namespace, params: {sendLimitCount: constant(MESSAGE_LIMIT.count), sendLimitInterval: constant(MESSAGE_LIMIT.interval)}};
 
     return {
@@ -172,6 +180,7 @@ export const validateAutomationRuleDrafts = (drafts: AutomationRuleDraft[]): str
             const {min, max} = LEVEL_RANGES[draft.action.property];
             if (draft.action.value < min || draft.action.value > max) return `Regel ${index + 1}: Wert ausserhalb ${min}-${max}.`;
         }
+        if (draft.action.kind === "shutter" && !draft.action.target) return `Regel ${index + 1}: Kein Zielgerät gewählt.`;
         if (draft.action.kind === "notify") {
             if (!draft.action.target) return `Regel ${index + 1}: Kein Benachrichtigungsziel gewählt.`;
             if (!hasText(draft.action.params.notificationBody)) return `Regel ${index + 1}: Die Nachricht ist leer.`;

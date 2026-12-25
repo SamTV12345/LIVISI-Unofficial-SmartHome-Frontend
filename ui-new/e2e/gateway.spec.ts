@@ -19,7 +19,7 @@ test("the root leads to the embedded UI", async ({page}) => {
 
 test("the gateway logged in at the controller and passes its data on", async ({request}) => {
     const devices = await (await request.get("/device")).json();
-    expect(Object.keys(devices)).toHaveLength(17);
+    expect(Object.keys(devices)).toHaveLength(19);
     const locations = await (await request.get("/location")).json();
     expect(locations.map((l: {config: {name: string}}) => l.config.name)).toContain("Wintergarten");
     expect((await request.get("/status")).ok()).toBe(true);

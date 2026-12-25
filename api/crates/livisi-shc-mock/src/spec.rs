@@ -42,6 +42,12 @@ fn documents() -> &'static HashMap<&'static str, Document> {
                 {
                     properties["additionalProperties"] = json!(true);
                 }
+                // "class" is read-only, so no request needs it, and the recorded controller sends none.
+                if let Some(Value::Array(required)) =
+                    root.pointer_mut("/components/schemas/capability/required")
+                {
+                    required.retain(|field| field != "class");
+                }
                 (*name, Document { root })
             })
             .collect()

@@ -81,7 +81,9 @@
       "freeze_time": "Pause après l'exécution",
       "freeze_time_hint": "Pendant ce temps, le scénario ne réagit à aucun déclencheur après une exécution.",
       "template_heatingPlan": "Programme de chauffage pour une pièce",
-      "template_windowReduction": "Réduction fenêtre ouverte"
+      "template_windowReduction": "Réduction fenêtre ouverte",
+      "template_motionLight": "Lumière sur mouvement (2 minutes)",
+      "template_shutters": "Volets levés le matin (07:00), baissés le soir"
     },
     "common": {
       "active": "Actif",
@@ -709,7 +711,9 @@
       "action_setpoint": "Régler la température",
       "action_notify": "Envoyer un message",
       "notify_notificationBody": "Message",
-      "notify_customRecipients": "Destinataire"
+      "notify_customRecipients": "Destinataire",
+      "action_shutter": "Déplacer le volet roulant",
+      "shutter_level": "Position (100 % = ouvert)"
     },
     "services": {
       "available_services_description": "Services disponibles sur cette centrale.",
@@ -1367,6 +1371,11 @@
       "windows": "Fenêtres et portes",
       "climates": "Chauffage",
       "nothing_chosen": "Veuillez choisir au moins une fenêtre et un chauffage."
+    },
+    "activity_log": {
+      "title": "Enregistrer l'activité",
+      "hint": "La centrale garde alors ce que fait l'appareil. Les historiques en sont issus.",
+      "failed": "L'enregistrement n'a pas pu être modifié."
     }
   }
 }
