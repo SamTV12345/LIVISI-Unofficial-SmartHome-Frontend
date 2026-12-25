@@ -15,7 +15,7 @@ type NewLocationProps = {type: string, onCancel: () => void, onCreated: (id: str
 const NewLocation = ({type, onCancel, onCreated}: NewLocationProps) => {
     const {t} = useTranslation();
     const locations = useAllThings().locations ?? [];
-    const create = apiQueryClient.useMutation("post", "/location");
+    const create = apiQueryClient.useMutation("post", "/location", {meta: {failed: t("ui_new.add_device.location_failed")}});
     const [name, setName] = useState(t(`ui_new.location_types.${type}`));
     const [duplicate, setDuplicate] = useState(false);
 
@@ -45,7 +45,6 @@ const NewLocation = ({type, onCancel, onCreated}: NewLocationProps) => {
                 }}/>
             </label>
             {duplicate && <Notice tone="alarm">{t("ui_new.add_device.location_duplicate")}</Notice>}
-            {create.isError && <Notice tone="alarm">{t("ui_new.add_device.location_failed")}</Notice>}
             <div className="flex flex-col gap-2 sm:flex-row">
                 <PrimaryButton type="submit" filled disabled={!name.trim() || create.isPending}>{t("ui_new.add_device.ok")}</PrimaryButton>
                 <PrimaryButton onClick={onCancel}>{t("ui_new.add_device.cancel")}</PrimaryButton>

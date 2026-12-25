@@ -20,14 +20,15 @@ export const ShutterControl = ({device}: {device: Device}) => {
     const level = numberState(device, "shutterLevel");
     // ponytail: device.product is the namespace (same CoSIP actuator family as the switch). Adjust here if a real ISR2 rejects it.
     const namespace = device.product;
-    const {value, setValue, failed} = useCapabilitySetting({
+    const {value, setValue} = useCapabilitySetting({
+        failedText: t("ui_new.shutter.position_save_failed"),
         capabilityId: level?.capabilityId,
         namespace,
         property: "shutterLevel",
         serverValue: level?.value,
         transform: Math.round
     });
-    const ramp = useAction();
+    const ramp = useAction({failed: t("ui_new.shutter.move_failed")});
     if (!level) return null;
 
     const move = ({type, direction}: typeof MOVES[number]) => ramp.mutate(actionRequest({
@@ -47,8 +48,5 @@ export const ShutterControl = ({device}: {device: Device}) => {
             ))}
         </div>
         <LevelSlider label={t("ui_new.shutter.position")} shown={formatPercent(value)} min={0} max={100} value={value} onChange={setValue}/>
-        {(failed || ramp.isError) && <p role="alert" className="text-sm text-alarm-text">
-            {t(failed ? "ui_new.shutter.position_save_failed" : "ui_new.shutter.move_failed")}
-        </p>}
     </div>;
 };

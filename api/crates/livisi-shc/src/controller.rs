@@ -40,8 +40,8 @@ impl ShcController {
     }
 }
 
-fn failed(error: impl std::fmt::Display) -> ControllerError {
-    ControllerError(error.to_string())
+fn failed(error: impl Into<ControllerError>) -> ControllerError {
+    error.into()
 }
 
 #[async_trait]
@@ -106,7 +106,7 @@ impl Controller for ShcController {
         self.api.home.get_home_setup().await.map_err(failed)
     }
 
-    async fn update_home_setup(&self, setup: &HomeSetupResponse) -> ControllerResult<u16> {
+    async fn update_home_setup(&self, setup: &HomeSetupResponse) -> ControllerResult<()> {
         self.api.home.update_home_setup(setup).await.map_err(failed)
     }
 
@@ -130,24 +130,20 @@ impl Controller for ShcController {
             .map_err(failed)
     }
 
-    async fn delete_message(&self, id: String) -> ControllerResult<bool> {
-        let response = self
-            .api
+    async fn delete_message(&self, id: String) -> ControllerResult<()> {
+        self.api
             .messages
             .delete_message_by_id(id)
             .await
-            .map_err(failed)?;
-        Ok(response.status().is_success())
+            .map_err(failed)
     }
 
-    async fn mark_message_read(&self, id: String, read: MessageRead) -> ControllerResult<bool> {
-        let response = self
-            .api
+    async fn mark_message_read(&self, id: String, read: MessageRead) -> ControllerResult<()> {
+        self.api
             .messages
             .update_mesage_read(id, read)
             .await
-            .map_err(failed)?;
-        Ok(response.status().is_success())
+            .map_err(failed)
     }
 
     async fn locations(&self) -> ControllerResult<Vec<LocationResponse>> {
@@ -307,7 +303,7 @@ impl Controller for ShcController {
         self.api.email.get_email_settings().await.map_err(failed)
     }
 
-    async fn update_email_settings(&self, email: &EmailAPI) -> ControllerResult<u16> {
+    async fn update_email_settings(&self, email: &EmailAPI) -> ControllerResult<()> {
         self.api
             .email
             .update_email_settings(email)

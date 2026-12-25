@@ -5,6 +5,7 @@ import {PageComponent} from "@/components/ui/PageComponent";
 import {ModernSection} from "@/components/ui/ModernSurface";
 import {PrimaryButton} from "@/components/ui/PrimaryButton";
 import {PageSkeleton} from "@/app/layout/PageSkeleton";
+import {showFailure} from "@/lib/api/failure";
 import {apiQueryClient} from "@/lib/api/openapiClient";
 import {queryClient} from "@/app/queryClient";
 import {RestoreDeviceList} from "@/features/settings/restore/RestoreDeviceList";
@@ -13,6 +14,7 @@ import {countOf, nextToReset, problemCode, scenariosToShow, scenariosWaiting, st
 
 // While the controller looks for devices, the page asks again for what it found.
 const RUNNING_POLL_MS = 2000;
+const NOTHING_TO_RESTORE = "NOTHING_TO_RESTORE";
 
 const KeysHint = () => {
     const {t} = useTranslation();
@@ -50,11 +52,18 @@ const RestorePageContent = () => {
         refetchInterval: (query) => (query.state.data?.running ? RUNNING_POLL_MS : false)
     });
     const accept = (next: RestoreState) => queryClient.setQueryData(key, next);
-    const start = apiQueryClient.useMutation("post", "/restore/start", {onSuccess: accept});
-    const stop = apiQueryClient.useMutation("post", "/restore/stop", {onSuccess: accept});
+    const start = apiQueryClient.useMutation("post", "/restore/start", {
+        meta: {failed: false},
+        onSuccess: accept,
+        // That there is nothing to restore is no failure; the page says it.
+        onError: (startError) => {
+            if (problemCode(startError) !== NOTHING_TO_RESTORE) showFailure(t("ui_new.restore.start_failed"), startError);
+        }
+    });
+    const stop = apiQueryClient.useMutation("post", "/restore/stop", {onSuccess: accept, meta: {failed: t("ui_new.restore.stop_failed")}});
 
     const problem = problemCode(error);
-    const startProblem = start.error ? (problemCode(start.error) ?? "OTHER") : undefined;
+    const nothingToRestore = problemCode(start.error) === NOTHING_TO_RESTORE;
     const state = data;
     const stage = state ? stageOf(state) : "plan";
     const open = state?.open ?? 0;
@@ -92,9 +101,7 @@ const RestorePageContent = () => {
                 <KeysHint/>
                 <ModernSection title={t("ui_new.restore.plan_title")} description={t("ui_new.restore.plan_description")}>
                     <RestoreDeviceList devices={state.devices}/>
-                    {startProblem && <p role="alert" className="mt-3 text-sm text-alarm-text">
-                        {startProblem === "NOTHING_TO_RESTORE" ? t("ui_new.restore.nothing_to_restore") : t("ui_new.restore.start_failed")}
-                    </p>}
+                    {nothingToRestore && <p role="alert" className="mt-3 text-sm text-alarm-text">{t("ui_new.restore.nothing_to_restore")}</p>}
                     <div className="mt-4">
                         <PrimaryButton filled disabled={start.isPending || !canStart} onClick={() => start.mutate({})}>
                             <RotateCcw size={14} className="mr-2 inline" aria-hidden/>{t("ui_new.restore.start")}
@@ -109,7 +116,6 @@ const RestorePageContent = () => {
                     <NextDevice state={state}/>
                     <div className="mt-4">
                         <PrimaryButton disabled={stop.isPending} onClick={() => stop.mutate({})}>{t("ui_new.restore.stop")}</PrimaryButton>
-                        {stop.isError && <p role="alert" className="mt-2 text-sm text-alarm-text">{t("ui_new.restore.stop_failed")}</p>}
                     </div>
                 </ModernSection>
                 <ModernSection title={t("ui_new.restore.progress_title")}>

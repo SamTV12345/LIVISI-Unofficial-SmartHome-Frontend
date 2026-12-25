@@ -43,31 +43,31 @@ const useDescription = ({automation, lookup}: AutomationRowProps): string => {
 export const AutomationRow = ({automation, lookup}: AutomationRowProps) => {
     const {t} = useTranslation();
     const description = useDescription({automation, lookup});
-    const save = apiQueryClient.useMutation("put", "/interaction/{id}");
-    const trigger = apiQueryClient.useMutation("post", "/interaction/{id}/trigger");
+    const save = apiQueryClient.useMutation("put", "/interaction/{id}", {meta: {failed: t("ui_new.automation.save_failed")}});
+    const trigger = apiQueryClient.useMutation("post", "/interaction/{id}/trigger", {meta: {failed: t("ui_new.automation.trigger_failed")}});
     const [on, showOn] = useOptimistic(isAutomationOn(automation));
     const [pending, startTransition] = useTransition();
-    const [message, setMessage] = useState<{text: string, failed: boolean}>();
+    const [started, setStarted] = useState(false);
     const name = automation.name ?? automation.id;
     const path = {params: {path: {id: automation.id}}};
 
     const turn = (next: boolean) => startTransition(async () => {
         showOn(next);
+        setStarted(false);
         const switched = withAutomationSwitched(automation, next);
         try {
             await save.mutateAsync({...path, body: switched});
             remember(switched);
-            setMessage(undefined);
         } catch {
-            setMessage({text: t("ui_new.automation.save_failed"), failed: true});
+            // Told by a toast; thrown on, it would end in the error page.
         }
     });
     const run = () => startTransition(async () => {
         try {
             await trigger.mutateAsync(path);
-            setMessage({text: t("ui_new.automation.trigger_success"), failed: false});
+            setStarted(true);
         } catch {
-            setMessage({text: t("ui_new.automation.trigger_failed"), failed: true});
+            setStarted(false);
         }
     });
 
@@ -76,7 +76,7 @@ export const AutomationRow = ({automation, lookup}: AutomationRowProps) => {
             <span className={cn("block font-semibold group-hover:underline", !on && "text-ink-soft")}>{name}</span>
             <span className="line-clamp-2 text-sm text-ink-soft">{description}</span>
         </Link>
-        {message && <span role={message.failed ? "alert" : "status"} className={cn("text-right text-sm font-semibold", message.failed ? "text-alarm-text" : "text-ok-ink")}>{message.text}</span>}
+        {started && <span role="status" className="text-right text-sm font-semibold text-ok-ink">{t("ui_new.automation.trigger_success")}</span>}
         <button type="button" disabled={pending} onClick={run} aria-label={t("ui_new.automation.run_now", {name})} title={t("ui_new.automation.execute_now")} className="grid size-11 shrink-0 place-items-center rounded-xl text-ink-soft hover:bg-surface-soft hover:text-ink disabled:opacity-50">
             <Play size={20} aria-hidden/>
         </button>

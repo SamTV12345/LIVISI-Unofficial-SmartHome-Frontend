@@ -11,6 +11,7 @@ export const CopyScenario = ({interaction}: {interaction: Interaction}) => {
     const {t} = useTranslation();
     const navigate = useNavigate();
     const copy = apiQueryClient.useMutation("post", "/interaction", {
+        meta: {failed: t("ui_new.automation.copy_failed")},
         onSuccess: (created) => {
             void invalidateAllThings();
             const id = (created as {id?: string} | undefined)?.id;
@@ -25,6 +26,5 @@ export const CopyScenario = ({interaction}: {interaction: Interaction}) => {
                        onClick={() => copy.mutate({body: buildScenarioCopy(interaction, t("ui_new.automation.copy_suffix"))})}>
             {t("ui_new.automation.copy")}
         </PrimaryButton>
-        {copy.isError && <p className="text-sm text-alarm-text" role="alert">{t("ui_new.automation.copy_failed")}</p>}
     </div>;
 };

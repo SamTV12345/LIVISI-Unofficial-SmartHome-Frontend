@@ -13,7 +13,7 @@ export type PluginAnswer = {resultCode?: string, properties?: Record<string, unk
 
 /** Sends an action to a plugin's driver on the controller; what it answers says whether it worked. */
 export const usePluginAction = () => {
-    const {mutateAsync} = useAction();
+    const {mutateAsync} = useAction({failed: false});
     return useCallback(async ({params = {}, ...action}: PluginAction) =>
         await mutateAsync(actionRequest({
             id: newActionId(),

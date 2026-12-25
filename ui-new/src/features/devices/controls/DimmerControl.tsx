@@ -10,7 +10,8 @@ export const DimmerControl = ({device}: {device: Device}) => {
     const {t} = useTranslation();
     const level = numberState(device, "dimLevel");
     // ponytail: same CoSIP actuator family as the switch, so device.product ("CosipDevices.RWE") is the namespace. Adjust here if a real ISD2 rejects it.
-    const {value, setValue, failed} = useCapabilitySetting({
+    const {value, setValue} = useCapabilitySetting({
+        failedText: t("ui_new.dimmer.save_failed"),
         capabilityId: level?.capabilityId,
         namespace: device.product,
         property: "dimLevel",
@@ -21,6 +22,5 @@ export const DimmerControl = ({device}: {device: Device}) => {
     return <div className="flex flex-col gap-4">
         <SwitchControl device={device}/>
         <LevelSlider label={t("ui_new.dimmer.brightness")} shown={formatPercent(value)} min={0} max={100} value={value} onChange={setValue}/>
-        {failed && <p role="alert" className="text-sm text-alarm-text">{t("ui_new.dimmer.save_failed")}</p>}
     </div>;
 };

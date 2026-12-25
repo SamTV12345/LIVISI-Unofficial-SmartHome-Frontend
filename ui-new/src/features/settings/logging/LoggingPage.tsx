@@ -39,6 +39,7 @@ const LoggingPageContent = () => {
     const [done, setDone] = useState(false);
 
     const raise = apiQueryClient.useMutation("post", "/shc/logging", {
+        meta: {failed: t("ui_new.logging.failed")},
         onSuccess: () => setDone(true)
     });
 
@@ -85,7 +86,6 @@ const LoggingPageContent = () => {
                         </label>
                     </>}
 
-                    {raise.isError && <p className="text-sm text-alarm-text" role="alert">{t("ui_new.logging.failed")}</p>}
                     {done && <p className="text-sm text-ok-ink" role="status">{t("ui_new.logging.done")}</p>}
                     <PrimaryButton status="success" filled
                                    disabled={raise.isPending || (target === "core" && minutes <= 0)}

@@ -18,8 +18,8 @@ use crate::domain::events::{ConfigRefreshed, HomeEvent};
 use crate::domain::hash::HashResponse;
 use crate::domain::home_setup::HomeSetupResponse;
 use crate::domain::interaction::InteractionResponse;
-use crate::domain::local_token::LocalTokenResponse;
 use crate::domain::livisi_response_type::LivisResponseType;
+use crate::domain::local_token::LocalTokenResponse;
 use crate::domain::location::LocationResponse;
 use crate::domain::message::{MessageRead, MessageResponse};
 use crate::domain::relationship::RelationshipResponse;
@@ -179,7 +179,7 @@ impl HomeService {
     }
 
     /// Writes the home setup (name, country, size of the home …) to the controller.
-    pub async fn update_home_setup(&self, setup: HomeSetupResponse) -> ControllerResult<u16> {
+    pub async fn update_home_setup(&self, setup: HomeSetupResponse) -> ControllerResult<()> {
         self.controller.update_home_setup(&setup).await
     }
 
@@ -264,11 +264,11 @@ impl HomeService {
         self.controller.message(id).await
     }
 
-    pub async fn delete_message(&self, id: String) -> ControllerResult<bool> {
+    pub async fn delete_message(&self, id: String) -> ControllerResult<()> {
         self.controller.delete_message(id).await
     }
 
-    pub async fn mark_message_read(&self, id: String, read: bool) -> ControllerResult<bool> {
+    pub async fn mark_message_read(&self, id: String, read: bool) -> ControllerResult<()> {
         self.controller
             .mark_message_read(id, MessageRead { read })
             .await
@@ -416,12 +416,10 @@ impl HomeService {
 
     /// Hands the e-mail settings to the controller. Only what it accepted may
     /// end up in the cache. Returns the status the controller answered with.
-    pub async fn update_email_settings(&self, email: EmailAPI) -> ControllerResult<u16> {
-        let status = self.controller.update_email_settings(&email).await?;
-        if (200..300).contains(&status) {
-            self.state.write(|home| home.set_email(email));
-        }
-        Ok(status)
+    pub async fn update_email_settings(&self, email: EmailAPI) -> ControllerResult<()> {
+        self.controller.update_email_settings(&email).await?;
+        self.state.write(|home| home.set_email(email));
+        Ok(())
     }
 
     // --- Sun --------------------------------------------------------------
@@ -513,7 +511,7 @@ mod tests {
         async fn home_setup(&self) -> ControllerResult<HomeSetupResponse> {
             unimplemented!()
         }
-        async fn update_home_setup(&self, _setup: &HomeSetupResponse) -> ControllerResult<u16> {
+        async fn update_home_setup(&self, _setup: &HomeSetupResponse) -> ControllerResult<()> {
             unimplemented!()
         }
         async fn user_storage(&self) -> ControllerResult<UserStorageResponse> {
@@ -525,14 +523,10 @@ mod tests {
         async fn message(&self, _id: String) -> ControllerResult<MessageResponse> {
             unimplemented!()
         }
-        async fn delete_message(&self, _id: String) -> ControllerResult<bool> {
+        async fn delete_message(&self, _id: String) -> ControllerResult<()> {
             unimplemented!()
         }
-        async fn mark_message_read(
-            &self,
-            _id: String,
-            _read: MessageRead,
-        ) -> ControllerResult<bool> {
+        async fn mark_message_read(&self, _id: String, _read: MessageRead) -> ControllerResult<()> {
             unimplemented!()
         }
         async fn locations(&self) -> ControllerResult<Vec<LocationResponse>> {
@@ -628,7 +622,7 @@ mod tests {
         async fn email_settings(&self) -> ControllerResult<EmailAPI> {
             unimplemented!()
         }
-        async fn update_email_settings(&self, _email: &EmailAPI) -> ControllerResult<u16> {
+        async fn update_email_settings(&self, _email: &EmailAPI) -> ControllerResult<()> {
             unimplemented!()
         }
         async fn test_email(&self) -> ControllerResult<EmailResponse> {

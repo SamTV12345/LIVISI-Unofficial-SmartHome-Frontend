@@ -27,6 +27,8 @@ const DetailedMessageScreenContent = ({messageId}: {messageId: string}) => {
     const messageTimestamp = selectedMessage.timestamp;
 
     const markRead = apiQueryClient.useMutation("put", "/message/{message_id}", {
+        // Nobody asked for it, so nobody has to know that it did not work.
+        meta: {failed: false},
         onSuccess: () => {
             queryClient.setQueryData(
                 apiQueryClient.queryOptions("get", "/message/{message_id}", {params: {path: {message_id: messageId}}}).queryKey,
@@ -41,6 +43,7 @@ const DetailedMessageScreenContent = ({messageId}: {messageId: string}) => {
 
     const navigate = useNavigate();
     const remove = apiQueryClient.useMutation("delete", "/message/{message_id}", {
+        meta: {failed: t("ui_new.news.action_failed")},
         onSuccess: () => {
             forgetMessages([messageId]);
             navigate("/news");
@@ -63,7 +66,6 @@ const DetailedMessageScreenContent = ({messageId}: {messageId: string}) => {
                     {message?.description}
                 </div>
             </ModernSection>
-            {remove.isError && <div className="rounded-lg border border-alarm bg-alarm p-3 text-sm text-alarm-text" role="alert">{t("ui_new.news.action_failed")}</div>}
             <PrimaryButton status="error" disabled={remove.isPending} onClick={() => remove.mutate({params: {path: {message_id: messageId}}})}>{t("ui_new.news.delete")}</PrimaryButton>
         </div>
     </PageComponent>

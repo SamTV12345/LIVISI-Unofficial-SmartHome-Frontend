@@ -15,7 +15,7 @@ const TOO_MANY = 429;
 const PasswordLogin = () => {
     const {t} = useTranslation();
     const navigate = useNavigate();
-    const login = apiQueryClient.useMutation("post", "/login");
+    const login = apiQueryClient.useMutation("post", "/login", {meta: {failed: false}});
     // Kept here, because a form is emptied after its action, and a typo should not cost the name.
     const [username, setUsername] = useState("");
     const [rememberMe, setRememberMe] = useState(false);

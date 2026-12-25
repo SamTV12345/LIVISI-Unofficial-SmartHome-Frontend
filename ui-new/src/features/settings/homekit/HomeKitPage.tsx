@@ -17,7 +17,6 @@ const PAIRING_POLL_MS = 3000;
 
 const HomeKitPageContent = () => {
     const {t} = useTranslation();
-    const [failed, setFailed] = useState(false);
     const listOptions = {params: {path: {protocol: PROTOCOL}}};
     const listKey = apiQueryClient.queryOptions("get", "/exposure/{protocol}", listOptions).queryKey;
     const {data} = apiQueryClient.useSuspenseQuery("get", "/exposure/{protocol}", listOptions, {
@@ -30,11 +29,8 @@ const HomeKitPageContent = () => {
     // The set-up opens once, when nothing is offered yet; it stays open until it is finished.
     const [wizard, setWizard] = useState<WizardStep | null>(() => data.active && startsWithSetup(data.devices) ? "devices" : null);
     const select = apiQueryClient.useMutation("put", "/exposure/{protocol}/{device}", {
-        onSuccess: () => {
-            setFailed(false);
-            return queryClient.invalidateQueries({queryKey: listKey});
-        },
-        onError: () => setFailed(true)
+        meta: {failed: t("ui_new.homekit.change_failed")},
+        onSuccess: () => queryClient.invalidateQueries({queryKey: listKey})
     });
     const toggle = (device: HomeKitDevice, selected: boolean) => select.mutate({
         params: {path: {protocol: PROTOCOL, device: device.id}},
@@ -60,7 +56,6 @@ const HomeKitPageContent = () => {
                     onToggle={toggle}
                     busy={select.isPending}
                     pairing={data.pairing}
-                    failed={failed}
                 />
             )}
 
@@ -69,7 +64,6 @@ const HomeKitPageContent = () => {
                     {t("ui_new.homekit.overview_hint")}
                 </p>
                 <ModernSection title={t("ui_new.homekit.overview_title")} actionSlot={<span className="text-ink-soft">{t("ui_new.homekit.badge_count", {count})}</span>} description={t("ui_new.homekit.overview_description")}>
-                    {failed && <p role="alert" className="mb-3 text-sm text-alarm-text">{t("ui_new.homekit.change_failed")}</p>}
                     <HomeKitDeviceList devices={data.devices} onToggle={toggle} busy={select.isPending}/>
                 </ModernSection>
                 <ModernSection title={t("ui_new.homekit.pairing_section_title")} description={t("ui_new.homekit.pairing_section_description")}>

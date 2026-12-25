@@ -82,13 +82,16 @@ describe("EditDevice", () => {
     expect(saved).toEqual([]);
   });
 
-  it("keeps what was typed when the controller refuses", async () => {
+  it("keeps what was typed when the controller refuses, and says why it did", async () => {
     show();
-    worker.use(http.put("/device/:id", () => new HttpResponse("no", { status: 502 })));
+    worker.use(http.put("/device/:id", () =>
+      HttpResponse.json({ error: "x", errorcode: 3001, description: "Invalid", messages: ["volatile: object expected"] }, { status: 502 })
+    ));
     await userEvent.fill(page.getByLabelText("Name"), "Reading lamp");
     await userEvent.selectOptions(page.getByRole("combobox"), "b");
     await userEvent.click(page.getByRole("button", { name: "Save" }));
-    await expect.element(page.getByRole("alert")).toBeInTheDocument();
+    await expect.element(page.getByText("The device could not be saved.", { exact: true })).toBeInTheDocument();
+    await expect.element(page.getByText(/^The controller does not accept these values\. \(code 3001\)\s+volatile: object expected$/)).toBeInTheDocument();
     await expect.element(page.getByLabelText("Name")).toHaveValue("Reading lamp");
     await expect.element(page.getByRole("combobox")).toHaveValue("b");
   });

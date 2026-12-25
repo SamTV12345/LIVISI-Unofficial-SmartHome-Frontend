@@ -56,13 +56,14 @@ async fn a_message_can_be_marked_read_and_deleted() {
     assert_eq!(status, 200);
     assert_eq!(gateway.mock.messages().len(), 5);
 
-    // The SHC does not know it anymore, which the gateway reports as a bad request.
-    let (status, _) = gateway.delete(&format!("/message/{id}")).await;
-    assert_eq!(status, 400);
+    // The SHC does not know it anymore, which the gateway reports with the reason of the SHC.
+    let (status, body) = gateway.delete(&format!("/message/{id}")).await;
+    assert_eq!(status, 502);
+    assert_eq!(body["errorcode"], 3000);
     let (status, _) = gateway
         .put(&format!("/message/{id}"), json!({"read": false}))
         .await;
-    assert_eq!(status, 400);
+    assert_eq!(status, 502);
     gateway.mock.assert_clean();
 }
 
@@ -211,7 +212,7 @@ async fn a_failed_email_update_does_not_touch_the_cache() {
         None,
     );
     let (status, _) = gateway.put("/email/settings", settings).await;
-    assert_eq!(status, 500, "the SHC's status is passed on");
+    assert_eq!(status, 502);
     let after = assert_ok(gateway.get("/api/all").await)["email"].clone();
     assert_eq!(before, after);
 }

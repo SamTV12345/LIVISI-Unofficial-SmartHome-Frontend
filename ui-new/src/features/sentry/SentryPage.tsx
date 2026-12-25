@@ -66,13 +66,14 @@ const SentryPageContent = () => {
     );
 
     const saveMutation = apiQueryClient.useMutation("put", "/sentry/settings", {
+        meta: {failed: t("ui_new.sentry.save_failed")},
         onSuccess: (saved) => {
             queryClient.setQueryData(apiQueryClient.queryOptions("get", "/sentry/settings").queryKey, saved);
             patchAllThings((current) => ({...current, sentry_settings: saved as SentrySettings}));
             setSentrySettings(undefined);
         }
     });
-    const testMutation = apiQueryClient.useMutation("post", "/sentry/test");
+    const testMutation = apiQueryClient.useMutation("post", "/sentry/test", {meta: {failed: t("ui_new.sentry.test_failed")}});
 
     const updateProvider = (provider: TelegramProviderConfig | WebhookProviderConfig) => {
         setSentrySettings({
@@ -103,22 +104,16 @@ const SentryPageContent = () => {
 
     const saveSettings = () => {
         saveMutation.mutate({body: sentrySettings}, {
-            onSuccess: () => showDialog("success", t("ui_new.sentry.save_success")),
-            onError: () => showDialog("error", t("ui_new.sentry.save_failed"))
+            onSuccess: () => showDialog("success", t("ui_new.sentry.save_success"))
         });
     };
 
     const testNotification = async () => {
         try {
             await saveMutation.mutateAsync({body: sentrySettings});
-        } catch {
-            showDialog("error", t("ui_new.sentry.test_requires_valid_provider"));
-            return;
-        }
-        try {
             await testMutation.mutateAsync({});
         } catch {
-            showDialog("error", t("ui_new.sentry.test_failed"));
+            // A toast says which of the two did not work, and why.
             return;
         }
         showDialog("success", t("ui_new.sentry.test_success"));

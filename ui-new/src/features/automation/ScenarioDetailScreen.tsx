@@ -80,8 +80,8 @@ const ScenarioDetailForm = ({interaction, interactionId}: {interaction: Interact
     const [validTo, setValidTo] = useState(toDateTimeInput(interaction.validTo));
     const [heatingSchedules, setHeatingSchedules] = useState<HeatingDaySchedule[]>(() => parseHeatingDaySchedules(interaction));
     const [ruleDrafts, setRuleDrafts] = useState<AutomationRuleDraft[]>(() => createRuleDraftsFromInteraction(interaction));
-    const saveMutation = apiQueryClient.useMutation("put", "/interaction/{id}");
-    const triggerMutation = apiQueryClient.useMutation("post", "/interaction/{id}/trigger");
+    const saveMutation = apiQueryClient.useMutation("put", "/interaction/{id}", {meta: {failed: t("ui_new.automation.save_failed")}});
+    const triggerMutation = apiQueryClient.useMutation("post", "/interaction/{id}/trigger", {meta: {failed: t("ui_new.automation.trigger_failed")}});
     const savePending = saveMutation.isPending;
     const triggerPending = triggerMutation.isPending;
     const [error, setError] = useState<string | undefined>(undefined);
@@ -190,10 +190,6 @@ const ScenarioDetailForm = ({interaction, interactionId}: {interaction: Interact
                     };
                 });
                 setSuccess(t("ui_new.automation.save_success"));
-            },
-            onError: (saveError) => {
-                console.error("Could not save interaction", saveError);
-                setError(t("ui_new.automation.save_failed"));
             }
         });
     }, [automationEnabled, capabilityCatalog, description, heatingAutomation, heatingSchedules, homeVisible, interaction, interactionId, name, ruleDrafts, savePending, saveMutation, t, validFrom, validTo, writableStateBinding]);
@@ -203,11 +199,7 @@ const ScenarioDetailForm = ({interaction, interactionId}: {interaction: Interact
         setError(undefined);
         setSuccess(undefined);
         triggerMutation.mutate({params: {path: {id: interactionId}}}, {
-            onSuccess: () => setSuccess(t("ui_new.automation.trigger_success")),
-            onError: (triggerError) => {
-                console.error("Could not trigger interaction", triggerError);
-                setError(t("ui_new.automation.trigger_failed"));
-            }
+            onSuccess: () => setSuccess(t("ui_new.automation.trigger_success"))
         });
     }, [interactionId, t, triggerMutation, triggerPending]);
 

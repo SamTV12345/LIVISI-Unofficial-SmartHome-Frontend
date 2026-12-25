@@ -3,6 +3,7 @@ import {useNavigate} from "react-router-dom";
 import {PageComponent} from "@/components/ui/PageComponent";
 import {PageBox} from "@/components/ui/PageBox";
 import {PrimaryButton} from "@/components/ui/PrimaryButton";
+import {showFailure} from "@/lib/api/failure";
 import {actionRequest, ApiError, useAction} from "@/lib/api/openapiClient";
 import {useAllThings} from "@/app/allThings";
 import {isWifiProfilePresent, useNetworkStatus} from "@/features/settings/network/useNetworkStatus";
@@ -13,15 +14,14 @@ export const NetworkPage = ()=>{
     const {t} = useTranslation();
     const allThings = useAllThings();
     const {network, controllerConnected, activeConnection, error, loading, refresh} = useNetworkStatus();
-    const action = useAction();
+    // Which of the names the controller knows is only found out by trying; the pages below tell what came of it.
+    const action = useAction({failed: false});
     const [pendingAction, setPendingAction] = useState<"switch" | "wps" | undefined>(undefined);
     const [requestedInfo, setInfoMessage] = useState<string | undefined>(undefined);
-    const [requestedError, setActionError] = useState<string | undefined>(undefined);
     const [switchRequested, setSwitchRequested] = useState(false);
     // Once the controller reports the WLAN as active, the requested switch has happened.
     const switchDetected = switchRequested && activeConnection === "wlan";
     const infoMessage = switchDetected ? t("ui_new.network.switch_success_detected") : requestedInfo;
-    const actionError = switchDetected ? undefined : requestedError;
 
     const shc = useMemo(() => {
         return Object.values(allThings?.devices ?? {}).find((device) => device.type === "SHCA");
@@ -56,6 +56,7 @@ export const NetworkPage = ()=>{
                         continue;
                     }
                 }
+                throw error;
             }
         }
         return false;
@@ -64,7 +65,6 @@ export const NetworkPage = ()=>{
     const switchToWlan = async () => {
         setPendingAction("switch");
         setInfoMessage(undefined);
-        setActionError(undefined);
 
         try {
             if (activeConnection === "wlan") {
@@ -85,8 +85,8 @@ export const NetworkPage = ()=>{
             }
             setSwitchRequested(true);
             void refresh();
-        } catch {
-            setActionError(t("ui_new.network.switch_failed"));
+        } catch (error) {
+            showFailure(t("ui_new.network.switch_failed"), error);
         } finally {
             setPendingAction(undefined);
         }
@@ -95,7 +95,6 @@ export const NetworkPage = ()=>{
     const startWps = async () => {
         setPendingAction("wps");
         setInfoMessage(undefined);
-        setActionError(undefined);
         try {
             const startedByAction = await runShcAction(["StartWPS", "StartWps", "ActivateWPS", "ActivateWps", "EnableWPS", "EnableWps"]);
             if (startedByAction) {
@@ -104,8 +103,8 @@ export const NetworkPage = ()=>{
                 setInfoMessage(t("ui_new.network.wps_manual_hint"));
             }
             void refresh();
-        } catch {
-            setActionError(t("ui_new.network.wps_failed"));
+        } catch (error) {
+            showFailure(t("ui_new.network.wps_failed"), error);
         } finally {
             setPendingAction(undefined);
         }
@@ -196,11 +195,10 @@ export const NetworkPage = ()=>{
                 to="/settings/wlan"
             />
 
-            {(loading || error || actionError || infoMessage) && (
+            {(loading || error || infoMessage) && (
                 <PageBox variant="gray">
                     {loading && <div className="text-sm text-ink-soft">{t("ui_new.network.loading_status")}</div>}
                     {error && <div className="text-sm text-alarm-text">{error}</div>}
-                    {actionError && <div className="text-sm text-alarm-text">{actionError}</div>}
                     {infoMessage && <div className="text-sm text-ink">{infoMessage}</div>}
                 </PageBox>
             )}

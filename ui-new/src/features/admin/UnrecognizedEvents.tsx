@@ -25,12 +25,6 @@ export const UnrecognizedEvents = () => {
                 <Download size={14} className="mr-2" aria-hidden />
                 {t('ui_new.unrecognized_events.export')}
             </PrimaryButton>
-            {exportEvents.isError && (
-                <p role="alert" className="mt-3 text-sm text-alarm-text">
-                    {t('ui_new.unrecognized_events.export_failed')}
-                </p>
-            )}
-
             {events.isError && (
                 <p role="alert" className="mt-3 text-sm text-alarm-text">
                     {t('ui_new.unrecognized_events.load_failed')}

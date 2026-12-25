@@ -20,7 +20,7 @@ type DeviceTileProps = {
 export const DeviceTile = ({device, selected = false, showRoom = false, onSelect}: DeviceTileProps) => {
     const {t, i18n} = useTranslation();
     const command = switchCommand(device);
-    const {canSwitch, on, turn, pending, failed} = useSwitch(command);
+    const {canSwitch, on, turn, pending} = useSwitch(command);
     const problem = problemOf(device);
     // Between the tap and the controller's answer the tile says what was asked for.
     const status = canSwitch && !problem ? t(on ? "ui_new.common.on" : "ui_new.common.off") : statusText(device, t, i18n.language);
@@ -39,7 +39,6 @@ export const DeviceTile = ({device, selected = false, showRoom = false, onSelect
                 <span className={cn("block text-sm font-semibold tabular-nums text-brand-text", problem && (problem === "batteryLow" ? "text-heat-ink" : "text-alarm-text"))}>
                     {status}
                 </span>
-                {failed && <span role="alert" className="block text-sm font-semibold text-alarm-text">{t("ui_new.switching.failed")}</span>}
             </span>
         </button>
         {canSwitch

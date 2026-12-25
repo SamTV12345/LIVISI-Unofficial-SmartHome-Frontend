@@ -1,3 +1,4 @@
+use crate::api_lib::{ApiError, accepted, accepted_json};
 use crate::client::ShcClient;
 use livisi_home::domain::capability::*;
 use serde_json::{Map, Value, json};
@@ -52,34 +53,23 @@ impl Capability {
     }
 
     /// The capability with everything the controller stores about it, also what the gateway does not know.
-    pub async fn get_capability(&self, id: &str) -> Result<Value, String> {
+    pub async fn get_capability(&self, id: &str) -> Result<Value, ApiError> {
         let response = self
             .client
             .http()
             .get(format!("{}/{id}", self.base_url))
             .send()
-            .await
-            .map_err(|err| format!("Could not read capability {id}: {err}"))?;
-        let status = response.status();
-        let capability: Value = response
-            .json()
-            .await
-            .map_err(|err| format!("Could not read capability {id}: {err}"))?;
-        if !status.is_success() {
-            return Err(format!(
-                "Reading capability {id} failed with status {status}"
-            ));
-        }
-        Ok(capability)
+            .await?;
+        accepted_json("Reading the capability", response).await
     }
 
     /// Changes settings of a capability. The controller wants the whole entity back, so it is read
     /// first and only the given settings are changed.
-    pub async fn configure(&self, id: &str, changes: &Map<String, Value>) -> Result<(), String> {
+    pub async fn configure(&self, id: &str, changes: &Map<String, Value>) -> Result<(), ApiError> {
         let mut capability = self.get_capability(id).await?;
         let fields = capability
             .as_object_mut()
-            .ok_or_else(|| format!("Capability {id} is not an object"))?;
+            .ok_or_else(|| ApiError::Status(format!("Capability {id} is not an object")))?;
         let config = fields.entry("config").or_insert_with(|| json!({}));
         match config.as_object_mut() {
             Some(config) => config.extend(changes.clone()),
@@ -91,15 +81,8 @@ impl Capability {
             .put(format!("{}/{id}", self.base_url))
             .json(&capability)
             .send()
-            .await
-            .map_err(|err| format!("Could not change capability {id}: {err}"))?;
-        let status = response.status();
-        if status.is_success() {
-            return Ok(());
-        }
-        let text = response.text().await.unwrap_or_default();
-        Err(format!(
-            "Changing capability {id} failed with status {status}: {text}"
-        ))
+            .await?;
+        accepted("Changing the capability", response).await?;
+        Ok(())
     }
 }

@@ -48,6 +48,6 @@ export const actionRequest = (body: unknown) => ({
     signal: AbortSignal.timeout(ACTION_TIMEOUT_MS)
 });
 
-/** `POST /action`; failures arrive as `ApiError`. */
-export const useAction = (options?: {onSuccess?: () => unknown}) =>
-    apiQueryClient.useMutation("post", "/action", options);
+/** `POST /action`; failures arrive as `ApiError`. `failed` is the title of the toast that reports them. */
+export const useAction = ({failed, ...options}: {onSuccess?: () => unknown, failed?: string | false} = {}) =>
+    apiQueryClient.useMutation("post", "/action", {...options, meta: {failed}});

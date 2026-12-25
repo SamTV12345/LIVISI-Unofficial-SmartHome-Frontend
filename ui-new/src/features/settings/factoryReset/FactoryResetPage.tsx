@@ -14,7 +14,7 @@ export const FactoryResetPage = () => {
     const {t} = useTranslation();
     const controller = useAllThingsSelect((allThings) => findController(allThings.devices ?? {}));
     const [typed, setTyped] = useState("");
-    const reset = useAction();
+    const reset = useAction({failed: t("ui_new.factory_reset.failed")});
     const word = t("ui_new.factory_reset.confirm_word");
     const confirmed = isResetConfirmed(typed, word);
 
@@ -35,7 +35,6 @@ export const FactoryResetPage = () => {
                             {t("ui_new.factory_reset.confirm_label", {word})}
                             <Input value={typed} onChange={(event) => setTyped(event.target.value)}/>
                         </label>
-                        {reset.isError && <p role="alert" className="mt-3 text-sm text-alarm-text">{t("ui_new.factory_reset.failed")}</p>}
                         <div className="mt-4">
                             <PrimaryButton
                                 filled

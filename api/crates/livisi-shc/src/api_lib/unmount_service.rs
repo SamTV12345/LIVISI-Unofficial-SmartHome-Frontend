@@ -1,4 +1,4 @@
-use crate::api_lib::ApiError;
+use crate::api_lib::{ApiError, accepted};
 use crate::client::ShcClient;
 use livisi_home::domain::livisi_response_type::LivisResponseType;
 use livisi_home::domain::unmount_service::*;
@@ -22,12 +22,8 @@ impl USBService {
     pub async fn unmount_usb_storage(&self) -> Result<(), ApiError> {
         let api_client = self.client.http();
 
-        api_client
-            .get(self.base_url.clone())
-            .send()
-            .await?
-            .text()
-            .await?;
+        let response = api_client.get(self.base_url.clone()).send().await?;
+        accepted("Unmounting the USB storage", response).await?;
         Ok(())
     }
 

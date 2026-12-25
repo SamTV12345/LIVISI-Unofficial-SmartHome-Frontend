@@ -40,7 +40,7 @@ describe("HeatingMode", () => {
         worker.use(http.post("/action", () => new HttpResponse("no", {status: 502})));
         unmount = renderPage(HOME, "/devices", "/devices", <DevicesPage/>);
         await userEvent.click(page.getByText("Manuell", {exact: true}));
-        await expect.element(page.getByRole("alert")).toBeInTheDocument();
+        await expect.element(page.getByText("Der Modus konnte nicht geändert werden.", {exact: true})).toBeInTheDocument();
         await expect.element(automatic()).toBeChecked();
     });
 });

@@ -9,6 +9,7 @@ import {PageComponent} from "@/components/ui/PageComponent";
 import {PrimaryButton} from "@/components/ui/PrimaryButton";
 import {Input} from "@/components/ui/TextInput";
 import {invalidateAllThings, useAllThings, useAllThingsSelect} from "@/app/allThings";
+import {reasonOf} from "@/lib/api/failure";
 import {ApiError, apiQueryClient} from "@/lib/api/openapiClient";
 import type {DetectedDevice} from "@/features/devices/discovery/discoveryEvents";
 import {LocationStep} from "@/features/devices/discovery/LocationStep";
@@ -76,8 +77,8 @@ export const DeviceInclusion = ({device, data, language, deviceName, onFailed, o
     const entry = inclusionEntryOf(data, device);
     const known = useAllThingsSelect((allThings) => device.id in (allThings.devices ?? {}));
     const devices = useAllThings().devices ?? {};
-    const update = apiQueryClient.useMutation("put", "/device/{id}");
-    const create = apiQueryClient.useMutation("post", "/device");
+    const update = apiQueryClient.useMutation("put", "/device/{id}", {meta: {failed: false}});
+    const create = apiQueryClient.useMutation("post", "/device", {meta: {failed: false}});
 
     const [locationId, setLocationId] = useState((device.location as string | undefined)?.replace("/location/", "") ?? "");
     const [use, setUse] = useState<Use | undefined>(onlyUseOf(entry));
@@ -147,7 +148,10 @@ export const DeviceInclusion = ({device, data, language, deviceName, onFailed, o
     if (failed && !refused) {
         return <PageComponent title={t("ui_new.add_device.failed_title")}>
             <section className="space-y-4 rounded-2xl bg-surface p-5 md:p-6">
-                <Notice tone="alarm">{t(failureText(error))}</Notice>
+                <Notice tone="alarm">
+                    <p>{t(failureText(error))}</p>
+                    {error !== null && <p className="mt-2 text-sm whitespace-pre-line">{reasonOf(error)}</p>}
+                </Notice>
                 <PrimaryButton filled onClick={onFailed}>{t("ui_new.add_device.ok")}</PrimaryButton>
             </section>
         </PageComponent>;

@@ -19,7 +19,8 @@ type SetpointStepperProps = {
 export const SetpointStepper = ({device, slider = false, className}: SetpointStepperProps) => {
     const {t, i18n} = useTranslation();
     const setpoint = numberState(device, "setpointTemperature");
-    const {value, setValue, failed} = useCapabilitySetting({
+    const {value, setValue} = useCapabilitySetting({
+        failedText: t("ui_new.climate.save_failed"),
         capabilityId: setpoint?.capabilityId,
         namespace: `core.${device.manufacturer}`,
         property: "setpointTemperature",
@@ -33,6 +34,5 @@ export const SetpointStepper = ({device, slider = false, className}: SetpointSte
             {t("ui_new.climate.target", {value: formatDegrees(value, i18n.language)})}
         </Stepper>
         {slider && <SliderCDN aria-label={t("ui_new.climate.target_label")} {...RANGE} value={[value]} onValueChange={([next]) => setValue(next)} className="mt-5"/>}
-        {failed && <p role="alert" className="mt-2 text-sm text-alarm-text">{t("ui_new.climate.save_failed")}</p>}
     </div>;
 };

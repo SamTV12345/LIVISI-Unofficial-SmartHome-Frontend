@@ -7,7 +7,7 @@ import {PrimaryButton} from "@/components/ui/PrimaryButton";
 import {useAllThings} from "@/app/allThings";
 import {apiQueryClient} from "@/lib/api/openapiClient";
 import {type CircuitAssignment, circuitInteraction, climatesOf} from "@/features/devices/pluginPages/heatingCircuits";
-import {GoOnWithout, NextButton, PageCard, SaveFailed, useTask, Working} from "@/features/devices/pluginPages/parts";
+import {GoOnWithout, NextButton, PageCard, useTask, Working} from "@/features/devices/pluginPages/parts";
 import type {PluginPageProps} from "@/features/devices/pluginPages/pluginForm";
 import {useCapabilities, useConfigureCapability} from "@/features/devices/pluginPages/useCapabilities";
 
@@ -17,8 +17,8 @@ export const HeatingCircuitsPage = ({form: {texts}, deviceId, onNext}: PluginPag
     const devices = useAllThings().devices ?? {};
     const valves = useCapabilities(deviceId);
     const configure = useConfigureCapability();
-    const {mutateAsync: createInteraction} = apiQueryClient.useMutation("post", "/interaction");
-    const {working, failed, run} = useTask();
+    const {mutateAsync: createInteraction} = apiQueryClient.useMutation("post", "/interaction", {meta: {failed: false}});
+    const {working, failed, run} = useTask({ownText: true});
     const [valveSaved, setValveSaved] = useState(false);
     const [assignment, setAssignment] = useState<CircuitAssignment>({});
     const [editing, setEditing] = useState<string | undefined>(undefined);
@@ -36,7 +36,6 @@ export const HeatingCircuitsPage = ({form: {texts}, deviceId, onNext}: PluginPag
     if (!valveSaved) {
         return <PageCard>
             <p>{texts.ValveSelectionTag}</p>
-            {failed && <SaveFailed/>}
             <ChoiceList>
                 <Choice label={texts.NormalClose} onSelect={() => setValveType("NormalClose")}/>
                 <Choice label={texts.NormalOpen} onSelect={() => setValveType("NormalOpen")}/>
