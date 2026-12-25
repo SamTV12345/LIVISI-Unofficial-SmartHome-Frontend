@@ -1064,7 +1064,7 @@ mod tests {
 
         // Pair-Verify M1/M2.
         use x25519_dalek::{EphemeralSecret, PublicKey as X25519PublicKey};
-        let controller_secret = EphemeralSecret::random_from_rng(OsRng);
+        let controller_secret = EphemeralSecret::random();
         let controller_public = X25519PublicKey::from(&controller_secret);
         let m1 = tlv::encode(&[
             (0x06, 1u8.into()),
