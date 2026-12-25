@@ -1,5 +1,6 @@
 //! The SX1262 as a receiver for FSK packets. Checksum and whitening of the chip stay off: it hands
-//! over what is on air, and whoever knows the packets makes sense of it. There is no way to send.
+//! over what is on air, and whoever knows the packets makes sense of it. It can also send one
+//! packet (see [`Sx1262::transmit`]), which the gateway needs to answer a device during inclusion.
 //!
 //! The commands are those of chapter 13 of the data sheet (DS.SX1261-2.W.APP).
 #![cfg_attr(not(test), no_std)]
@@ -16,6 +17,7 @@ const SYNC_WORD_REGISTER: u16 = 0x06C0;
 const RX_GAIN_REGISTER: u16 = 0x08AC;
 const BOOSTED_GAIN: u8 = 0x96;
 const RX_DONE: u16 = 0x0002;
+const TX_DONE: u16 = 0x0001;
 const ALL_INTERRUPTS: u16 = 0xFFFF;
 /// The part of the status that says what the chip is doing.
 const CHIP_MODE: u8 = 0x70;
@@ -163,6 +165,47 @@ where
         Ok(Some(dbm(status[2])))
     }
 
+    /// Sends one packet on air and waits until it is out. Call it after [`listen`]
+    /// has set the frequency, modulation and sync word (they are kept through the
+    /// standby this uses); the chip is left in standby, so call [`listen`] again to
+    /// go back to receiving. `packet` is at most 255 bytes.
+    ///
+    /// [`listen`]: Self::listen
+    pub fn transmit(&mut self, packet: &[u8]) -> Result<(), Error> {
+        debug_assert!(packet.len() <= 255, "a packet is at most 255 bytes");
+        let length = packet.len() as u8;
+        self.command(&[0x80, 0x00])?; // SetStandby, on the internal oscillator
+        self.command(&[
+            0x8C, // SetPacketParams: as for listening, but this packet's length
+            0x00, 0x20, // preamble to send
+            0x04, 16,   // bits of the sync word
+            0x00, // no address
+            0x00, // always the same length
+            length, 0x01, // no checksum
+            0x00, // no whitening
+        ])?;
+        self.command(&[0x8F, 0x00, 0x00])?; // SetBufferBaseAddress
+        self.write_buffer(packet)?;
+        // +14 dBm (25 mW): the most the 868 MHz band allows here, and the config the
+        // data sheet gives for it on the SX1262.
+        self.command(&[0x95, 0x02, 0x02, 0x00, 0x01])?; // SetPaConfig
+        self.command(&[0x8E, 0x0E, 0x04])?; // SetTxParams: +14 dBm, 200 us ramp
+        let [high, low] = TX_DONE.to_be_bytes();
+        self.command(&[0x08, high, low, high, low, 0, 0, 0, 0])?; // SetDioIrqParams: on DIO1
+        self.clear_interrupts()?;
+        self.command(&[0x83, 0x00, 0x00, 0x00])?; // SetTx, without a timeout
+        for _ in 0..LONGEST_WAIT_US / WAIT_STEP_US {
+            let mut interrupts = [0; 3];
+            self.query(&[0x12], &mut interrupts)?; // GetIrqStatus
+            if u16::from_be_bytes([interrupts[1], interrupts[2]]) & TX_DONE != 0 {
+                self.clear_interrupts()?;
+                return Ok(());
+            }
+            self.delay.delay_us(WAIT_STEP_US);
+        }
+        Err(Error::Busy)
+    }
+
     /// How strong the signal is at this moment, in dBm.
     pub fn signal(&mut self) -> Result<i16, Error> {
         let mut answer = [0; 2];
@@ -189,6 +232,16 @@ where
     fn command(&mut self, bytes: &[u8]) -> Result<(), Error> {
         self.wait()?;
         self.spi.write(bytes).map_err(|_| Error::Spi)
+    }
+
+    fn write_buffer(&mut self, payload: &[u8]) -> Result<(), Error> {
+        self.wait()?;
+        self.spi
+            .transaction(&mut [
+                Operation::Write(&[0x0E, 0x00]), // WriteBuffer at offset 0
+                Operation::Write(payload),
+            ])
+            .map_err(|_| Error::Spi)
     }
 
     fn query(&mut self, question: &[u8], answer: &mut [u8]) -> Result<(), Error> {
@@ -386,6 +439,28 @@ mod tests {
                 .borrow()
                 .iter()
                 .any(|t| [0x83, 0xD1, 0xD2].contains(&t[0]))
+        );
+    }
+
+    #[test]
+    fn transmit_writes_the_packet_and_sends_it() {
+        let chip = Chip::default();
+        // GetIrqStatus answers with TX_DONE set, so the wait ends at once.
+        chip.answers.borrow_mut().push_back(vec![0, 0x00, 0x01]);
+        radio(&chip, true).transmit(&[0x11, 0x22, 0x33]).unwrap();
+        let told = chip.told.borrow();
+        // The payload is written to the buffer...
+        assert!(
+            told.contains(&vec![0x0E, 0x00, 0x11, 0x22, 0x33]),
+            "{told:02x?}"
+        );
+        // ...the packet length is set...
+        let params = told.iter().find(|t| t[0] == 0x8C).unwrap();
+        assert_eq!(params[7], 3, "the packet's length");
+        // ...and the chip is told to send.
+        assert!(
+            told.iter().any(|t| t[..] == [0x83, 0x00, 0x00, 0x00]),
+            "{told:02x?}"
         );
     }
 

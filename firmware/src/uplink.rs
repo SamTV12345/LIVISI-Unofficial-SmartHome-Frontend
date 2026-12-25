@@ -7,14 +7,16 @@ use alloc::vec::Vec;
 
 use embassy_futures::select::{Either, select};
 use embassy_net::dns::DnsQueryType;
-use embassy_net::tcp::TcpSocket;
+use embassy_net::tcp::{TcpReader, TcpSocket};
 use embassy_net::{Runner, Stack};
+use embassy_sync::blocking_mutex::raw::NoopRawMutex;
+use embassy_sync::mutex::Mutex;
 use embassy_time::{Duration, Instant, Ticker, Timer};
 use embedded_io_async::{Read, Write};
 use esp_hal::rng::Rng;
 use esp_radio::wifi::sta::StationConfig;
 use esp_radio::wifi::{AuthenticationMethodConfig, Config, Interface, WifiController};
-use livisi_radio::link::{Knock, Link, Message, announced, framed};
+use livisi_radio::link::{Command, Knock, Link, Message, announced, framed};
 use log::{info, warn};
 
 use crate::receiver::{self, PACKETS};
@@ -108,26 +110,75 @@ async fn talk(
         .connect((address, port))
         .await
         .map_err(|error| alloc::format!("{address}:{port} does not answer ({error:?})"))?;
-    let mut link = enter(socket, settings).await?;
+    let link = enter(socket, settings).await?;
     info!("Connected to the gateway.");
 
-    let mut alive = Ticker::every(SAY_ALIVE);
-    loop {
-        let message = match select(PACKETS.receive(), alive.next()).await {
-            Either::First(packet) => Message::Heard {
-                age_ms: packet.heard_at.elapsed().as_millis() as u32,
-                dbm: packet.dbm,
-                raw: packet.raw,
-            },
-            Either::Second(()) => Message::Alive {
-                uptime_s: Instant::now().as_secs() as u32,
-                strongest_dbm: receiver::take_strongest(),
-                lost: receiver::lost(),
-            },
-        };
-        let sealed = link.seal(&message).map_err(|_| "sealing failed")?;
-        send(socket, &sealed).await?;
+    // The board now also listens on the connection: the gateway can send a command
+    // to put a frame on air (inclusion). Reading and writing run as two loops on the
+    // two halves of the socket, so a slow read never cancels a send and vice versa;
+    // the link is shared between them (its two directions have their own keys). The
+    // read loop drives each read to completion, so the stream never desyncs.
+    let (mut reader, mut writer) = socket.split();
+    let link = Mutex::<NoopRawMutex, Link>::new(link);
+
+    let uplink = async {
+        let mut alive = Ticker::every(SAY_ALIVE);
+        loop {
+            let message = match select(PACKETS.receive(), alive.next()).await {
+                Either::First(packet) => Message::Heard {
+                    age_ms: packet.heard_at.elapsed().as_millis() as u32,
+                    dbm: packet.dbm,
+                    raw: packet.raw,
+                },
+                Either::Second(()) => Message::Alive {
+                    uptime_s: Instant::now().as_secs() as u32,
+                    strongest_dbm: receiver::take_strongest(),
+                    lost: receiver::lost(),
+                },
+            };
+            let sealed = match link.lock().await.seal(&message) {
+                Ok(sealed) => sealed,
+                Err(_) => return String::from("sealing failed"),
+            };
+            if let Err(reason) = send(&mut writer, &sealed).await {
+                return reason;
+            }
+        }
+    };
+
+    let downlink = async {
+        loop {
+            let part = match read_part(&mut reader).await {
+                Ok(part) => part,
+                Err(reason) => return reason,
+            };
+            let command = match link.lock().await.open_command(&part) {
+                Ok(command) => command,
+                Err(_) => return String::from("a command could not be read"),
+            };
+            match command {
+                Command::Transmit { raw } => {
+                    if receiver::TO_SEND.try_send(raw).is_err() {
+                        warn!("Dropping a frame to send: the queue is full.");
+                    }
+                }
+            }
+        }
+    };
+
+    match select(uplink, downlink).await {
+        Either::First(reason) | Either::Second(reason) => Err(reason),
     }
+}
+
+/// Reads one length-prefixed part the gateway sent.
+async fn read_part(reader: &mut TcpReader<'_>) -> Result<Vec<u8>, String> {
+    let gone = |error| alloc::format!("the gateway stopped sending ({error:?})");
+    let mut length = [0; 2];
+    reader.read_exact(&mut length).await.map_err(gone)?;
+    let mut body = vec![0; announced(length).map_err(|_| "a part has a bad length")?];
+    reader.read_exact(&mut body).await.map_err(gone)?;
+    Ok(body)
 }
 
 async fn enter(socket: &mut TcpSocket<'_>, settings: &Settings) -> Result<Link, String> {
@@ -147,8 +198,8 @@ async fn enter(socket: &mut TcpSocket<'_>, settings: &Settings) -> Result<Link, 
     Ok(knock.answered(&answer).map_err(|_| wrong_key)?)
 }
 
-async fn send(socket: &mut TcpSocket<'_>, part: &[u8]) -> Result<(), String> {
+async fn send<W: Write>(writer: &mut W, part: &[u8]) -> Result<(), String> {
     let failed = |error| alloc::format!("it does not take anything any more ({error:?})");
-    socket.write_all(&framed(part)).await.map_err(failed)?;
-    socket.flush().await.map_err(failed)
+    writer.write_all(&framed(part)).await.map_err(failed)?;
+    writer.flush().await.map_err(failed)
 }

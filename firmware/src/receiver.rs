@@ -34,6 +34,9 @@ const LOOK_EVERY: Duration = Duration::from_millis(2);
 const SILENCE: i16 = i16::MIN;
 
 pub static PACKETS: Channel<CriticalSectionRawMutex, Packet, KEPT_PACKETS> = Channel::new();
+/// Frames the gateway asked the board to put on air (e.g. a NetworkAccept during
+/// inclusion). The hearing loop sends them between looks and then listens again.
+pub static TO_SEND: Channel<CriticalSectionRawMutex, Vec<u8>, 4> = Channel::new();
 static LOST: AtomicU32 = AtomicU32::new(0);
 static STRONGEST: AtomicI16 = AtomicI16::new(SILENCE);
 
@@ -58,7 +61,7 @@ pub async fn hear(mut chip: Chip) {
         match chip.listen(&settings, frame::RAW_LEN as u8) {
             Ok(()) => {
                 info!("Listening at {} Hz.", settings.frequency_hz);
-                let error = listen(&mut chip).await;
+                let error = listen(&mut chip, &settings).await;
                 error!("The radio chip failed: {error:?}");
             }
             Err(error) => error!("The radio chip does not start: {error:?}"),
@@ -67,9 +70,19 @@ pub async fn hear(mut chip: Chip) {
     }
 }
 
-async fn listen(chip: &mut Chip) -> Error {
+async fn listen(chip: &mut Chip, settings: &Listening) -> Error {
     let mut raw = [0; frame::RAW_LEN];
     loop {
+        // Put on air whatever the gateway asked for, then go back to receiving.
+        while let Ok(outgoing) = TO_SEND.try_receive() {
+            info!("Sending {} bytes on air.", outgoing.len());
+            if let Err(error) = chip.transmit(&outgoing) {
+                return error;
+            }
+            if let Err(error) = chip.listen(settings, frame::RAW_LEN as u8) {
+                return error;
+            }
+        }
         match look(chip, &mut raw) {
             Ok(Some(dbm)) if frame::is_packet(&raw) => keep(Packet {
                 heard_at: Instant::now(),
