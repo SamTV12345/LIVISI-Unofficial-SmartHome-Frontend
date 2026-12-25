@@ -1,7 +1,7 @@
 import { page, userEvent } from "vitest/browser";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { createRoot, Root } from "react-dom/client";
 import { act } from "react";
 import { AddDevicePage } from "@/features/devices/discovery/AddDevicePage";
@@ -14,8 +14,14 @@ import { queryClient } from "@/app/queryClient";
 let root: Root | null = null;
 
 const allThings = {
-  devices: { shc: { id: "shc", type: "SHCA", product: "core.RWE", config: { name: "SHC" } } },
-  locations: [{ id: "room-1", config: { name: "Wohnzimmer" }, devices: [] }],
+  devices: {
+    shc: { id: "shc", type: "SHCA", product: "core.RWE", config: { name: "SHC" } },
+    climate: { id: "climate", type: "VRCC", location: "/location/room-2", config: { name: "Climate" } }
+  },
+  locations: [
+    { id: "room-1", config: { name: "Wohnzimmer" }, devices: [] },
+    { id: "room-2", config: { name: "Bad" }, devices: [] }
+  ],
   capabilities: {},
   messages: [],
   interactions: [],
@@ -30,99 +36,164 @@ const event = (type: string, extra: Record<string, unknown>) => ({
   ...extra
 });
 
+const found = (type: string, id = "new-1", serialNumber = "S1") =>
+  event("DeviceFound", { data: { id, serialNumber, type, product: "CosipDevices.RWE", version: "1.0", manufacturer: "RWE", config: {} } });
+
 const emit = (message: ReturnType<typeof event>) => act(() => publishSocketMessage(message as never));
 
+const click = (name: string) => userEvent.click(page.getByRole("button", { name }));
+
 describe("AddDevicePage", () => {
-  const actions: Record<string, unknown>[] = [];
+  const actions: string[] = [];
   const saved: Record<string, unknown>[] = [];
+  const rooms: Record<string, unknown>[] = [];
+
+  const render = async (path = "/devices/add") => {
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+    root.render(
+      <TestProviders>
+        <MemoryRouter initialEntries={[path]}>
+          <Routes>
+            <Route path="/devices" element={<div>device list</div>} />
+            <Route path="/devices/add" element={<AddDevicePage />} />
+            <Route path="/devices/add/:deviceId/search" element={<AddDevicePage />} />
+          </Routes>
+        </MemoryRouter>
+      </TestProviders>
+    );
+    // The search starts on its own, like in the original app.
+    await expect.poll(() => actions).toEqual(["ActivateDeviceDiscovery"]);
+  };
 
   beforeEach(async () => {
     await i18next.changeLanguage("en");
     queryClient.clear();
     actions.length = 0;
     saved.length = 0;
+    rooms.length = 0;
     worker.use(
       http.get("/api/all", () => HttpResponse.json(allThings)),
       http.post("/action", async ({ request }) => {
-        actions.push((await request.json()) as Record<string, unknown>);
+        actions.push(((await request.json()) as { type: string }).type);
+        return HttpResponse.json({});
+      }),
+      http.post("/location", async ({ request }) => {
+        rooms.push((await request.json()) as Record<string, unknown>);
         return HttpResponse.json({});
       }),
       http.post("/device", async ({ request }) => {
         saved.push((await request.json()) as Record<string, unknown>);
         return HttpResponse.json({});
-      }),
-      http.put("/device/:id", async ({ request }) => {
-        saved.push((await request.json()) as Record<string, unknown>);
-        return HttpResponse.json({});
       })
     );
-    const container = document.createElement("div");
-    document.body.appendChild(container);
-    root = createRoot(container);
-    root.render(
-      <TestProviders>
-        <MemoryRouter>
-          <AddDevicePage />
-        </MemoryRouter>
-      </TestProviders>
-    );
-    // The search starts on its own, like in the original app.
-    await expect.poll(() => actions.length).toBe(1);
   });
 
   afterEach(async () => {
     root?.unmount();
     root = null;
     document.body.innerHTML = "";
-    // Unmounting a page whose search is still running sends a "stop" action (see
-    // useDeviceDiscovery's cleanup effect); that request is still in flight here and
-    // would otherwise land during the next test's beforeEach, after it has reset
-    // `actions` and while it is waiting for exactly its own one action. Let it settle
-    // first so it cannot leak into the next test.
+    // Leaving the page ends the search; let that request settle so it cannot leak into the next test.
     await new Promise((resolve) => setTimeout(resolve, 50));
   });
 
-  it("searches on its own, lists what the controller finds, adds it with name and room and waits for the confirmation", async () => {
-    expect(actions[0]).toMatchObject({ type: "ActivateDeviceDiscovery", target: "/device/shc", namespace: "core.RWE" });
+  it("adds a pluggable switch in the steps of the original app: room, use, name, including, finished", async () => {
+    await render();
+    await expect.element(page.getByText("Searching for new devices…")).toBeInTheDocument();
+    await emit(found("PSS"));
 
-    await emit(event("DeviceDiscoveryStatusChanged", { properties: { active: true } }));
-    await expect.element(page.getByText("The controller is searching for devices …")).toBeInTheDocument();
-    await emit(event("DeviceFound", { data: { id: "new-1", serialNumber: "S1", type: "PSS", manufacturer: "RWE", config: {} } }));
+    await userEvent.click(page.getByText("Pluggable switch (interior)"));
+    await expect.poll(() => actions).toEqual(["ActivateDeviceDiscovery", "DeactivateDeviceDiscovery"]);
 
-    await userEvent.click(page.getByText("RWE · PSS · S1"));
-    await userEvent.fill(page.getByLabelText("Name"), "Stehlampe");
-    await userEvent.click(page.getByRole("button", { name: "Save device" }));
+    await expect.element(page.getByText("Where is your device?")).toBeInTheDocument();
+    await click("Wohnzimmer");
+    await expect.element(page.getByText("What device type do you want to add?")).toBeInTheDocument();
+    await click("Lighting");
+    await click("Standard lamp");
+    await expect.element(page.getByRole("textbox")).toHaveValue("Standard lamp");
+    await userEvent.fill(page.getByRole("textbox"), "Stehlampe");
+    await click("OK");
 
+    await expect.element(page.getByText("Including device …")).toBeInTheDocument();
     await expect.poll(() => saved.length).toBe(1);
-    expect(saved[0]).toMatchObject({ id: "new-1", serialNumber: "S1", location: "/location/room-1", config: { name: "Stehlampe" } });
-    await expect.element(page.getByText("The device is being included …")).toBeInTheDocument();
+    expect(saved[0]).toMatchObject({
+      id: "new-1", serialNumber: "S1", location: "/location/room-1", config: { name: "Stehlampe" },
+      tags: { type: "TFloorLightId", typeCategory: "TCLightId" }
+    });
 
     await emit(event("ConfigurationChanged", { data: { devices: [{ id: "new-1" }] } }));
-    await expect.element(page.getByText("The device was added.")).toBeInTheDocument();
-    await expect.element(page.getByRole("button", { name: "Add another device" })).toBeInTheDocument();
+    await expect.element(page.getByRole("heading", { name: "Successful" })).toBeInTheDocument();
+    await expect.element(page.getByText("Lighting")).toBeInTheDocument();
+    await click("Add more devices");
+    await expect.poll(() => actions.at(-1)).toBe("ActivateDeviceDiscovery");
   });
 
-  it("does not offer the controller's internal state variable", async () => {
-    await emit(event("DeviceFound", { data: { id: "var-1", serialNumber: "V1", type: "VariableActuator", product: "VariableActuator.RWE", manufacturer: "RWE" } }));
-    await emit(event("DeviceFound", { data: { id: "new-3", serialNumber: "S3", type: "PSS", manufacturer: "RWE" } }));
-    await expect.element(page.getByText("RWE · PSS · S3")).toBeInTheDocument();
-    await expect.element(page.getByText("RWE · VariableActuator · V1")).not.toBeInTheDocument();
-  });
-
-  it("tells the user when the controller cannot include the device", async () => {
-    await emit(event("DeviceFound", { data: { id: "new-2", serialNumber: "S2", type: "PSS", manufacturer: "RWE" } }));
-    await userEvent.click(page.getByText("RWE · PSS · S2"));
-    await userEvent.fill(page.getByLabelText("Name"), "Lampe");
-    await userEvent.click(page.getByRole("button", { name: "Save device" }));
+  it("tells after saving a window contact to open and close the window", async () => {
+    await render();
+    await emit(found("WDS"));
+    await userEvent.click(page.getByText("S1", { exact: false }));
+    await click("Wohnzimmer");
+    await userEvent.click(page.getByRole("button", { name: /window/i }).first());
+    await userEvent.click(page.getByRole("button", { name: /^window$/i }).last());
+    await click("OK");
     await expect.poll(() => saved.length).toBe(1);
-    await expect.element(page.getByText("The device is being included …")).toBeInTheDocument();
-
-    await emit(event("StateChanged", { source: "/device/new-2", properties: { deviceInclusionState: "InclusionFailed" } }));
-    await expect.element(page.getByText(/could not be included\. Please start the search again/)).toBeInTheDocument();
+    await emit(event("ConfigurationChanged", { data: { devices: [{ id: "new-1" }] } }));
+    await expect.element(page.getByText(/Open and close the window or door/)).toBeInTheDocument();
+    await click("Next");
+    await expect.element(page.getByRole("heading", { name: "Successful" })).toBeInTheDocument();
   });
 
-  it("shows a failure the controller reports during the search", async () => {
-    await emit(event("DeviceDiscoveryFailure", { properties: { failureCode: "MaximumNumberOfDevicesReached", type: "PSS", manufacturer: "RWE" } }));
-    await expect.element(page.getByText("RWE PSS could not be included (MaximumNumberOfDevicesReached).")).toBeInTheDocument();
+  it("goes back step by step, explains the group of a room with climate control and creates a new room", async () => {
+    await render();
+    await emit(found("RST2"));
+    await userEvent.click(page.getByText("S1", { exact: false }));
+    await click("Bad");
+    await expect.element(page.getByText("Devices grouped")).toBeInTheDocument();
+    await click("Back");
+    await click("Add locations");
+    await click("Kitchen");
+    await click("OK");
+    await expect.poll(() => rooms.length).toBe(1);
+    expect(rooms[0]).toMatchObject({ config: { name: "Kitchen", type: "Kitchen" } });
+    await expect.element(page.getByText("Give the device a name of your choice.")).toBeInTheDocument();
+    await click("OK");
+    await expect.poll(() => saved.length).toBe(1);
+    expect(saved[0]).toMatchObject({ location: `/location/${String(rooms[0].id)}`, tags: { type: "TRadiatorThermostateIdTag", typeCategory: "TCHeatingId" } });
+  });
+
+  it("leads back to a fresh search when the controller cannot include the device", async () => {
+    worker.use(http.post("/device", () => HttpResponse.text('Adding the device failed: {"errorcode":3005}', { status: 502 })));
+    await render();
+    await emit(found("RST2"));
+    await userEvent.click(page.getByText("S1", { exact: false }));
+    await click("Wohnzimmer");
+    await click("OK");
+    await expect.element(page.getByText("Addition failed")).toBeInTheDocument();
+    await expect.element(page.getByText(/maximum number of devices of this type/)).toBeInTheDocument();
+    await click("OK");
+    await expect.element(page.getByText("Searching for new devices…")).toBeInTheDocument();
+    await expect.element(page.getByText("S1", { exact: false })).not.toBeInTheDocument();
+  });
+
+  it("lists only devices of the picked type and asks before it cancels that search", async () => {
+    await render("/devices/add/CosipDevices.RWE.PSS.1.0/search");
+    await emit(found("WDS", "other", "S2"));
+    await emit(found("PSS"));
+    await expect.element(page.getByText("S1", { exact: false })).toBeInTheDocument();
+    await expect.element(page.getByText("S2", { exact: false })).not.toBeInTheDocument();
+    await click("Back");
+    await click("Yes, cancel");
+    await expect.element(page.getByText("device list")).toBeInTheDocument();
+  });
+
+  it("does not offer the controller's internal state variable and shows a reported failure", async () => {
+    await render();
+    await emit(event("DeviceFound", { data: { id: "var-1", serialNumber: "V1", type: "VariableActuator", product: "VariableActuator.RWE" } }));
+    await emit(found("PSS"));
+    await emit(event("DeviceDiscoveryFailure", { properties: { failureCode: "NoDeviceKeyAvailable", type: "PSS", manufacturer: "RWE" } }));
+    await expect.element(page.getByText("S1", { exact: false })).toBeInTheDocument();
+    await expect.element(page.getByText("V1", { exact: false })).not.toBeInTheDocument();
+    await expect.element(page.getByText("RWE PSS could not be included (NoDeviceKeyAvailable).")).toBeInTheDocument();
   });
 });

@@ -1,7 +1,7 @@
 //! What the home needs from the outside world. Adapters implement these.
 
 use async_trait::async_trait;
-use serde_json::Value;
+use serde_json::{Map, Value};
 
 use crate::domain::HomeEvent;
 use crate::domain::action::{ActionPost, ActionPostResponse};
@@ -84,8 +84,14 @@ pub trait Controller: Send + Sync {
 
     async fn capabilities(&self) -> ControllerResult<CapabilityResponse>;
     async fn capability_states(&self) -> ControllerResult<CapabilityStateResponse>;
-    /// Gives a capability a new display name.
-    async fn rename_capability(&self, id: String, name: String) -> ControllerResult<()>;
+    /// One capability with everything the controller stores about it.
+    async fn capability(&self, id: String) -> ControllerResult<Value>;
+    /// Changes the given settings of a capability and leaves its others alone.
+    async fn configure_capability(
+        &self,
+        id: String,
+        changes: Map<String, Value>,
+    ) -> ControllerResult<()>;
     /// `path_and_query` is the controller's own `/data/capability/...` address.
     async fn historic_data(
         &self,

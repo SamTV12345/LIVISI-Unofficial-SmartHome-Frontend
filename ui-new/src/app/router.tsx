@@ -218,8 +218,8 @@ export const routes: RouteObject[] = [
                         path: 'devices',
                         children: [
                             { index: true, lazy: devicesPage },
-                            { path: 'add', lazy: selectDevicePage },
-                            { path: 'add/search', lazy: addDevicePage },
+                            { path: 'add', lazy: addDevicePage },
+                            { path: 'add/select', lazy: selectDevicePage },
                             { path: 'add/:deviceId', lazy: deviceIntroPage },
                             { path: 'add/:deviceId/step/:step', lazy: deviceStepPage },
                             { path: 'add/:deviceId/search', lazy: addDevicePage },

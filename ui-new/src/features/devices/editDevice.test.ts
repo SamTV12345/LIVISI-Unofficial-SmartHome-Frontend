@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest";
-import {buildDeviceUpdate, isDeviceEditValid, locationIdOf} from "@/features/devices/editDevice";
+import {buildDeviceUpdate, isDeviceEditValid, locationIdOf, readUse, useValueOf} from "@/features/devices/editDevice";
 
 describe("editDevice", () => {
     it("keeps every other field of the device and changes name and room", () => {
@@ -17,6 +17,15 @@ describe("editDevice", () => {
         expect(locationIdOf({location: "/location/abc"})).toBe("abc");
         expect(locationIdOf({location: "location/abc"})).toBe("abc");
         expect(locationIdOf({})).toBe("");
+    });
+
+    it("changes the use and keeps the other tags, and leaves them alone without a choice", () => {
+        const device = {config: {}, tags: {type: "TOtherId", typeCategory: "TCOtherId", internal: "x"}};
+        expect(buildDeviceUpdate(device, "A", "", readUse("TCEntertainmentId/TRadioId")).tags)
+            .toEqual({type: "TRadioId", typeCategory: "TCEntertainmentId", internal: "x"});
+        expect(buildDeviceUpdate(device, "A", "", readUse("")).tags).toBe(device.tags);
+        expect(useValueOf(device.tags)).toBe("TCOtherId/TOtherId");
+        expect(useValueOf(undefined)).toBe("");
     });
 
     it("rejects an empty name", () => {

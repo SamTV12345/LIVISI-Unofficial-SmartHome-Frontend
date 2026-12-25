@@ -73,6 +73,8 @@ pub fn build(state: AppState) -> Router {
         )
         .route("/capability", get(get_capabilities))
         .route("/capability/states", get(get_capability_states))
+        .route("/capability/{id}", get(get_capability_by_id))
+        .route("/capability/{id}/config", put(update_capability_config))
         .route("/userstorage", get(get_user_storage))
         .route("/home/setup", get(get_home_setup).put(update_home_setup))
         .route("/service/sun-times", get(get_sun_times))

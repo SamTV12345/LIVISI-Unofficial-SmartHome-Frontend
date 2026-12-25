@@ -457,6 +457,23 @@ fn put_device_doc() {}
 fn delete_device_doc() {}
 
 #[utoipa::path(
+    get,
+    path = "/capability/{id}",
+    params(("id" = String, Path, description = "Capability id")),
+    responses((status = 200, description = "The capability with all its settings", body = Value))
+)]
+fn get_capability_doc() {}
+
+#[utoipa::path(
+    put,
+    path = "/capability/{id}/config",
+    params(("id" = String, Path, description = "Capability id")),
+    request_body(content = Value, description = "The settings to change; the others stay as they are"),
+    responses((status = 204, description = "The controller took over the settings"))
+)]
+fn put_capability_config_doc() {}
+
+#[utoipa::path(
     post,
     path = "/interaction/{id}/trigger",
     params(("id" = String, Path, description = "Interaction id")),
@@ -987,6 +1004,8 @@ fn get_local_tokens_doc() {}
         post_device_doc,
         put_device_doc,
         delete_device_doc,
+        get_capability_doc,
+        put_capability_config_doc,
         trigger_interaction_doc,
         get_locations_doc,
         post_location_doc,

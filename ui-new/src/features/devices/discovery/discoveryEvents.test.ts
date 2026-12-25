@@ -23,10 +23,9 @@ describe("discovery events", () => {
         expect(reduceDiscovery(initialDiscoveryState, event("DeviceFound", {data: {}}))).toBe(initialDiscoveryState);
     });
 
-    it("the controller says whether the search is running", () => {
-        const on = reduceDiscovery(initialDiscoveryState, event("DeviceDiscoveryStatusChanged", {properties: {active: true}}));
-        const off = reduceDiscovery(on, event("DeviceDiscoveryStatusChanged", {properties: {active: false}}));
-        expect([on.active, off.active]).toEqual([true, false]);
+    it("a reset forgets what was found", () => {
+        const found = reduceDiscovery(initialDiscoveryState, event("DeviceFound", {data: {id: "a", serialNumber: "S1"}}));
+        expect(reduceDiscovery(found, "reset")).toEqual(initialDiscoveryState);
     });
 
     it("a failure is kept with its code, device type and manufacturer", () => {

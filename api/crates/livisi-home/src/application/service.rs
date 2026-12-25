@@ -5,7 +5,7 @@
 use std::sync::Arc;
 
 use chrono::Utc;
-use serde_json::Value;
+use serde_json::{Map, Value};
 
 use crate::application::ports::{Controller, ControllerError, ControllerResult, HomeEvents};
 use crate::application::state::HomeState;
@@ -187,17 +187,32 @@ impl HomeService {
         self.controller.capability_states().await
     }
 
+    pub async fn capability(&self, id: String) -> ControllerResult<Value> {
+        self.controller.capability(id).await
+    }
+
     /// Renames a capability and takes over the controller's new capability list.
     pub async fn rename_capability(&self, id: String, name: String) -> ControllerResult<()> {
-        self.controller.rename_capability(id, name).await?;
+        let changes = Map::from_iter([("name".to_string(), Value::String(name))]);
+        self.configure_capability(id, changes).await
+    }
+
+    /// Changes settings of a capability and takes over the controller's new capability list.
+    pub async fn configure_capability(
+        &self,
+        id: String,
+        changes: Map<String, Value>,
+    ) -> ControllerResult<()> {
+        self.controller.configure_capability(id, changes).await?;
+        self.refresh_capabilities().await;
+        Ok(())
+    }
+
+    async fn refresh_capabilities(&self) {
         match self.controller.capabilities().await {
             Ok(refreshed) => self.state.write(|home| home.set_capabilities(refreshed)),
-            Err(err) => log::error!(
-                "Renamed a capability but could not refresh the cached list: {}",
-                err
-            ),
+            Err(err) => log::error!("Could not refresh the cached capabilities: {}", err),
         }
-        Ok(())
     }
 
     pub async fn capabilities(&self) -> ControllerResult<CapabilityResponse> {
@@ -387,6 +402,8 @@ impl HomeService {
                 return;
             }
         }
+        // A new device brings capabilities of its own, which are listed apart from the devices.
+        self.refresh_capabilities().await;
         // The list has no states in it, and a new device has none in the cache yet.
         match self.controller.capability_states().await {
             Ok(states) => self.state.write(|home| home.set_capabilities_state(states)),
@@ -542,7 +559,13 @@ mod tests {
             unimplemented!()
         }
         async fn capabilities(&self) -> ControllerResult<CapabilityResponse> {
-            unimplemented!()
+            Ok(serde_json::from_value(json!([{
+                "id": "cap-2",
+                "type": "WindowDoorSensor",
+                "device": "/device/device-2",
+                "config": { "name": "Contact", "activityLogActive": true }
+            }]))
+            .unwrap())
         }
         async fn capability_states(&self) -> ControllerResult<CapabilityStateResponse> {
             Ok(serde_json::from_value(json!([{
@@ -553,7 +576,14 @@ mod tests {
             }]))
             .unwrap())
         }
-        async fn rename_capability(&self, _id: String, _name: String) -> ControllerResult<()> {
+        async fn capability(&self, _id: String) -> ControllerResult<Value> {
+            unimplemented!()
+        }
+        async fn configure_capability(
+            &self,
+            _id: String,
+            _changes: Map<String, Value>,
+        ) -> ControllerResult<()> {
             unimplemented!()
         }
         async fn historic_data(
@@ -645,5 +675,10 @@ mod tests {
         let states = states.expect("the new device has no state").0;
         assert_eq!(states.len(), 1);
         assert_eq!(states[0].id, "cap-2");
+        assert!(home.read(|home| {
+            home.capabilities
+                .iter()
+                .any(|capability| capability.id == "cap-2")
+        }));
     }
 }

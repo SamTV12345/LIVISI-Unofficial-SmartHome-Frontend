@@ -54,6 +54,22 @@ describe("DevicesPage", () => {
             await expect.element(page.getByTestId("address")).toHaveTextContent("/before");
         });
 
+        it("sorts the devices into the categories of what they are used for", async () => {
+            const lamp = {...aDevice("lamp", "PSSO", {name: "Terrassenlampe"}), tags: {type: "TWallLightId", typeCategory: "TCLightId"}};
+            const stereo = {...aDevice("stereo", "PSS", {name: "Anlage"}), tags: {type: "THomeEntertainmentSystemId", typeCategory: "TCEntertainmentId"}};
+            unmount = renderPage(aHome([...Object.values(HOME.devices), lamp, stereo]), "/devices", "/devices", <DevicesPage/>);
+            await userEvent.click(page.getByRole("button", {name: "Kategorie"}));
+            await expect.element(page.getByRole("region", {name: "Entertainment"})).toMatchTextContent("Anlage");
+            const listed = Object.fromEntries([...document.querySelectorAll("section[aria-labelledby]")].map((section) => [
+                section.querySelector("h2")?.textContent, [...section.querySelectorAll("li button[aria-pressed] .font-medium")].map((entry) => entry.textContent)
+            ]));
+            expect(listed).toEqual({
+                Beleuchtung: ["Terrassenlampe"], Draußen: ["Terrassenlampe"], Entertainment: expect.arrayContaining(["Anlage"]),
+                Klima: ["Heizkörper", "Raumklima"], "Ohne Kategorie": ["PC"]
+            });
+            expect(Object.keys(listed).at(-1)).toBe("Ohne Kategorie");
+        });
+
         it("opens the device of a link", async () => {
             show("/devices?selected=gone");
             await expect.element(details()).toMatchTextContent("Heizkörper");
