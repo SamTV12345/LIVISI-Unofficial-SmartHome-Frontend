@@ -12,6 +12,7 @@ import {
 import {normalizeTime, withCapabilityPrefix} from "@/features/automation/ruleDraftSupport";
 import {compare, constant, eventValue, timerUnits} from "@/features/automation/ruleFunctions";
 import type {StateTest} from "@/features/automation/ruleStates";
+import {messageAction} from "@/features/automation/ruleMessages";
 import {newActionId} from "@/lib/api/controllerAction";
 
 const buildStateConditions = (property: string, test: StateTest): unknown[] => {
@@ -151,6 +152,8 @@ const buildAction = (draft: RuleActionDraft, catalog: CapabilityCatalog): Intera
         }];
     }
 
+    if (draft.kind === "none") return [];
+
     return draft.rawActions;
 };
 
@@ -173,6 +176,7 @@ export const buildInteractionRulesFromDrafts = (drafts: AutomationRuleDraft[], c
             // Only what was changed is written anew. A rule can hold more than one trigger or action; the editor shows the first.
             const {original, moreTriggers = [], moreActions = []} = draft;
             const {conditionsEvaluationDelay, conditionEvaluationDelay, ...stored} = original?.rule ?? {};
+            const message = draft.message?.capability ? [messageAction(draft.message.capability)] : [];
             const sameTrigger = original !== undefined && original.trigger === draft.trigger;
             const sameAction = original !== undefined && original.action === draft.action;
             return {
@@ -182,7 +186,7 @@ export const buildInteractionRulesFromDrafts = (drafts: AutomationRuleDraft[], c
                 constraints: draft.constraints ?? [],
                 tags: draft.tags ?? {},
                 triggers: sameTrigger ? [...(stored.triggers ?? []).slice(0, 1), ...moreTriggers] : [...buildTrigger(draft.trigger), ...moreTriggers],
-                actions: sameAction ? [...(stored.actions ?? []).slice(0, 1), ...moreActions] : [...buildAction(draft.action, catalog), ...moreActions]
+                actions: sameAction ? [...(stored.actions ?? []).slice(0, 1), ...moreActions, ...message] : [...buildAction(draft.action, catalog), ...moreActions, ...message]
             } satisfies InteractionRule;
         })
         .filter((rule) => {

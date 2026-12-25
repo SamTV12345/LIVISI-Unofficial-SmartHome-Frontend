@@ -18,11 +18,13 @@ use livisi_exposure::domain::Protocol;
 use livisi_home::application::{HomeEvents, HomeService, HomeState};
 use livisi_home::domain::Home;
 use livisi_infrastructure::Database;
-use livisi_notifiers::HttpNotifier;
+use livisi_notifications::application::NotificationService;
+use livisi_notifiers::{HttpNotifier, SevenSms, WebPush};
 use livisi_postgres::{
     PostgresAssetsRepository, PostgresDeviceKeysRepository, PostgresExposureStore,
-    PostgresPluginTextsRepository, PostgresReceiverKey, PostgresSettingsRepository,
-    PostgresShcStore, PostgresSnapshotRepository, PostgresUnrecognizedEvents,
+    PostgresNotificationStore, PostgresPluginTextsRepository, PostgresReceiverKey,
+    PostgresSettingsRepository, PostgresShcStore, PostgresSnapshotRepository,
+    PostgresUnrecognizedEvents,
 };
 use livisi_restore::RestoreService;
 use livisi_sentry::application::SentryService;
@@ -32,10 +34,13 @@ use serde_json::Value;
 use tokio::sync::mpsc;
 
 use crate::cli::Args;
-use crate::event_bus::{BusHomeEvents, subscribe_sentry, subscribe_snapshots};
+use crate::event_bus::{
+    BusHomeEvents, BusOutbox, subscribe_notifications, subscribe_sentry, subscribe_snapshots,
+};
 use crate::exposure::{ChangeBus, ShcHomeAccess};
 use crate::receiver::Receiver;
 use crate::restore::{ControllerDiscovery, ControllerTarget, SnapshotBlueprints, spawn_finds};
+use crate::scenario_messages::ScenarioMessages;
 use crate::shc_protocol::DeviceProtocol;
 use crate::web::auth::{AuthRuntime, Lookup, build_auth_runtime_from, process_env};
 use crate::web::device_keys::DeviceKeyStore;
@@ -51,6 +56,8 @@ pub(crate) struct AppState {
     pub home: HomeService,
     pub bus: Arc<EventBus>,
     pub sentry: Arc<SentryService>,
+    pub notifications: Arc<NotificationService>,
+    pub scenario_messages: ScenarioMessages,
     pub live: LiveFeed,
     pub exposure: Arc<ExposureService>,
     /// Brings devices back onto a new controller from the saved configuration.
@@ -100,6 +107,8 @@ pub(crate) struct Settings {
     pub homekit: BridgeSettings,
     /// The port for a radio receiver; without one there is no way in for it.
     pub radio_port: Option<u16>,
+    /// Where SMS are handed in, if not at seven.io itself.
+    pub sms_url: Option<String>,
     pub auth: AuthSettings,
 }
 
@@ -119,6 +128,7 @@ impl Settings {
             database_url: None,
             events_port: port_from_env("SHC_EVENTS_PORT")?,
             radio_port: port_from_env("RADIO_PORT")?,
+            sms_url: var("SMS_URL").ok(),
             matter: BridgeSettings::from_env("MATTER", livisi_matter::DEFAULT_PORT)?,
             homekit: BridgeSettings::from_env("HOMEKIT", livisi_homekit::DEFAULT_PORT)?,
             auth: AuthSettings::Environment,
@@ -216,6 +226,15 @@ impl Application {
             )
             .await?,
         );
+        let notifications = Arc::new(
+            NotificationService::new(
+                Arc::new(PostgresNotificationStore::new(database.clone()).await?),
+                Arc::new(WebPush::new()?),
+                Arc::new(SevenSms::new(settings.sms_url.as_deref())?),
+                Arc::new(BusOutbox(bus.clone())),
+            )
+            .await?,
+        );
         let assets = Arc::new(PostgresAssetsRepository::new(database.clone()).await?);
         let plugin_texts = Arc::new(PostgresPluginTextsRepository::new(database.clone()).await?);
         let device_keys = Arc::new(PostgresDeviceKeysRepository::new(database.clone()).await?);
@@ -294,6 +313,7 @@ impl Application {
         let (finds_tx, finds_rx) = mpsc::unbounded_channel();
         spawn_finds(finds_rx, restore.clone());
         subscribe_sentry(&bus, sentry.clone());
+        subscribe_notifications(&bus, notifications.clone());
         subscribe_snapshots(&bus, snapshots.clone());
         let processor = bus.spawn_processor();
 
@@ -322,6 +342,7 @@ impl Application {
                 events_rx,
                 home.clone(),
                 published.clone(),
+                notifications.clone(),
                 live.clone(),
                 changes.clone(),
                 finds_tx,
@@ -337,10 +358,13 @@ impl Application {
 
         spawn_daily_refresh(args.restore, home.clone(), published.clone());
 
+        let home_of_messages = home.clone();
         let state = AppState {
             home,
             bus,
             sentry,
+            scenario_messages: ScenarioMessages::new(home_of_messages, notifications.clone()),
+            notifications,
             live,
             exposure,
             restore,

@@ -152,6 +152,10 @@ const restorePage = page(
     () => import('@/features/settings/restore/RestorePage'),
     (module) => module.RestorePage,
 )
+const notificationsPage = page(
+    () => import('@/features/notifications/NotificationsPage'),
+    (module) => module.NotificationsPage,
+)
 const sentryPage = page(
     () => import('@/features/sentry/SentryPage'),
     (module) => module.SentryPage,
@@ -277,6 +281,7 @@ export const routes: RouteObject[] = [
                             { path: 'receiver', lazy: receiverPage },
                             { path: 'factory-reset', lazy: factoryResetPage },
                             { path: 'sentry', lazy: sentryPage },
+                            { path: 'notifications', lazy: notificationsPage },
                             { path: 'events', lazy: eventsPage },
                             { path: 'imprint', lazy: imprintPage },
                         ],

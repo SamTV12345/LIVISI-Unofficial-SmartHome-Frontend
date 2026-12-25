@@ -42,7 +42,10 @@ export const reasonOf = (error: unknown): string | undefined => {
         return [`${reason} (${textOf("code", {code})})`, ...messages].join("\n");
     }
     if (error instanceof ApiError) {
-        return UNREACHABLE.includes(error.status) ? textOf("unreachable") : textOf("status", {status: error.status});
+        if (UNREACHABLE.includes(error.status)) return textOf("unreachable");
+        // What the gateway itself refuses it explains in a sentence.
+        const {error: said} = bodyOf(error);
+        return typeof said === "string" && said ? said : textOf("status", {status: error.status});
     }
     if (error instanceof DOMException) return textOf("timeout");
     // What `fetch` throws when there is no connection.

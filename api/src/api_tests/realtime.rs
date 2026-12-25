@@ -21,20 +21,10 @@ fn connect(
     socket
 }
 
-async fn wait_for_socket(gateway: &Gateway) {
-    for _ in 0..100 {
-        if gateway.mock.sockets_open() > 0 {
-            return;
-        }
-        tokio::time::sleep(Duration::from_millis(50)).await;
-    }
-    panic!("the gateway never connected to the SHC's event socket");
-}
-
 #[tokio::test]
 async fn the_gateway_listens_to_the_shc_events_after_start() {
     let gateway = Gateway::start().await;
-    wait_for_socket(&gateway).await;
+    gateway.wait_for_socket().await;
     // Same login as for the REST calls would be reused, but the socket asks for its own token.
     assert_eq!(gateway.mock.socket_tokens().len(), 1);
     gateway.mock.assert_clean();
@@ -43,7 +33,7 @@ async fn the_gateway_listens_to_the_shc_events_after_start() {
 #[tokio::test]
 async fn a_device_event_changes_the_registry() {
     let gateway = Gateway::start().await;
-    wait_for_socket(&gateway).await;
+    gateway.wait_for_socket().await;
     gateway
         .mock
         .push_event(device_event(DEVICE, json!({"isReachable": false})));
@@ -61,7 +51,7 @@ async fn a_device_event_changes_the_registry() {
 #[tokio::test]
 async fn events_reach_the_ui_over_the_websocket() {
     let gateway = Gateway::start().await;
-    wait_for_socket(&gateway).await;
+    gateway.wait_for_socket().await;
     let base = gateway.base.clone();
     let reader = tokio::task::spawn_blocking(move || {
         let mut socket = connect(&base);
@@ -82,7 +72,7 @@ async fn events_reach_the_ui_over_the_websocket() {
 #[tokio::test]
 async fn every_connected_client_gets_every_event() {
     let gateway = Gateway::start().await;
-    wait_for_socket(&gateway).await;
+    gateway.wait_for_socket().await;
     let readers: Vec<_> = (0..3)
         .map(|_| {
             let base = gateway.base.clone();
@@ -128,7 +118,7 @@ async fn a_websocket_client_that_pings_gets_a_pong() {
 #[tokio::test]
 async fn the_gateway_reconnects_to_the_shc_after_it_dropped_the_socket() {
     let gateway = Gateway::start().await;
-    wait_for_socket(&gateway).await;
+    gateway.wait_for_socket().await;
     gateway.mock.drop_sockets();
     for _ in 0..200 {
         if gateway.mock.socket_tokens().len() >= 2 && gateway.mock.sockets_open() > 0 {
@@ -151,7 +141,7 @@ async fn the_gateway_reconnects_to_the_shc_after_it_dropped_the_socket() {
 #[tokio::test]
 async fn a_low_battery_event_is_announced_on_the_event_bus() {
     let gateway = Gateway::start().await;
-    wait_for_socket(&gateway).await;
+    gateway.wait_for_socket().await;
     gateway
         .mock
         .push_event(device_event(DEVICE, json!({"isBatteryLow": true})));
@@ -194,7 +184,7 @@ async fn a_file_start_does_not_listen_to_the_shc() {
 #[tokio::test]
 async fn events_without_a_type_can_be_looked_at_and_the_rare_ones_stay() {
     let gateway = Gateway::start().await;
-    wait_for_socket(&gateway).await;
+    gateway.wait_for_socket().await;
     assert_eq!(
         assert_ok(gateway.get("/events/unrecognized").await),
         json!([])

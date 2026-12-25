@@ -500,6 +500,118 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_notifications_doc"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/messages/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["put_message_rule_doc"];
+        post?: never;
+        delete: operations["delete_message_rule_doc"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/push": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["register_push_doc"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/push/{device}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["forget_push_doc"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/signals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["create_signal_doc"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/sms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["put_sms_doc"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["send_test_message_doc"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/product": {
         parameters: {
             query?: never;
@@ -889,6 +1001,19 @@ export interface components {
         MatterPairingWindowDoc: {
             result: string;
         };
+        MessageDoc: {
+            enabled: boolean;
+            id: string;
+            name: string;
+            /** Format: int32 */
+            pause_seconds: number;
+            push: boolean;
+            /** @description Id of the scenario that sends the message, if it belongs to one. */
+            scenario?: string | null;
+            sms: boolean;
+            text: string;
+            trigger: components["schemas"]["MessageTriggerDoc"];
+        };
         MessagePropertiesDoc: {
             changeReason?: string | null;
             deviceLocation?: string | null;
@@ -933,6 +1058,19 @@ export interface components {
                 [key: string]: components["schemas"]["MessageTemplateDoc"];
             };
         };
+        /** @description `Changed`, `Equal` (`value`), `Greater` and `Less` (`value`), or `Between` (`min` and `max`). */
+        MessageTriggerDoc: {
+            capability: string;
+            /** @description Something that happens and leaves no state behind, `MotionDetected` for example. */
+            event?: string | null;
+            /** Format: double */
+            max?: number | null;
+            /** Format: double */
+            min?: number | null;
+            operator: string;
+            property: string;
+            value?: unknown;
+        };
         NotificationProviderConfigDoc: (components["schemas"]["TelegramProviderConfigDoc"] & {
             /** @enum {string} */
             kind: "telegram";
@@ -940,6 +1078,11 @@ export interface components {
             /** @enum {string} */
             kind: "webhook";
         });
+        NotificationsDoc: {
+            messages: components["schemas"]["MessageDoc"][];
+            push: components["schemas"]["PushDoc"];
+            sms: components["schemas"]["SmsDoc"];
+        };
         OidcConfigDoc: {
             authority: string;
             clientId: string;
@@ -961,6 +1104,22 @@ export interface components {
             state?: unknown;
             type: string;
             version?: string | null;
+        };
+        PushDeviceDoc: {
+            added_at: string;
+            /** @description The first 16 bytes of the SHA-256 of the subscription's endpoint, in hex. */
+            id: string;
+            name: string;
+        };
+        PushDoc: {
+            devices: components["schemas"]["PushDeviceDoc"][];
+            public_key: string;
+        };
+        PushRegistrationDoc: {
+            auth: string;
+            endpoint: string;
+            name: string;
+            p256dh: string;
         };
         ReceiverAnswerDoc: {
             receiver?: components["schemas"]["ReceiverDoc"] | null;
@@ -1065,6 +1224,22 @@ export interface components {
             /** @description "core" (controller, time-limited) or "cosip" (CoSip add-in, explicit level). */
             target?: string | null;
         };
+        /** @description The state that a scenario switches on to send a message; `device` is also the id of the message. */
+        SignalDoc: {
+            capability: string;
+            device: string;
+        };
+        SmsDoc: {
+            has_api_key: boolean;
+            recipients: string[];
+            sender: string;
+        };
+        SmsUpdateDoc: {
+            /** @description Without one the stored key stays. */
+            api_key?: string | null;
+            recipients: string[];
+            sender: string;
+        };
         SunTimesDoc: {
             geoLocation: string;
             /** Format: double */
@@ -1083,6 +1258,12 @@ export interface components {
             chat_id: string;
             /** Format: int64 */
             message_thread_id?: number | null;
+        };
+        TestMessageDoc: {
+            push: boolean;
+            sms: boolean;
+            text: string;
+            title: string;
         };
         /** @description An event of the controller the gateway has no type for. */
         UnrecognizedEventDoc: {
@@ -2212,6 +2393,235 @@ export interface operations {
         responses: {
             /** @description Message deleted */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_notifications_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Messages, devices and the SMS account */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationsDoc"];
+                };
+            };
+        };
+    };
+    put_message_rule_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id of the message, given by the client */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MessageDoc"];
+            };
+        };
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not acceptable */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    delete_message_rule_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id of the message, given by the client */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description There is no such entry */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    register_push_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushRegistrationDoc"];
+            };
+        };
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not acceptable */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    forget_push_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id of the device */
+                device: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description There is no such entry */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    create_signal_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A state for a message of a scenario */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignalDoc"];
+                };
+            };
+            /** @description The controller did not set it up in time */
+            424: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    put_sms_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SmsUpdateDoc"];
+            };
+        };
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not acceptable */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    send_test_message_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestMessageDoc"];
+            };
+        };
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not acceptable */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The push service or the SMS provider refused */
+            424: {
                 headers: {
                     [name: string]: unknown;
                 };

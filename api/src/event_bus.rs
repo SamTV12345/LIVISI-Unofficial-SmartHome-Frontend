@@ -13,6 +13,8 @@ use async_trait::async_trait;
 use livisi_events::{Event, EventBus, HandlerError};
 use livisi_home::application::HomeEvents;
 use livisi_home::domain::{self as home, HomeEvent};
+use livisi_notifications::application::{NotificationService, Outbox, SendError as MessageError};
+use livisi_notifications::domain::Delivery;
 use livisi_sentry::application::{SendError, SentryService};
 use livisi_sentry::domain as sentry;
 use livisi_sentry::domain::SentryAlert;
@@ -23,6 +25,7 @@ pub const NOTIFY_ON_CONTACT_CHANGED: &str = "alerting.notify_on_contact_changed"
 pub const NOTIFY_ON_BATTERY_LOW: &str = "alerting.notify_on_battery_low";
 pub const NOTIFY_ON_SMOKE_ALARM: &str = "alerting.notify_on_smoke_alarm";
 pub const NOTIFY_ON_BRIDGE_STOPPED: &str = "alerting.notify_on_bridge_stopped";
+pub const SEND_MESSAGE: &str = "notifications.send";
 pub const SAVE_ON_CONFIG_REFRESHED: &str = "snapshots.save_on_config_refreshed";
 
 const CONTACT_CHANGED: &str = "registry.contact_changed";
@@ -30,6 +33,7 @@ const BATTERY_LOW: &str = "registry.battery_low";
 const SMOKE_ALARM_RAISED: &str = "registry.smoke_alarm_raised";
 const CONFIG_REFRESHED: &str = "registry.config_refreshed";
 const BRIDGE_STOPPED: &str = "gateway.bridge_stopped";
+const MESSAGE_DUE: &str = "notifications.message_due";
 
 /// Wraps an event so that the bus can carry it under `$name`.
 macro_rules! on_the_bus {
@@ -102,6 +106,37 @@ on_the_bus!(
     BRIDGE_STOPPED,
     |e: &sentry::BridgeStopped| e.bridge.clone()
 );
+
+// Queued by the notifications for themselves, so that a failed one is tried again.
+on_the_bus!(MessageDue, Delivery, MESSAGE_DUE, |e: &Delivery| e
+    .receiver()
+    .to_owned());
+
+/// The [`Outbox`] port, over the bus.
+pub struct BusOutbox(pub Arc<EventBus>);
+
+#[async_trait]
+impl Outbox for BusOutbox {
+    async fn put(&self, delivery: Delivery) -> Result<(), String> {
+        self.0
+            .publish(&MessageDue(delivery))
+            .await
+            .map_err(|err| err.to_string())
+    }
+}
+
+pub fn subscribe_notifications(bus: &EventBus, notifications: Arc<NotificationService>) {
+    bus.subscribe::<MessageDue, _, _>(SEND_MESSAGE, move |event, _| {
+        let notifications = notifications.clone();
+        async move {
+            match notifications.deliver(&event.0).await {
+                Ok(()) => Ok(()),
+                Err(MessageError::Retryable(message)) => Err(HandlerError::retry(message)),
+                Err(error) => Err(HandlerError::permanent(error.to_string())),
+            }
+        }
+    });
+}
 
 /// What the snapshots read of a refresh: only that it happened.
 #[derive(Debug, Clone, Serialize, Deserialize)]
