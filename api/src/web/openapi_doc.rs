@@ -906,6 +906,155 @@ fn put_exposure_doc() {}
 )]
 fn post_sentry_test_doc() {}
 
+/// `Changed`, `Equal` (`value`), `Greater` and `Less` (`value`), or `Between` (`min` and `max`).
+#[derive(Serialize, Deserialize, ToSchema)]
+pub struct MessageTriggerDoc {
+    pub capability: String,
+    /// Something that happens and leaves no state behind, `MotionDetected` for example.
+    pub event: Option<String>,
+    pub property: String,
+    pub operator: String,
+    pub value: Option<serde_json::Value>,
+    pub min: Option<f64>,
+    pub max: Option<f64>,
+}
+
+#[derive(Serialize, Deserialize, ToSchema)]
+pub struct MessageDoc {
+    pub id: String,
+    pub name: String,
+    pub text: String,
+    pub enabled: bool,
+    pub trigger: MessageTriggerDoc,
+    /// Id of the scenario that sends the message, if it belongs to one.
+    pub scenario: Option<String>,
+    pub push: bool,
+    pub sms: bool,
+    pub pause_seconds: u32,
+}
+
+/// The state that a scenario switches on to send a message; `device` is also the id of the message.
+#[derive(Serialize, Deserialize, ToSchema)]
+pub struct SignalDoc {
+    pub device: String,
+    pub capability: String,
+}
+
+#[derive(Serialize, Deserialize, ToSchema)]
+pub struct PushDeviceDoc {
+    /// The first 16 bytes of the SHA-256 of the subscription's endpoint, in hex.
+    pub id: String,
+    pub name: String,
+    pub added_at: String,
+}
+
+#[derive(Serialize, Deserialize, ToSchema)]
+pub struct PushDoc {
+    pub public_key: String,
+    pub devices: Vec<PushDeviceDoc>,
+}
+
+#[derive(Serialize, Deserialize, ToSchema)]
+pub struct SmsDoc {
+    pub has_api_key: bool,
+    pub sender: String,
+    pub recipients: Vec<String>,
+}
+
+#[derive(Serialize, Deserialize, ToSchema)]
+pub struct NotificationsDoc {
+    pub messages: Vec<MessageDoc>,
+    pub push: PushDoc,
+    pub sms: SmsDoc,
+}
+
+#[derive(Serialize, Deserialize, ToSchema)]
+pub struct SmsUpdateDoc {
+    /// Without one the stored key stays.
+    pub api_key: Option<String>,
+    pub sender: String,
+    pub recipients: Vec<String>,
+}
+
+#[derive(Serialize, Deserialize, ToSchema)]
+pub struct PushRegistrationDoc {
+    pub name: String,
+    pub endpoint: String,
+    pub p256dh: String,
+    pub auth: String,
+}
+
+#[derive(Serialize, Deserialize, ToSchema)]
+pub struct TestMessageDoc {
+    pub title: String,
+    pub text: String,
+    pub push: bool,
+    pub sms: bool,
+}
+
+#[utoipa::path(
+    get,
+    path = "/notifications",
+    responses((status = 200, description = "Messages, devices and the SMS account", body = NotificationsDoc))
+)]
+fn get_notifications_doc() {}
+
+#[utoipa::path(
+    put,
+    path = "/notifications/messages/{id}",
+    params(("id" = String, Path, description = "Id of the message, given by the client")),
+    request_body = MessageDoc,
+    responses((status = 204, description = "Done"), (status = 400, description = "Not acceptable"))
+)]
+fn put_message_rule_doc() {}
+
+#[utoipa::path(
+    delete,
+    path = "/notifications/messages/{id}",
+    params(("id" = String, Path, description = "Id of the message, given by the client")),
+    responses((status = 204, description = "Done"), (status = 404, description = "There is no such entry"))
+)]
+fn delete_message_rule_doc() {}
+
+#[utoipa::path(
+    put,
+    path = "/notifications/sms",
+    request_body = SmsUpdateDoc,
+    responses((status = 204, description = "Done"), (status = 400, description = "Not acceptable"))
+)]
+fn put_sms_doc() {}
+
+#[utoipa::path(
+    post,
+    path = "/notifications/signals",
+    responses((status = 201, description = "A state for a message of a scenario", body = SignalDoc), (status = 424, description = "The controller did not set it up in time"))
+)]
+fn create_signal_doc() {}
+
+#[utoipa::path(
+    post,
+    path = "/notifications/push",
+    request_body = PushRegistrationDoc,
+    responses((status = 204, description = "Done"), (status = 400, description = "Not acceptable"))
+)]
+fn register_push_doc() {}
+
+#[utoipa::path(
+    delete,
+    path = "/notifications/push/{device}",
+    params(("device" = String, Path, description = "Id of the device")),
+    responses((status = 204, description = "Done"), (status = 404, description = "There is no such entry"))
+)]
+fn forget_push_doc() {}
+
+#[utoipa::path(
+    post,
+    path = "/notifications/test",
+    request_body = TestMessageDoc,
+    responses((status = 204, description = "Done"), (status = 400, description = "Not acceptable"), (status = 424, description = "The push service or the SMS provider refused"))
+)]
+fn send_test_message_doc() {}
+
 #[utoipa::path(
     get,
     path = "/events/stats",
@@ -1037,6 +1186,14 @@ fn get_local_tokens_doc() {}
         post_reopen_matter_pairing_window_doc,
         put_sentry_settings_doc,
         post_sentry_test_doc,
+        get_notifications_doc,
+        put_message_rule_doc,
+        delete_message_rule_doc,
+        put_sms_doc,
+        create_signal_doc,
+        register_push_doc,
+        forget_push_doc,
+        send_test_message_doc,
         get_event_stats_doc,
         get_event_deliveries_doc,
         get_unrecognized_events_doc,
@@ -1047,6 +1204,16 @@ fn get_local_tokens_doc() {}
     components(
         schemas(
             LoginRequestDoc,
+            MessageTriggerDoc,
+            MessageDoc,
+            PushDeviceDoc,
+            SignalDoc,
+            PushDoc,
+            SmsDoc,
+            NotificationsDoc,
+            SmsUpdateDoc,
+            PushRegistrationDoc,
+            TestMessageDoc,
             ShcLoggingRequestDoc,
             RestoreDoc,
             RestoreDeviceDoc,

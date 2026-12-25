@@ -6,9 +6,10 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 /// The crates that hold a context's domain and application code.
-const CONTEXTS: [&str; 6] = [
+const CONTEXTS: [&str; 7] = [
     "livisi-home",
     "livisi-sentry",
+    "livisi-notifications",
     "livisi-snapshots",
     "livisi-restore",
     "livisi-exposure",

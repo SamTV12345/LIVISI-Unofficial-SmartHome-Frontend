@@ -22,6 +22,7 @@ describe("why something failed", () => {
 
     it("tells apart who did not answer", () => {
         expect(reasonOf(refused({error: "connection refused"}))).toMatch(/^Die Zentrale antwortet nicht/);
+        expect(reasonOf(new ApiError(424, JSON.stringify({error: "No credit left."})))).toBe("No credit left.");
         expect(reasonOf(new ApiError(500, "<html>"))).toBe("Das Gateway hat mit dem Fehler 500 geantwortet.");
         expect(reasonOf(new DOMException("signal timed out", "TimeoutError"))).toMatch(/zu lange/);
         expect(reasonOf(new TypeError("Failed to fetch"))).toMatch(/^Keine Verbindung zum Gateway/);

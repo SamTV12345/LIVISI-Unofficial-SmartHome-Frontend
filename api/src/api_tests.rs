@@ -64,6 +64,7 @@ pub(crate) struct Options {
     pub mock: Option<MockShc>,
     pub matter: BridgeSettings,
     pub radio_port: Option<u16>,
+    pub sms_url: Option<String>,
 }
 
 impl Default for Options {
@@ -78,6 +79,7 @@ impl Default for Options {
             mock: None,
             matter: BRIDGE_OFF,
             radio_port: None,
+            sms_url: None,
         }
     }
 }
@@ -115,6 +117,7 @@ impl Gateway {
             matter: options.matter,
             homekit: BRIDGE_OFF,
             radio_port: options.radio_port,
+            sms_url: options.sms_url,
             auth: AuthSettings::Variables(options.auth),
         };
         let application = Application::build_with(options.args, settings, None)
@@ -168,6 +171,17 @@ impl Gateway {
         self.get(path).await.0
     }
 
+    /// Until the gateway listens to the events of the SHC.
+    pub async fn wait_for_socket(&self) {
+        for _ in 0..100 {
+            if self.mock.sockets_open() > 0 {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        panic!("the gateway never connected to the SHC's event socket");
+    }
+
     /// Waits until `check` holds for what `path` answers.
     pub async fn eventually(&self, path: &str, check: impl Fn(&Value) -> bool) -> Value {
         let mut last = Value::Null;
@@ -215,6 +229,7 @@ mod auth;
 mod controller_restore;
 mod exposure;
 mod failures;
+mod notifications;
 mod realtime;
 mod receiver;
 mod restore;

@@ -1,6 +1,6 @@
 use axum::Router;
 use axum::middleware;
-use axum::routing::{get, post, put};
+use axum::routing::{delete, get, post, put};
 
 use crate::application::AppState;
 use crate::web::admin::{
@@ -10,6 +10,10 @@ use crate::web::auth::{auth_middleware, get_api_config, login};
 use crate::web::device_keys::{export_device_keys, get_device_keys, put_device_keys};
 use crate::web::handlers::*;
 use crate::web::health::{liveness_probe, readiness_probe};
+use crate::web::notifications::{
+    create_signal, delete_message, forget_push, get_notifications, put_message, put_sms,
+    register_push, send_test,
+};
 use crate::web::plugin_texts::get_message_templates;
 use crate::web::receiver::{get_receiver, pair_device};
 use crate::web::restore::{get_restore, start_restore, stop_restore};
@@ -29,6 +33,16 @@ pub fn build(state: AppState) -> Router {
             get(get_sentry_settings).put(update_sentry_settings),
         )
         .route("/sentry/test", post(test_sentry_notification))
+        .route("/notifications", get(get_notifications))
+        .route(
+            "/notifications/messages/{id}",
+            put(put_message).delete(delete_message),
+        )
+        .route("/notifications/signals", post(create_signal))
+        .route("/notifications/sms", put(put_sms))
+        .route("/notifications/push", post(register_push))
+        .route("/notifications/push/{device}", delete(forget_push))
+        .route("/notifications/test", post(send_test))
         .route("/device-keys", get(get_device_keys).put(put_device_keys))
         .route("/device-keys/export", get(export_device_keys))
         .route("/receiver", get(get_receiver))

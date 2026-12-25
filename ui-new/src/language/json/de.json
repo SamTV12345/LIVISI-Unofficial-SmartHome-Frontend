@@ -1938,7 +1938,9 @@
       "template_vacationHeating": "Heizung absenken im Urlaub (14 °C)",
       "template_alarm": "Alarmkette mit Sirene",
       "template_presence": "Anwesenheit simulieren",
-      "template_mould": "Schimmelschutz"
+      "template_mould": "Schimmelschutz",
+      "message_failed": "Die Nachricht konnte nicht eingerichtet werden. Das Szenario wurde nicht gespeichert.",
+      "alarm_message": "Alarm! Jemand ist im Haus, obwohl niemand da sein sollte."
     },
     "common": {
       "active": "Aktiv",
@@ -2622,7 +2624,13 @@
       "unknown_device": "Unbekanntes Gerät",
       "when_motion_dark": "erkennt eine Bewegung, wenn es dunkel ist",
       "brightness_below": "Helligkeit unter (%)",
-      "state_delay": "Erst nach"
+      "state_delay": "Erst nach",
+      "notify_cloud": "Diese Aktion lief über die abgeschaltete Cloud und kommt nicht mehr an. Wähle stattdessen „Nur Nachricht senden“. Eingerichtet wird das hier:",
+      "action_message": "Nur Nachricht senden",
+      "message_also": "Dazu eine Nachricht senden",
+      "message_text": "Text der Nachricht",
+      "message_no_push": "Push ist noch auf keinem Gerät eingeschaltet:",
+      "message_no_sms": "Für SMS fehlen noch Anbieter oder Telefonnummer:"
     },
     "services": {
       "available_services_description": "Verfügbare Dienste dieser Zentrale.",
@@ -2687,7 +2695,9 @@
         "receiver": "Funkempfänger",
         "receiver_hint": "Hört deine Geräte direkt",
         "logging": "Logging",
-        "logging_hint": "Log-Level der Zentrale anheben"
+        "logging_hint": "Log-Level der Zentrale anheben",
+        "notifications": "Benachrichtigungen",
+        "notifications_hint": "Push und SMS aufs Handy"
       }
     },
     "smoke_detector": {
@@ -3269,6 +3279,52 @@
       "target_hint": "Ein Lüfter oder ein eigener Zustand. Auf den Zustand können andere Szenarien reagieren, zum Beispiel mit einer Nachricht.",
       "gone": "Gerät nicht mehr vorhanden",
       "nothing_chosen": "Bitte Raum, Sensor und Gerät auswählen."
+    },
+    "notifications": {
+      "title": "Benachrichtigungen",
+      "messages": "Wann du Bescheid bekommst",
+      "messages_text": "Dein Gateway schickt eine Nachricht, sobald sich etwas ändert. Nachrichten aus Szenarien stehen auch hier; ändern kannst du sie im Szenario.",
+      "message_add": "Neue Nachricht",
+      "message_remove": "Nachricht löschen",
+      "message_name": "Überschrift",
+      "message_text": "Text",
+      "message_source": "Auslöser",
+      "channels": "Wie",
+      "channel_push": "Push-Nachricht",
+      "channel_sms": "SMS",
+      "pause": "Danach Pause",
+      "pause_hint": "So lange kommt diese Nachricht nicht noch einmal.",
+      "problem_no_name": "Bitte eine Überschrift eingeben.",
+      "problem_no_text": "Bitte einen Text eingeben.",
+      "problem_no_channel": "Bitte Push-Nachricht oder SMS auswählen.",
+      "problem_test": "Bitte einen gültigen Wert eingeben.",
+      "save_failed": "Die Nachricht konnte nicht gespeichert werden.",
+      "remove_failed": "Die Nachricht konnte nicht gelöscht werden.",
+      "push_title": "Push-Nachrichten",
+      "push_text": "Kommen auf jedes Gerät, auf dem du sie hier einschaltest, auch wenn die App zu ist.",
+      "push_on": "Auf diesem Gerät einschalten",
+      "push_unsupported": "Dieser Browser kann hier keine Push-Nachrichten. Dafür muss die Seite über https geöffnet sein. Auf dem iPhone und iPad musst du sie zuerst über „Zum Home-Bildschirm“ installieren und von dort öffnen.",
+      "push_failed": "Push-Nachrichten konnten nicht eingeschaltet werden.",
+      "push_denied": "Der Browser erlaubt dieser Seite keine Benachrichtigungen. Das lässt sich in seinen Einstellungen ändern.",
+      "push_unreachable": "Der Browser konnte sich nicht bei seinem Push-Dienst anmelden, oder das Gateway hat nicht geantwortet.",
+      "push_test": "Test-Nachricht senden",
+      "devices": "Geräte mit Push-Nachrichten",
+      "this_device": "dieses Gerät",
+      "since": "Seit {{date}}",
+      "forget_failed": "Das Gerät konnte nicht entfernt werden.",
+      "sms_title": "SMS",
+      "sms_text": "Verschickt ein Anbieter, bei dem du ein eigenes Konto brauchst. Jede SMS kostet dort Geld.",
+      "sms_key": "API-Schlüssel",
+      "sms_key_kept": "Gespeichert",
+      "sms_recipients": "Telefonnummern, mit Komma getrennt",
+      "sms_sender": "Absender (freiwillig, höchstens 11 Buchstaben und Ziffern)",
+      "sms_saved": "Gespeichert",
+      "sms_failed": "Die Angaben für SMS konnten nicht gespeichert werden.",
+      "sms_test": "Test-SMS senden",
+      "test_text": "Das ist ein Test. Benachrichtigungen funktionieren.",
+      "test_sent": "Die Test-Nachricht ist unterwegs.",
+      "test_failed": "Die Test-Nachricht konnte nicht gesendet werden.",
+      "open_scenario": "Szenario {{name}} öffnen"
     }
   }
 }

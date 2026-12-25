@@ -5,6 +5,7 @@ pub mod device_keys;
 pub mod handlers;
 pub mod health;
 pub(crate) mod login_brake;
+pub(crate) mod notifications;
 pub mod openapi_doc;
 pub mod plugin_texts;
 pub mod receiver;

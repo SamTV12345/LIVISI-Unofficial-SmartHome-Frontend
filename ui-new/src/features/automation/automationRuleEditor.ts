@@ -3,6 +3,7 @@ import {LEVEL_RANGES, SUN_NAMESPACE, SUN_OFFSET} from "@/features/automation/rul
 import {defaultTest, stateInfoOf, testProblem} from "@/features/automation/ruleStates";
 import {constant, readConstant} from "@/features/automation/ruleFunctions";
 import {readCondition} from "@/features/automation/ruleConditions";
+import {newRuleMessage} from "@/features/automation/ruleMessages";
 import {DEFAULT_DAY_MASK, DEFAULT_RECURRENCE} from "@/features/automation/ruleDraftSupport";
 
 const defaultSourceForTrigger = (kind: RuleTriggerDraft["kind"], catalog: CapabilityCatalog): string => {
@@ -102,7 +103,8 @@ export const shutterDraft = (target: string, namespace: string, value: number): 
     kind: "shutter", target, namespace, value, params: {stepDriveTime: constant(100), shutterControlBehavior: constant("Normal")}
 });
 
-export const switchActionKind = (draft: AutomationRuleDraft, kind: "switchTimer" | "onState" | "setpoint" | "level" | "shutter" | "notify", catalog: CapabilityCatalog): AutomationRuleDraft => {
+export const switchActionKind = (draft: AutomationRuleDraft, kind: "switchTimer" | "onState" | "setpoint" | "level" | "shutter" | "notify" | "none", catalog: CapabilityCatalog): AutomationRuleDraft => {
+    if (kind === "none") return {...draft, editable: true, rawRule: undefined, action: {kind}, message: draft.message ?? newRuleMessage()};
     const target = defaultTargetForAction(kind, catalog);
     const namespace = catalog.byId.get(target)?.namespace ?? "core.RWE";
 
@@ -164,6 +166,10 @@ export const validateAutomationRuleDrafts = (drafts: AutomationRuleDraft[]): str
             if (!validTime(draft.trigger.startTime)) return `Regel ${index + 1}: Zeitformat ungültig.`;
         }
 
+        if (draft.message) {
+            if (!draft.message.text.trim()) return `Regel ${index + 1}: Die Nachricht ist leer.`;
+            if (!draft.message.push && !draft.message.sms) return `Regel ${index + 1}: Bitte Push-Nachricht oder SMS auswählen.`;
+        }
         if (draft.action.kind === "switchTimer") {
             if (!draft.action.target) return `Regel ${index + 1}: Kein Zielgerät gewählt.`;
             if (draft.action.delaySeconds < 0) return `Regel ${index + 1}: Timer darf nicht negativ sein.`;

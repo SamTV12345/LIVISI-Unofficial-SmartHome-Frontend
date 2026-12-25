@@ -318,6 +318,8 @@ impl Home {
                                                         | Properties::Hue(_)
                                                         | Properties::Saturation(_)
                                                         | Properties::LastButtonPress(_)
+                                                        | Properties::ZustandChange(_)
+                                                        | Properties::PointTemperature(_)
                                                         | Properties::Daylight(_) => {
                                                             if let Ok(raw) = serde_json::to_value(props) {
                                                                 merge_raw_capability_properties(
@@ -1019,6 +1021,38 @@ mod tests {
         let cap = &device.capability_state.as_ref().unwrap().0[0];
         let value = cap.state.as_ref().unwrap().get("isSmokeAlarm").unwrap();
         assert_eq!(extract_boolean_capability_value(value), Some(true));
+    }
+
+    /// Both have a type of their own and were forgotten where the state is kept.
+    #[test]
+    fn states_of_the_user_and_thermostats_are_kept_up_to_date() {
+        for (property, before, after) in [
+            ("value", json!(false), json!(true)),
+            ("pointTemperature", json!(18.0), json!(21.0)),
+        ] {
+            let mut data = wds_device_data();
+            let id = {
+                let device = data.devices.values_mut().next().unwrap();
+                let state = device.capability_state.as_mut().unwrap();
+                state.0[0].state = serde_json::from_value(
+                    json!({property: {"value": before, "lastChanged": "2024-01-01T00:00:00Z"}}),
+                )
+                .unwrap();
+                state.0[0].id.clone()
+            };
+            let mut event: SocketEvent = serde_json::from_value(json!({
+                "type": "StateChanged",
+                "source": format!("/capability/{id}"),
+                "timestamp": "2024-01-02T00:00:00Z",
+                "properties": {property: after}
+            }))
+            .unwrap();
+            data.handle_socket_event(&mut event);
+            let device = data.devices.values().next().unwrap();
+            let state = serde_json::to_value(&device.capability_state).unwrap();
+            let now = &state[0]["state"][property];
+            assert_eq!(now.get("value").unwrap_or(now), &after, "{property}");
+        }
     }
 
     #[test]
