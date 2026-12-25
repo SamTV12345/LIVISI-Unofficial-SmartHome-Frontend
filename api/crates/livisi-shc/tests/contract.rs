@@ -111,7 +111,7 @@ async fn devices_and_their_capabilities_decode() {
             .as_array()
             .unwrap()
             .len(),
-        17
+        19
     );
     let capabilities = api.capabilities.get_capabilities().await.unwrap();
     assert_eq!(
@@ -120,7 +120,7 @@ async fn devices_and_their_capabilities_decode() {
             .as_array()
             .unwrap()
             .len(),
-        36
+        39
     );
     let states = api.capabilities.get_all_capability_states().await.unwrap();
     assert_eq!(
@@ -129,7 +129,7 @@ async fn devices_and_their_capabilities_decode() {
             .as_array()
             .unwrap()
             .len(),
-        36
+        39
     );
     let device_states = api.devices.get_all_device_states().await.unwrap();
     assert!(

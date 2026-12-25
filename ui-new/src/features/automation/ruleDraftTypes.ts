@@ -8,6 +8,10 @@ export type CapabilityOption = {
     deviceName?: string,
     capabilityName?: string,
     room?: string,
+    /** What the user says the device is, e.g. a front door. */
+    use?: {type?: string, typeCategory?: string},
+    /** Set for the two states the controller brings along: "HomeAway" and "Vacation". */
+    internalState?: string,
     namespace?: string,
     /** The setting of a light this capability can take: dimming level, brightness or colour temperature. */
     levelProperty?: LevelProperty
@@ -42,6 +46,7 @@ export type CapabilityCatalog = {
     switchTargets: CapabilityOption[],
     setpointTargets: CapabilityOption[],
     levelTargets: CapabilityOption[],
+    shutterTargets: CapabilityOption[],
     notifyTargets: CapabilityOption[]
 };
 
@@ -113,7 +118,9 @@ type RuleActionOnState = {
     kind: "onState",
     target: string,
     namespace: string,
-    value: boolean
+    value: boolean,
+    /** What else is set for one of the user's own states, like a delay. */
+    params?: Record<string, unknown>
 };
 
 type RuleActionSetpoint = {
@@ -131,6 +138,16 @@ export type RuleActionLevel = {
     value: number
 };
 
+/** A roller shutter; 100 is fully open. */
+export type RuleActionShutter = {
+    kind: "shutter",
+    target: string,
+    namespace: string,
+    value: number,
+    /** How it drives there: in one go or step by step. */
+    params: Record<string, unknown>
+};
+
 type RuleActionNotify = {
     kind: "notify",
     target: string,
@@ -143,7 +160,7 @@ type RuleActionUnknown = {
     rawActions: InteractionAction[]
 };
 
-export type RuleActionDraft = RuleActionSwitchTimer | RuleActionOnState | RuleActionSetpoint | RuleActionLevel | RuleActionNotify | RuleActionUnknown;
+export type RuleActionDraft = RuleActionSwitchTimer | RuleActionOnState | RuleActionSetpoint | RuleActionLevel | RuleActionShutter | RuleActionNotify | RuleActionUnknown;
 
 export type AutomationRuleDraft = {
     id?: string,
@@ -154,6 +171,9 @@ export type AutomationRuleDraft = {
     tags?: Record<string, string>,
     trigger: RuleTriggerDraft,
     action: RuleActionDraft,
+    /** A rule can have several of each. The first one is edited, the others can be taken out. */
+    moreTriggers?: unknown[],
+    moreActions?: InteractionAction[],
     editable: boolean,
     rawRule?: InteractionRule,
     /** What was read. Everything that is not changed goes back exactly like this. */

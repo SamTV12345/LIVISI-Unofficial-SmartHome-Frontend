@@ -103,6 +103,8 @@ export const buildCapabilityCatalog = (allThings?: AllThingsResponse): Capabilit
                 deviceName,
                 capabilityName,
                 room: device?.locationData?.config?.name,
+                use: device?.tags,
+                internalState: (device?.tags as {internalStateId?: string} | undefined)?.internalStateId,
                 namespace: device?.product ?? "core.RWE",
                 levelProperty: levelPropertyById.get(record.id)
             } satisfies CapabilityOption;
@@ -121,6 +123,8 @@ export const buildCapabilityCatalog = (allThings?: AllThingsResponse): Capabilit
     const rooms = byType((type) => type === "RoomSetpoint");
     const setpointTargets = rooms.length > 0 ? rooms : byType((type) => type === "ThermostatActuator");
     const levelTargets = options.filter((option) => option.levelProperty !== undefined);
+    // Only the shutters of the original radio system know the action that drives to a position.
+    const shutterTargets = options.filter((option) => option.type === "RollerShutterActuator" && option.namespace?.startsWith("CosipDevices."));
     const notifyTargets = byType((type) => type === "PushNotificationActuator" || type === "SmsActuator" || type === "EmailActuator");
 
     return {
@@ -134,6 +138,7 @@ export const buildCapabilityCatalog = (allThings?: AllThingsResponse): Capabilit
         switchTargets: switchTargets.length > 0 ? switchTargets : options,
         setpointTargets: setpointTargets.length > 0 ? setpointTargets : options,
         levelTargets: levelTargets.length > 0 ? levelTargets : options,
+        shutterTargets,
         notifyTargets: notifyTargets.length > 0 ? notifyTargets : options
     };
 };

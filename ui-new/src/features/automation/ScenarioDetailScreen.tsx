@@ -29,8 +29,8 @@ import {
 } from "@/features/automation/heatingAutomation";
 import {disabledTimestamp} from "@/features/automation/newScenario";
 import {useTranslation} from "react-i18next";
-import {readWindowReduction, windowReductionRules} from "@/features/automation/roomPlans";
-import {WindowReductionEditor} from "@/features/automation/WindowReductionEditor";
+import {planParts, planProblem, readPlan, type Plan} from "@/features/automation/plans";
+import {PlanEditor} from "@/features/automation/PlanEditor";
 import {DurationField} from "@/features/automation/DurationField";
 import {DeleteScenario} from "@/features/automation/DeleteScenario";
 // The form starts anew with what was saved, so a message inside of it would be gone at once.
@@ -67,6 +67,10 @@ const isLegacyDisabledWindow = (validFromInput: string, validToInput: string): b
     return validFromDate.getFullYear() === 2000 && validToDate.getFullYear() === 2000;
 };
 
+const PLAN_TITLES: Record<Plan["kind"], string> = {
+    windowReduction: "ui_new.window_reduction.title", presence: "ui_new.presence.title", mould: "ui_new.mould.title"
+};
+
 /** The editor drafts start from the stored interaction and start again when it changes. */
 const ScenarioDetailForm = ({interaction, interactionId}: {interaction: Interaction; interactionId: string}) => {
     const {t} = useTranslation();
@@ -77,7 +81,7 @@ const ScenarioDetailForm = ({interaction, interactionId}: {interaction: Interact
     const heatingAutomation = useMemo(() => isHeatingAutomation(interaction), [interaction]);
     const capabilityCatalog = useMemo(() => buildCapabilityCatalog(allThings), [allThings]);
 
-    const [reduction, setReduction] = useState(() => readWindowReduction(interaction));
+    const [plan, setPlan] = useState(() => readPlan(interaction));
     const [name, setName] = useState(interaction.name ?? "");
     const [description, setDescription] = useState(interaction.tags?.description ?? "");
     const [homeVisible, setHomeVisible] = useState(interaction.tags?.homeScreenVisible === "true");
@@ -130,11 +134,12 @@ const ScenarioDetailForm = ({interaction, interactionId}: {interaction: Interact
                 return;
             }
         }
-        if (reduction && (reduction.windows.length === 0 || reduction.climates.length === 0)) {
-            setError(t("ui_new.window_reduction.nothing_chosen"));
+        const missing = plan && planProblem(plan, allThings);
+        if (missing) {
+            setError(t(missing));
             return;
         }
-        if (!heatingAutomation && !reduction) {
+        if (!heatingAutomation && !plan) {
             const validationMessage = validateAutomationRuleDrafts(ruleDrafts);
             if (validationMessage) {
                 setError(t("ui_new.automation.rules_invalid", {message: validationMessage}));
@@ -167,12 +172,12 @@ const ScenarioDetailForm = ({interaction, interactionId}: {interaction: Interact
             } as Interaction;
         }
 
-        if (!heatingAutomation) {
+        if (plan) {
+            nextInteractionBase = {...nextInteractionBase, ...planParts(plan, allThings, nextInteractionBase)};
+        } else if (!heatingAutomation) {
             nextInteractionBase = {
                 ...nextInteractionBase,
-                rules: reduction
-                    ? windowReductionRules(reduction, interaction.rules)
-                    : buildInteractionRulesFromDrafts(ruleDrafts, capabilityCatalog)
+                rules: buildInteractionRulesFromDrafts(ruleDrafts, capabilityCatalog)
             };
         }
 
@@ -200,7 +205,7 @@ const ScenarioDetailForm = ({interaction, interactionId}: {interaction: Interact
                 toast({title: t("ui_new.automation.save_success")});
             }
         });
-    }, [automationEnabled, capabilityCatalog, description, freezeTime, heatingAutomation, heatingSchedules, homeVisible, interaction, interactionId, name, reduction, ruleDrafts, savePending, saveMutation, t, validFrom, validTo, writableStateBinding]);
+    }, [allThings, automationEnabled, capabilityCatalog, description, freezeTime, heatingAutomation, heatingSchedules, homeVisible, interaction, interactionId, name, plan, ruleDrafts, savePending, saveMutation, t, validFrom, validTo, writableStateBinding]);
 
     const onTrigger = useCallback(() => {
         if (triggerPending) return;
@@ -219,7 +224,7 @@ const ScenarioDetailForm = ({interaction, interactionId}: {interaction: Interact
                         {t("ui_new.automation.heating_validation_label")}: {heatingValidation}
                     </div>
                 )}
-                {!heatingAutomation && !reduction && ruleValidation && (
+                {!heatingAutomation && !plan && ruleValidation && (
                     <div className="rounded-xl border border-warn bg-warn px-4 py-3 text-sm text-warn-ink">
                         {t("ui_new.automation.rule_validation_label")}: {ruleValidation}
                     </div>
@@ -239,13 +244,13 @@ const ScenarioDetailForm = ({interaction, interactionId}: {interaction: Interact
                     </ModernSection>
                 )}
 
-                {reduction && (
-                    <ModernSection title={t("ui_new.window_reduction.title")} icon={<Workflow size={18}/>}>
-                        <WindowReductionEditor roomId={interaction.tags?.locationId} value={reduction} onChange={setReduction}/>
+                {plan && (
+                    <ModernSection title={t(PLAN_TITLES[plan.kind])} icon={<Workflow size={18}/>}>
+                        <PlanEditor plan={plan} roomId={interaction.tags?.locationId} onChange={setPlan}/>
                     </ModernSection>
                 )}
 
-                {!heatingAutomation && !reduction && (
+                {!heatingAutomation && !plan && (
                     <ModernSection
                         title={t("ui_new.automation.edit_rules_title")}
                         description={t("ui_new.automation.edit_rules_description")}

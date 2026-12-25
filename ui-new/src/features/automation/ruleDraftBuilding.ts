@@ -10,7 +10,7 @@ import {
     type RuleTriggerDraft
 } from "@/features/automation/ruleDraftTypes";
 import {normalizeTime, withCapabilityPrefix} from "@/features/automation/ruleDraftSupport";
-import {compare, constant, eventValue} from "@/features/automation/ruleFunctions";
+import {compare, constant, eventValue, timerUnits} from "@/features/automation/ruleFunctions";
 import type {StateTest} from "@/features/automation/ruleStates";
 import {newActionId} from "@/lib/api/controllerAction";
 
@@ -76,12 +76,13 @@ const chooseActionNamespace = (targetId: string, explicitNamespace: string, cata
 
 const buildAction = (draft: RuleActionDraft, catalog: CapabilityCatalog): InteractionAction[] => {
     if (draft.kind === "switchTimer") {
+        const namespace = chooseActionNamespace(draft.target, draft.namespace, catalog);
         return [{
             type: "SwitchOnWithOffTimer",
-            namespace: chooseActionNamespace(draft.target, draft.namespace, catalog),
+            namespace,
             target: withCapabilityPrefix(draft.target),
             params: {
-                switchOffDelayTime: constant(Math.max(0, Math.round(draft.delaySeconds)))
+                switchOffDelayTime: constant(Math.max(0, Math.round(draft.delaySeconds)) * timerUnits(namespace))
             }
         }];
     }
@@ -92,7 +93,7 @@ const buildAction = (draft: RuleActionDraft, catalog: CapabilityCatalog): Intera
             type: "SwitchWithOffTimer",
             namespace: chooseActionNamespace(draft.target, draft.namespace, catalog),
             target: withCapabilityPrefix(draft.target),
-            params: {targetState: constant(draft.value)}
+            params: {...draft.params, targetState: constant(draft.value)}
         }];
     }
 
@@ -132,6 +133,15 @@ const buildAction = (draft: RuleActionDraft, catalog: CapabilityCatalog): Intera
         }];
     }
 
+    if (draft.kind === "shutter") {
+        return [{
+            type: "SetStateWithBehavior",
+            namespace: chooseActionNamespace(draft.target, draft.namespace, catalog),
+            target: withCapabilityPrefix(draft.target),
+            params: {...draft.params, shutterLevel: constant(Math.min(100, Math.max(0, Math.round(draft.value))))}
+        }];
+    }
+
     if (draft.kind === "notify") {
         return [{
             type: "SendNotification",
@@ -143,6 +153,9 @@ const buildAction = (draft: RuleActionDraft, catalog: CapabilityCatalog): Intera
 
     return draft.rawActions;
 };
+
+export const buildTriggers = (drafts: RuleTriggerDraft[]): unknown[] => drafts.flatMap(buildTrigger);
+export const buildActions = (drafts: RuleActionDraft[], catalog: CapabilityCatalog): InteractionAction[] => drafts.flatMap((draft) => buildAction(draft, catalog));
 
 const delayOf = (seconds: number | undefined, referenceName: boolean): Pick<InteractionRule, "conditionsEvaluationDelay" | "conditionEvaluationDelay"> => {
     if (seconds === undefined) return {};
@@ -158,7 +171,7 @@ export const buildInteractionRulesFromDrafts = (drafts: AutomationRuleDraft[], c
             }
 
             // Only what was changed is written anew. A rule can hold more than one trigger or action; the editor shows the first.
-            const {original} = draft;
+            const {original, moreTriggers = [], moreActions = []} = draft;
             const {conditionsEvaluationDelay, conditionEvaluationDelay, ...stored} = original?.rule ?? {};
             const sameTrigger = original !== undefined && original.trigger === draft.trigger;
             const sameAction = original !== undefined && original.action === draft.action;
@@ -168,8 +181,8 @@ export const buildInteractionRulesFromDrafts = (drafts: AutomationRuleDraft[], c
                 ...delayOf(draft.delaySeconds, conditionEvaluationDelay !== undefined && conditionsEvaluationDelay === undefined),
                 constraints: draft.constraints ?? [],
                 tags: draft.tags ?? {},
-                triggers: sameTrigger ? stored.triggers : [...buildTrigger(draft.trigger), ...(stored.triggers ?? []).slice(1)],
-                actions: sameAction ? stored.actions : [...buildAction(draft.action, catalog), ...(stored.actions ?? []).slice(1)]
+                triggers: sameTrigger ? [...(stored.triggers ?? []).slice(0, 1), ...moreTriggers] : [...buildTrigger(draft.trigger), ...moreTriggers],
+                actions: sameAction ? [...(stored.actions ?? []).slice(0, 1), ...moreActions] : [...buildAction(draft.action, catalog), ...moreActions]
             } satisfies InteractionRule;
         })
         .filter((rule) => {

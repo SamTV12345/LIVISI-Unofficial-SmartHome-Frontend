@@ -1932,7 +1932,13 @@
       "freeze_time": "Pause nach der Ausführung",
       "freeze_time_hint": "So lange reagiert das Szenario nach einem Durchlauf auf keinen Auslöser mehr.",
       "template_heatingPlan": "Heizplan für einen Raum",
-      "template_windowReduction": "Fensterabsenkung"
+      "template_windowReduction": "Fensterabsenkung",
+      "template_motionLight": "Licht bei Bewegung (3 Minuten)",
+      "template_shutters": "Rollläden morgens hoch (07:00), abends runter",
+      "template_vacationHeating": "Heizung absenken im Urlaub (14 °C)",
+      "template_alarm": "Alarmkette mit Sirene",
+      "template_presence": "Anwesenheit simulieren",
+      "template_mould": "Schimmelschutz"
     },
     "common": {
       "active": "Aktiv",
@@ -2604,14 +2610,19 @@
       "unit_s": "Sekunden",
       "unit_min": "Minuten",
       "unit_h": "Stunden",
-      "more_triggers_one": "Die Regel hat noch einen weiteren Auslöser. Er bleibt erhalten.",
-      "more_triggers_other": "Die Regel hat noch {{count}} weitere Auslöser. Sie bleiben erhalten.",
-      "more_actions_one": "Die Regel hat noch eine weitere Aktion. Sie bleibt erhalten.",
-      "more_actions_other": "Die Regel hat noch {{count}} weitere Aktionen. Sie bleiben erhalten.",
       "action_setpoint": "Temperatur einstellen",
       "action_notify": "Nachricht senden",
       "notify_notificationBody": "Nachricht",
-      "notify_customRecipients": "Empfänger"
+      "notify_customRecipients": "Empfänger",
+      "action_shutter": "Rollladen fahren",
+      "shutter_level": "Position (100 % ist offen)",
+      "more_triggers": "Weitere Auslöser",
+      "more_actions": "Weitere Aktionen",
+      "remove_further": "{{name}} entfernen",
+      "unknown_device": "Unbekanntes Gerät",
+      "when_motion_dark": "erkennt eine Bewegung, wenn es dunkel ist",
+      "brightness_below": "Helligkeit unter (%)",
+      "state_delay": "Erst nach"
     },
     "services": {
       "available_services_description": "Verfügbare Dienste dieser Zentrale.",
@@ -3150,7 +3161,16 @@
       "title": "Zustände",
       "subtitle": "Eigene Merker wie „Urlaub“, nach denen sich Szenarien richten können.",
       "none": "Noch keine eigenen Zustände.",
-      "all_values": "Alle Werte aller Geräte"
+      "all_values": "Alle Werte aller Geräte",
+      "new": "Neuer Zustand",
+      "name": "Name",
+      "create": "Zustand anlegen",
+      "create_failed": "Der Zustand konnte nicht angelegt werden.",
+      "edit": "{{name}} bearbeiten",
+      "remove": "Zustand löschen",
+      "remove_confirm": "Szenarien, die diesen Zustand nutzen, funktionieren danach nicht mehr.",
+      "rename_failed": "Der Name konnte nicht geändert werden.",
+      "remove_failed": "Der Zustand konnte nicht gelöscht werden."
     },
     "heating_mode": {
       "title": "Modus",
@@ -3218,6 +3238,37 @@
       "windows": "Fenster und Türen",
       "climates": "Heizung",
       "nothing_chosen": "Bitte mindestens ein Fenster und eine Heizung auswählen."
+    },
+    "activity_log": {
+      "title": "Aktivitäten aufzeichnen",
+      "hint": "Die Zentrale merkt sich dann, was das Gerät tut. Daraus entstehen die Verläufe.",
+      "failed": "Die Aufzeichnung konnte nicht geändert werden."
+    },
+    "presence": {
+      "title": "Anwesenheit simulieren",
+      "explanation": "Die Lichter gehen in den Zeiträumen zu zufälligen Zeiten an und nach einer zufälligen Dauer wieder aus.",
+      "lights": "Lichter",
+      "times": "Zeiten",
+      "morning": "Morgens",
+      "evening": "Abends",
+      "min_on": "Mindestens an",
+      "max_on": "Höchstens an",
+      "count": "Wie oft je Zeitraum",
+      "no_lights": "Bitte mindestens ein Licht auswählen.",
+      "no_span": "Bitte mindestens einen Zeitraum einschalten.",
+      "span_order": "Ein Zeitraum muss enden, nachdem er begonnen hat.",
+      "overlap": "Die beiden Zeiträume überschneiden sich.",
+      "on_order": "Die Mindestdauer muss größer als null und darf nicht länger als die Höchstdauer sein."
+    },
+    "mould": {
+      "title": "Schimmelschutz",
+      "explanation": "Die Zentrale vergleicht, wie viel Wasser in der Luft drinnen und draußen ist. Solange Lüften den Raum trocknet, schaltet sie ein.",
+      "inside": "Raum",
+      "outside": "Sensor draußen",
+      "target": "Was eingeschaltet wird",
+      "target_hint": "Ein Lüfter oder ein eigener Zustand. Auf den Zustand können andere Szenarien reagieren, zum Beispiel mit einer Nachricht.",
+      "gone": "Gerät nicht mehr vorhanden",
+      "nothing_chosen": "Bitte Raum, Sensor und Gerät auswählen."
     }
   }
 }

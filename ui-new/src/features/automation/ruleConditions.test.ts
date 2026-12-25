@@ -163,6 +163,18 @@ describe("actions of the original app", () => {
     });
 });
 
+describe("switch-off times", () => {
+    const timer = (namespace: string, value: number): InteractionRule => ({id: "r", triggers: [event([])], constraints: [], tags: {},
+        actions: [{type: "SwitchOnWithOffTimer", namespace, target: "/capability/lamp", params: {switchOffDelayTime: constant(value)}}]});
+
+    it.each([["CosipDevices.RWE", 1800], ["BLEDevices.Medion", 180]])("are three minutes for %s", (namespace, value) => {
+        const [draft] = createRuleDraftsFromInteraction(wrap(timer(namespace, value)));
+        expect(draft.action).toMatchObject({kind: "switchTimer", delaySeconds: 180});
+        // A copy counts as changed and is written anew.
+        expect(buildInteractionRulesFromDrafts([{...draft, action: {...draft.action}}], catalog)[0].actions).toEqual(timer(namespace, value).actions);
+    });
+});
+
 describe("validation", () => {
     it("names a missing number, a turned range and an empty span of time", () => {
         const draft = (test: object, constraints: unknown[] = []) => [{...createDefaultRuleDraft(catalog), constraints, trigger: {kind: "state", source: "lux", eventType: "StateChanged", property: "luminance", test} as never}];

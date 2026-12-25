@@ -40,7 +40,19 @@ export const RuleStateTest = <T extends StateTest>({info, test, mood, onChange}:
     const {t} = useTranslation();
     // `mood` decides which tests are offered, and "Changed" is only offered to a trigger.
     const change = (next: StateTest) => onChange(next as T);
-    if (info.kind === "event") return <p className="mt-3 text-sm text-ink-soft">{t(`ui_new.rule_editor.when_${info.words}_true`)}</p>;
+    if (info.kind === "event") {
+        const {limit, words} = info;
+        return <div className="mt-3 grid gap-3 md:grid-cols-2">
+            <label className={LABEL}>
+                {t("ui_new.rule_editor.state_label")}
+                <select className={cn(FIELD, "text-base")} value={test.operator} onChange={(event) => change(event.target.value === "Less" ? {operator: "Less", value: limit.start} : {operator: "Changed"})}>
+                    <option value="Changed">{t(`ui_new.rule_editor.when_${words}_true`)}</option>
+                    <option value="Less">{t("ui_new.rule_editor.when_motion_dark")}</option>
+                </select>
+            </label>
+            {test.operator === "Less" && <NumberField label={t("ui_new.rule_editor.brightness_below")} min={0} max={100} step={1} value={test.value} onChange={(value) => change({operator: "Less", value})}/>}
+        </div>;
+    }
 
     const changed = mood === "when" && <option value="Changed">{t("ui_new.rule_editor.when_changed")}</option>;
 

@@ -322,5 +322,32 @@
       "activityLogActive": true,
       "name": "Window Door Sensor"
     }
+  },
+  {
+    "id": "9e6b3d50c1f247a88d2475ab60f3e91c",
+    "type": "MotionDetectionSensor",
+    "device": "/device/c2f0a7b14d8e4a63b5d91e7f3a086c24",
+    "config": {
+      "activityLogActive": true,
+      "name": "Motion Detection"
+    }
+  },
+  {
+    "id": "1f8c5a2e7b9d4036a4e0c97d53b6f812",
+    "type": "LuminanceSensor",
+    "device": "/device/c2f0a7b14d8e4a63b5d91e7f3a086c24",
+    "config": {
+      "activityLogActive": true,
+      "name": "Luminance"
+    }
+  },
+  {
+    "id": "7ad3f9c06e5b41d2b8a7140e92cf653d",
+    "type": "RollerShutterActuator",
+    "device": "/device/d85b1e39f6a04c7291c3e8a50f7d2b46",
+    "config": {
+      "activityLogActive": true,
+      "name": "Shutter"
+    }
   }
 ]

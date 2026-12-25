@@ -164,3 +164,85 @@ test("a heating plan is created for a room and divided into single days", async 
     await page.reload();
     await expect(page.getByRole("combobox", {name: "How the days are divided"})).toHaveValue("single");
 });
+
+test("the light goes on when somebody moves", async ({page, request}) => {
+    await create(page, "Office light", "Light on motion (3 minutes)");
+    const [created] = await mock(request).requestsTo("POST", "/interaction");
+    const [rule] = (created.body as Scenario).rules;
+    expect(rule.triggers).toEqual([{type: "Event", eventType: "MotionDetected", source: "/capability/9e6b3d50c1f247a88d2475ab60f3e91c",
+        conditions: [{type: "Less", params: {leftOp: {type: "GetEventProperty", params: {eventPropertyName: constant("luminance")}}, rightOp: constant(50)}}]}]);
+    expect(rule.actions[0]).toMatchObject({type: "SwitchOnWithOffTimer", params: {switchOffDelayTime: constant(1800)}});
+    // The plug counts in tenths of a second, the user does not.
+    await expect(page.getByLabel("Timer in seconds")).toHaveValue("180");
+    await expect(page.getByLabel("Brightness below (%)")).toHaveValue("50");
+});
+
+test("shutters open in the morning and close after sunset", async ({page, request}) => {
+    const id = await create(page, "Office shutters", "Shutters up in the morning (07:00), down in the evening");
+    await expect(page.getByRole("combobox", {name: "Action"}).first()).toHaveValue("shutter");
+    // The evening one stops above the sill.
+    await page.getByRole("slider").last().press("ArrowRight");
+    const {rules} = await save(page, request, id);
+    expect(rules.map((rule) => rule.triggers[0].subtype)).toEqual(["WeeklyTrigger", "Sunset"]);
+    expect(rules.map((rule) => rule.actions[0])).toMatchObject([100, 1].map((value) => ({
+        type: "SetStateWithBehavior", namespace: "CosipDevices.RWE", target: "/capability/7ad3f9c06e5b41d2b8a7140e92cf653d",
+        params: {shutterLevel: constant(value), stepDriveTime: constant(100), shutterControlBehavior: constant("Normal")}
+    })));
+});
+
+test("presence is simulated with chosen lights and times", async ({page, request}) => {
+    const id = await create(page, "Away", "Simulate presence");
+    const plug = page.getByRole("checkbox", {name: "PC · Büro"});
+    await plug.check();
+    await page.getByRole("checkbox", {name: "Audio+Kamera · Büro"}).uncheck();
+    await page.getByRole("group", {name: "In the evening"}).getByLabel("Until").fill("17:00");
+    await page.getByRole("button", {name: "Save"}).click();
+    await expect(page.getByText("A span has to end after it has begun.")).toBeVisible();
+    await page.getByRole("group", {name: "In the evening"}).getByLabel("Until").fill("22:30");
+
+    const sent = await save(page, request, id);
+    expect(sent.tags).toMatchObject({scenarioTemplateId: "VirtualResident", category: "SecurityId"});
+    const [on, off] = sent.rules;
+    expect(sent.rules).toHaveLength(2);
+    expect(on.triggers.map((trigger) => [trigger.subtype, trigger.properties.startTime, trigger.properties.endTime]))
+        .toEqual([["Initiator", "06:00:00", "08:00:00"], ["Initiator", "18:00:00", "22:30:00"]]);
+    expect(off.triggers.map((trigger) => trigger.properties.masterTriggerId)).toEqual(on.triggers.map((trigger) => trigger.properties.id));
+    expect([on, off].map((rule) => [rule.actions[0].target, rule.actions[0].params.onState.value]))
+        .toEqual([["/capability/05afedf563864236b8625d9fb75f6d14", true], ["/capability/05afedf563864236b8625d9fb75f6d14", false]]);
+
+    await page.reload();
+    await expect(plug).toBeChecked();
+    await expect(page.getByRole("group", {name: "In the evening"}).getByLabel("Until")).toHaveValue("22:30");
+});
+
+test("the heating is turned down on holiday, and a room can be left out", async ({page, request}) => {
+    const id = await create(page, "Holiday", "Turn the heating down on holiday (14 °C)");
+    await expect(page.getByRole("list", {name: "Further actions"}).getByRole("listitem")).toHaveCount(3);
+    await page.getByRole("list", {name: "Further actions"}).getByRole("button").last().click();
+    const [rule] = (await save(page, request, id)).rules;
+    expect(rule.actions).toHaveLength(3);
+    expect(rule.actions.every((action) => action.params.setpointTemperature.value === 14)).toBe(true);
+    // The state itself and any change in one of the four rooms.
+    expect(rule.triggers).toHaveLength(5);
+    expect(rule.constraints[0].params.rightOp).toEqual(constant(true));
+});
+
+test("mould protection compares a room with a sensor outside", async ({page, request}) => {
+    // The mock controller has no weather station.
+    await page.route("**/capability", async (route) => route.fallback());
+    await page.route("**/api/all", async (route) => {
+        const response = await route.fetch();
+        const all = await response.json();
+        all.devices.weather = {id: "weather", type: "OutdoorModule", product: "WeatherStation.Netatmo", manufacturer: "Netatmo", version: "2.0", serialNumber: "w", config: {name: "Balcony"}, capabilities: ["/capability/wt", "/capability/wh"]};
+        all.capabilities.push({id: "wt", type: "TemperatureSensor", device: "/device/weather", config: {name: "t"}}, {id: "wh", type: "HumiditySensor", device: "/device/weather", config: {name: "h"}});
+        await route.fulfill({response, json: all});
+    });
+    const id = await create(page, "Dry bedroom", "Mould protection");
+    await page.getByRole("combobox", {name: "Room"}).selectOption({label: "Raumklima · Schlafzimmer Samuel"});
+    await expect(page.getByRole("combobox", {name: "Sensor outside"}).locator("option:checked")).toHaveText("Balcony");
+    await page.getByRole("combobox", {name: "What is switched on"}).selectOption({label: "PC · Büro"});
+    const sent = await save(page, request, id);
+    expect(sent.tags).toMatchObject({scenarioTemplateId: "MouldProtection", vrccOutDoorId: "weather", vrccInDoorId: "9f1acd5a8f2a48aea35c8ce70474dde5"});
+    expect(sent.rules[0].triggers.map((trigger) => trigger.source)).toContain("/capability/wt");
+    expect(sent.rules[0].actions[0]).toMatchObject({target: "/capability/05afedf563864236b8625d9fb75f6d14", params: {onState: {type: "Or"}}});
+});

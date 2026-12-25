@@ -1,6 +1,7 @@
 import {Interaction, InteractionAction, InteractionRule} from "@/models/Interaction";
 import {AllThingsResponse} from "@/models/AllThings";
 import {Device} from "@/models/Device";
+import {timerUnits} from "@/features/automation/ruleFunctions";
 import {minutesToTimeInput} from "@/features/automation/heatingAutomation";
 import {readCondition} from "@/features/automation/ruleConditions";
 
@@ -50,6 +51,9 @@ const EVENT_TYPE_LABELS: Record<string, string> = {
 const ACTION_TYPE_LABELS: Record<string, string> = {
     SwitchOnWithOffTimer: "Einschalten mit Abschalttimer",
     SetState: "Status setzen",
+    SetStateWithBehavior: "Rollladen fahren",
+    SwitchWithOffTimer: "Zustand setzen",
+    ActivateSiren: "Sirene einschalten",
     SendNotification: "Benachrichtigung senden",
     SetTrigger: "Auslöser setzen",
     Execute: "Ausführen"
@@ -214,7 +218,7 @@ const readSwitchDelayLabel = (action: InteractionAction): string | undefined => 
     const delay = toRecord(params?.switchOffDelayTime);
     const delaySeconds = toNumber(delay?.value);
     if (delaySeconds === undefined || delaySeconds <= 0) return undefined;
-    return `${Math.round(delaySeconds)}s`;
+    return `${Math.round(delaySeconds / timerUnits(action.namespace))}s`;
 };
 
 const readField = (source: Record<string, unknown>, candidates: string[]): string | undefined => {

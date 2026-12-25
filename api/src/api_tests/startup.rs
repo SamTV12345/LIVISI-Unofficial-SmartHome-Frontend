@@ -7,7 +7,7 @@ async fn it_loads_the_controllers_configuration_at_startup() {
     let devices = assert_ok(gateway.get("/device").await);
     assert_eq!(
         devices.as_object().map(|d| d.len()).unwrap_or(0),
-        17,
+        19,
         "{devices}"
     );
 
@@ -20,7 +20,7 @@ async fn it_loads_the_controllers_configuration_at_startup() {
             .as_array()
             .map(Vec::len)
             .or(capabilities.as_object().map(|o| o.len())),
-        Some(36),
+        Some(39),
         "{capabilities}"
     );
 
@@ -121,7 +121,7 @@ async fn it_reads_a_registry_file_instead_of_the_shc() {
     })
     .await;
     let devices = assert_ok(gateway.get("/device").await);
-    assert_eq!(devices.as_object().unwrap().len(), 17);
+    assert_eq!(devices.as_object().unwrap().len(), 19);
     // Reading from a file must not touch the controller at all.
     assert!(
         gateway.mock.requests().is_empty(),

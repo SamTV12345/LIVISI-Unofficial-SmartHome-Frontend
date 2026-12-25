@@ -9,7 +9,7 @@ import {
     type RuleActionDraft,
     type RuleTriggerDraft
 } from "@/features/automation/ruleDraftTypes";
-import {readEventProperty, readFunction, readNumber, readTestValue} from "@/features/automation/ruleFunctions";
+import {timerUnits, readEventProperty, readFunction, readNumber, readTestValue} from "@/features/automation/ruleFunctions";
 import type {StateTest} from "@/features/automation/ruleStates";
 import {
     asNumber,
@@ -155,7 +155,7 @@ const parseActionDraft = (rule: InteractionRule): RuleActionDraft => {
             kind: "switchTimer",
             target: targetId,
             namespace,
-            delaySeconds: Math.max(0, Math.round(asNumber(timer?.value) ?? 0))
+            delaySeconds: Math.max(0, Math.round((asNumber(timer?.value) ?? 0) / timerUnits(namespace)))
         };
     }
 
@@ -177,9 +177,14 @@ const parseActionDraft = (rule: InteractionRule): RuleActionDraft => {
     }
 
     // The user's own states are set by an action of their own.
-    if (actionType === "SwitchWithOffTimer" && Object.keys(params).join() === "targetState") {
+    if (actionType === "SwitchWithOffTimer") {
         const value = asRecord(params.targetState)?.value;
-        if (typeof value === "boolean") return {kind: "onState", target: targetId, namespace, value};
+        if (typeof value === "boolean") return {kind: "onState", target: targetId, namespace, value, params};
+    }
+
+    if (actionType === "SetStateWithBehavior") {
+        const value = asNumber(asRecord(params.shutterLevel)?.value);
+        if (value !== undefined) return {kind: "shutter", target: targetId, namespace, value, params};
     }
 
     if (actionType === "SendNotification") return {kind: "notify", target: targetId, namespace, params};
@@ -209,6 +214,8 @@ const parseRuleDraft = (rule: InteractionRule): AutomationRuleDraft => {
         trigger,
         action,
         editable,
+        moreTriggers: (rule.triggers ?? []).slice(1),
+        moreActions: (rule.actions ?? []).slice(1),
         rawRule: editable ? undefined : rule,
         original: {rule, trigger, action}
     };

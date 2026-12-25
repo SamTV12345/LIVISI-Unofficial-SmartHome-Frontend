@@ -56,6 +56,38 @@ describe("scenario templates", () => {
         expect(read.every((d) => d.editable)).toBe(true);
     });
 
+    describe("motion and shutters", () => {
+        const move = {id: "move", type: "MotionDetectionSensor", config: {name: "Bewegung"}};
+        const withShutter = (product: string) => {
+            const things = thingsWith([clock, sun]) as unknown as {devices: Record<string, unknown>};
+            things.devices.roller = {id: "roller", config: {name: "Rollladen"}, product, capabilities: ["/capability/isr"],
+                capabilityData: [{id: "isr", type: "RollerShutterActuator", device: "roller", config: {name: "Shutter"}}]};
+            return buildCapabilityCatalog(things as unknown as AllThingsResponse);
+        };
+
+        it("switches the light on for three minutes when somebody moves in the dark", () => {
+            expect(isTemplateAvailable("motionLight", buildCapabilityCatalog(thingsWith([])))).toBe(false);
+            const catalog = buildCapabilityCatalog(thingsWith([move]));
+            expect(isTemplateAvailable("motionLight", catalog)).toBe(true);
+            expect(buildTemplateDrafts("motionLight", catalog)).toMatchObject([
+                {trigger: {kind: "state", source: "move", eventType: "MotionDetected", property: "luminance", test: {operator: "Less", value: 50}}, action: {kind: "switchTimer", target: "sw", delaySeconds: 180}}
+            ]);
+        });
+
+        it("opens the shutters in the morning and closes them after sunset, with the action of the original app", () => {
+            const {rules} = buildNewInteraction("Rollladen", withShutter("CosipDevices.RWE"), new Date(), "shutters");
+            expect(rules.map((rule) => rule.actions?.[0])).toMatchObject([100, 0].map((value) => ({
+                type: "SetStateWithBehavior", namespace: "CosipDevices.RWE", target: "/capability/isr",
+                params: {shutterLevel: {value}, stepDriveTime: {value: 100}, shutterControlBehavior: {value: "Normal"}}
+            })));
+            expect(createRuleDraftsFromInteraction({rules} as never).map((draft) => draft.action)).toMatchObject([{kind: "shutter", value: 100}, {kind: "shutter", value: 0}]);
+        });
+
+        it("does not offer that for shutters of another system, which do not know the action", () => {
+            expect(isTemplateAvailable("shutters", withShutter("HmIPDevices.eQ3"))).toBe(false);
+        });
+    });
+
     describe("save energy", () => {
         const withHeating = (capabilities: object[], devices: object = {}) => ({
             devices: {

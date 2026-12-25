@@ -6,7 +6,7 @@ export type StateWords = "open" | "power" | "smoke" | "tamper" | "motion" | "day
 export type BooleanStateInfo = {kind: "boolean", property: string, words: StateWords};
 export type NumberStateInfo = {kind: "number", property: string, unit: string, min: number, max: number, step: number, start: number};
 /** Something that happens and has no state to ask for, like a movement. */
-export type EventStateInfo = {kind: "event", eventType: string, words: StateWords};
+export type EventStateInfo = {kind: "event", eventType: string, words: StateWords, /** A value that comes along and can be limited. */ limit: {property: string, start: number}};
 export type StateInfo = BooleanStateInfo | NumberStateInfo | EventStateInfo;
 
 const yesNo = (property: string, words: StateWords): BooleanStateInfo => ({kind: "boolean", property, words});
@@ -23,7 +23,7 @@ const STATES: Record<string, StateInfo> = {
     StateActuator: yesNo("isOn", "power"),
     SmokeDetectorSensor: yesNo("isSmokeAlarm", "smoke"),
     SabotageSensor: yesNo("isOn", "tamper"),
-    MotionDetectionSensor: {kind: "event", eventType: "MotionDetected", words: "motion"},
+    MotionDetectionSensor: {kind: "event", eventType: "MotionDetected", words: "motion", limit: {property: "luminance", start: 50}},
     RoomTemperature: measured("temperature", "°C", 0, 55, 0.5, 20),
     TemperatureSensor: measured("temperature", "°C", -40, 65, 0.5, 20),
     RoomHumidity: measured("humidity", "%", 0, 100, 1, 60),

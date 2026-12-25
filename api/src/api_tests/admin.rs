@@ -268,8 +268,8 @@ async fn uploaded_device_keys_are_kept_listed_without_keys_and_exported_as_the_f
 async fn an_uploaded_key_is_shown_with_its_device_and_the_others_are_reported_missing() {
     let gateway = Gateway::start().await;
     let before = assert_ok(gateway.get("/device-keys").await);
-    // The plugs, radiator thermostats, the wall switch and the window sensor; nothing that only the SHC made up.
-    assert_eq!(before["missing"].as_array().unwrap().len(), 8);
+    // The plugs, radiator thermostats, the wall switch, the shutter and the sensors; nothing that only the SHC made up.
+    assert_eq!(before["missing"].as_array().unwrap().len(), 10);
 
     let list = "SGTIN,SerialNo,Key\nAAA,914130000702,key-one\nBBB,222,key-two\n";
     let request = gateway.http.put(gateway.url("/device-keys")).body(list);
@@ -284,7 +284,7 @@ async fn an_uploaded_key_is_shown_with_its_device_and_the_others_are_reported_mi
     assert_eq!(key("914130000702")["device"]["name"], "Wandsender");
     assert_eq!(key("222")["device"], Value::Null);
     let missing = after["missing"].as_array().unwrap();
-    assert_eq!(missing.len(), 7);
+    assert_eq!(missing.len(), 9);
     assert!(missing.iter().all(|device| device["type"] != "WSC2"));
 }
 

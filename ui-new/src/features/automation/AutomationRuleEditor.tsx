@@ -3,7 +3,7 @@ import {PrimaryButton} from "@/components/ui/PrimaryButton";
 import {SliderCDN} from "@/components/ui/Slider";
 import {AutomationRuleDraft, CapabilityCatalog, CapabilityOption, clampLevel, LEVEL_RANGES, SUN_OFFSET, SunEvent} from "@/features/automation/ruleDraftTypes";
 import {createDefaultRuleDraft, stateTrigger, switchActionKind, switchTriggerKind} from "@/features/automation/automationRuleEditor";
-import {DAY_MASK_OPTIONS, getDayMaskLabel} from "@/features/automation/ruleDraftSupport";
+import {asNumber, asRecord, asString, DAY_MASK_OPTIONS, getDayMaskLabel, normalizeCapabilityId} from "@/features/automation/ruleDraftSupport";
 import {stateInfoOf} from "@/features/automation/ruleStates";
 import {optionLabel, RuleStateTest, useStateLabel} from "@/features/automation/RuleStateTest";
 import {RuleConditions} from "@/features/automation/RuleConditions";
@@ -26,6 +26,7 @@ const targetOptionsForAction = (kind: AutomationRuleDraft["action"]["kind"], cat
     if (kind === "onState" || kind === "switchTimer") return catalog.switchTargets;
     if (kind === "setpoint") return catalog.setpointTargets;
     if (kind === "level") return catalog.levelTargets;
+    if (kind === "shutter") return catalog.shutterTargets;
     if (kind === "notify") return catalog.notifyTargets;
     return catalog.options;
 };
@@ -47,6 +48,31 @@ const withCurrent = (options: CapabilityOption[], id: string, catalog: Capabilit
 const text = (value: unknown): string => {
     const raw = readConstant(value);
     return typeof raw === "string" ? raw : "";
+};
+
+type FurtherProps<T> = {title: string, entries: T[], link: "source" | "target", catalog: CapabilityCatalog, onChange: (entries: T[]) => void};
+
+/** The triggers or actions after the first one. They cannot be edited here, but taken out. */
+const Further = <T,>({title, entries, link, catalog, onChange}: FurtherProps<T>) => {
+    const {t} = useTranslation();
+    if (entries.length === 0) return null;
+    const nameOf = (entry: T) => {
+        const id = asString(asRecord(entry)?.[link]);
+        const option = id ? catalog.byId.get(normalizeCapabilityId(id)) : undefined;
+        return option ? optionLabel({...option, label: option.deviceName ?? option.label}) : t("ui_new.rule_editor.unknown_device");
+    };
+    return <div className="mt-3">
+        <p className="text-sm text-ink-soft">{title}</p>
+        <ul aria-label={title} className="mt-1 divide-y rounded-xl border">
+            {entries.map((entry, index) => <li key={index} className="flex min-h-12 items-center justify-between gap-3 pl-4 text-ink">
+                {nameOf(entry)}
+                <button type="button" className="grid size-11 shrink-0 place-items-center rounded-xl text-alarm-text hover:bg-alarm"
+                        aria-label={t("ui_new.rule_editor.remove_further", {name: nameOf(entry)})} onClick={() => onChange(entries.filter((_, at) => at !== index))}>
+                    <Trash2 size={14}/>
+                </button>
+            </li>)}
+        </ul>
+    </div>;
 };
 
 const updateRule = (drafts: AutomationRuleDraft[], index: number, nextRule: AutomationRuleDraft): AutomationRuleDraft[] => {
@@ -81,8 +107,6 @@ export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRule
                 const sourceOptions = withCurrent(sourceOptionsForTrigger(draft.trigger.kind, catalog), triggerSourceValue, catalog);
                 const targetOptions = withCurrent(targetOptionsForAction(draft.action.kind, catalog), actionTargetValue, catalog);
                 const stateInfo = draft.trigger.kind === "state" ? stateInfoOf(catalog.byId.get(draft.trigger.source)) : undefined;
-                const moreTriggers = (draft.original?.rule.triggers?.length ?? 1) - 1;
-                const moreActions = (draft.original?.rule.actions?.length ?? 1) - 1;
 
                 return (
                     <div key={`rule-editor-${ruleIndex}`} className="rounded-2xl border border-line-strong p-4 md:p-5">
@@ -223,7 +247,7 @@ export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRule
                                                 mood="when"
                                                 onChange={(test) => {
                                                     if (draft.trigger.kind !== "state") return;
-                                                    const property = stateInfo.kind === "event" ? draft.trigger.property : stateInfo.property;
+                                                    const property = stateInfo.kind !== "event" ? stateInfo.property : test.operator === "Changed" ? undefined : stateInfo.limit.property;
                                                     onChange(updateRule(drafts, ruleIndex, {...draft, trigger: {...draft.trigger, property, test}}));
                                                 }}
                                             />
@@ -325,7 +349,8 @@ export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRule
                                             </label>
                                         </div>
                                     )}
-                                    {moreTriggers > 0 && <p className="mt-3 text-sm text-ink-soft">{t("ui_new.rule_editor.more_triggers", {count: moreTriggers})}</p>}
+                                    <Further title={t("ui_new.rule_editor.more_triggers")} entries={draft.moreTriggers ?? []} link="source" catalog={catalog}
+                                             onChange={(moreTriggers) => onChange(updateRule(drafts, ruleIndex, {...draft, moreTriggers}))}/>
                                 </div>
 
                                 <div className="grid gap-x-6 border-t pt-5 md:grid-cols-[6rem_1fr]">
@@ -356,7 +381,7 @@ export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRule
                                                 className={selectClassName}
                                                 value={draft.action.kind}
                                                 onChange={(event) => {
-                                                    const nextKind = event.target.value as "switchTimer" | "onState" | "level" | "setpoint" | "notify";
+                                                    const nextKind = event.target.value as "switchTimer" | "onState" | "level" | "setpoint" | "shutter" | "notify";
                                                     onChange(updateRule(drafts, ruleIndex, switchActionKind(draft, nextKind, catalog)));
                                                 }}
                                             >
@@ -364,6 +389,9 @@ export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRule
                                                 <option value="switchTimer">{t("ui_new.rule_editor.action_switch_timer")}</option>
                                                 <option value="level">{t("ui_new.rule_editor.action_level")}</option>
                                                 <option value="setpoint">{t("ui_new.rule_editor.action_setpoint")}</option>
+                                                {(catalog.shutterTargets.length > 0 || draft.action.kind === "shutter") && (
+                                                    <option value="shutter">{t("ui_new.rule_editor.action_shutter")}</option>
+                                                )}
                                                 <option value="notify">{t("ui_new.rule_editor.action_notify")}</option>
                                             </select>
                                         </label>
@@ -400,6 +428,10 @@ export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRule
                                                                 delaySeconds: draft.action.delaySeconds
                                                             }
                                                         }));
+                                                        return;
+                                                    }
+                                                    if (draft.action.kind === "shutter") {
+                                                        onChange(updateRule(drafts, ruleIndex, {...draft, action: {...draft.action, target: event.target.value, namespace: nextNamespace}}));
                                                         return;
                                                     }
                                                     if (draft.action.kind === "level") {
@@ -461,6 +493,7 @@ export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRule
                                                                 kind: "onState",
                                                                 target: draft.action.target,
                                                                 namespace: draft.action.namespace,
+                                                                params: draft.action.params,
                                                                 value: event.target.value === "on"
                                                             }
                                                         }));
@@ -470,6 +503,15 @@ export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRule
                                                     <option value="off">{t("ui_new.device_detail.turn_off")}</option>
                                                 </select>
                                             </label>
+                                            {catalog.byId.get(draft.action.target)?.type === "BooleanStateActuator" && <DurationField
+                                                label={t("ui_new.rule_editor.state_delay")}
+                                                seconds={asNumber(readConstant(draft.action.params?.delayTime)) ?? 0}
+                                                onChange={(seconds) => {
+                                                    if (draft.action.kind !== "onState") return;
+                                                    const params = {...draft.action.params, delayTime: constant(seconds)};
+                                                    onChange(updateRule(drafts, ruleIndex, {...draft, action: {...draft.action, params}}));
+                                                }}
+                                            />}
                                         </div>
                                     )}
 
@@ -554,6 +596,28 @@ export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRule
                                         </div>
                                     )}
 
+                                    {draft.action.kind === "shutter" && (
+                                        <div className="mt-3 rounded-lg border border-line bg-surface p-3">
+                                            <div className="flex items-center justify-between gap-3 text-sm">
+                                                <span className="text-ink-soft">{t("ui_new.rule_editor.shutter_level")}</span>
+                                                <span className="font-semibold text-ink">{draft.action.value} %</span>
+                                            </div>
+                                            <div className="mt-3">
+                                                <SliderCDN
+                                                    min={0}
+                                                    max={100}
+                                                    step={1}
+                                                    variant="default"
+                                                    value={[draft.action.value]}
+                                                    onValueChange={([value]) => {
+                                                        if (draft.action.kind !== "shutter") return;
+                                                        onChange(updateRule(drafts, ruleIndex, {...draft, action: {...draft.action, value}}));
+                                                    }}
+                                                />
+                                            </div>
+                                        </div>
+                                    )}
+
                                     {draft.action.kind === "notify" && (
                                         <div className="mt-3 grid gap-3">
                                             {(["notificationBody", "customRecipients"] as const).map((param) => (
@@ -572,7 +636,8 @@ export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRule
                                             ))}
                                         </div>
                                     )}
-                                    {moreActions > 0 && <p className="mt-3 text-sm text-ink-soft">{t("ui_new.rule_editor.more_actions", {count: moreActions})}</p>}
+                                    <Further title={t("ui_new.rule_editor.more_actions")} entries={draft.moreActions ?? []} link="target" catalog={catalog}
+                                             onChange={(moreActions) => onChange(updateRule(drafts, ruleIndex, {...draft, moreActions}))}/>
                                 </div>
                             </div>
                         )}
