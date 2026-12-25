@@ -10,7 +10,9 @@ use livisi_home::domain::capability::CapabilityStateResponse;
 use livisi_home::domain::device::DeviceResponse;
 use livisi_home::domain::unrecognized::Received;
 use livisi_infrastructure::Database;
-use livisi_notifiers::HttpNotifier;
+use livisi_notifications::application::{NotificationService, NotificationStore, Outbox};
+use livisi_notifications::domain::{Delivery, Notifications};
+use livisi_notifiers::{HttpNotifier, SevenSms, WebPush};
 use livisi_postgres::{PostgresSettingsRepository, PostgresSnapshotRepository};
 use livisi_sentry::application::SentryService;
 use livisi_sentry::domain::{NotificationProviderConfig, SentrySettings, WebhookProviderConfig};
@@ -23,6 +25,39 @@ use uuid::Uuid;
 
 use crate::event_bus::BusHomeEvents;
 use crate::web::ws::LiveFeed;
+
+/// Notifications without any message, so that nothing of it is ever asked.
+struct Silence;
+
+#[async_trait::async_trait]
+impl NotificationStore for Silence {
+    async fn load(&self) -> Result<Notifications, String> {
+        Ok(Notifications {
+            push_key: "key".into(),
+            ..Notifications::default()
+        })
+    }
+    async fn save(&self, _: &Notifications) -> Result<(), String> {
+        unreachable!()
+    }
+}
+
+#[async_trait::async_trait]
+impl Outbox for Silence {
+    async fn put(&self, _: Delivery) -> Result<(), String> {
+        unreachable!()
+    }
+}
+
+async fn no_notifications() -> Arc<NotificationService> {
+    let service = NotificationService::new(
+        Arc::new(Silence),
+        Arc::new(WebPush::new().unwrap()),
+        Arc::new(SevenSms::new(None).unwrap()),
+        Arc::new(Silence),
+    );
+    Arc::new(service.await.unwrap())
+}
 
 const DEFAULT_TEST_DATABASE_URL: &str = "postgres://postgres:postgres@127.0.0.1:55002/postgres";
 
@@ -153,6 +188,7 @@ async fn alerts_reach_the_webhook_even_after_a_failed_attempt() {
         events_rx,
         home.clone(),
         published,
+        no_notifications().await,
         live,
         crate::exposure::ChangeBus::new(),
         mpsc::unbounded_channel().0,
@@ -305,6 +341,7 @@ async fn an_event_of_the_shc_reaches_whoever_listens_for_exposed_devices() {
         events_rx,
         home,
         published,
+        no_notifications().await,
         LiveFeed::new(),
         changes,
         mpsc::unbounded_channel().0,
@@ -351,6 +388,7 @@ async fn a_movement_counts_for_a_minute_and_a_further_one_starts_it_anew() {
         events_rx,
         home_with("WMD", "Hall", state),
         Arc::new(NoEvents),
+        no_notifications().await,
         LiveFeed::new(),
         changes,
         mpsc::unbounded_channel().0,

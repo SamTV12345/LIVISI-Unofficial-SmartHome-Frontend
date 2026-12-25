@@ -12,6 +12,7 @@ members = [
     "crates/livisi-restore",
     "crates/livisi-postgres",
     "crates/livisi-notifiers",
+    "crates/livisi-notifications",
     "crates/livisi-shc-mock",
     "crates/livisi-homekit",
     "crates/livisi-radio",
@@ -28,6 +29,7 @@ edition = "2024"
 
 [dependencies]
 livisi-notifiers = { path = "crates/livisi-notifiers" }
+livisi-notifications = { path = "crates/livisi-notifications" }
 livisi-postgres = { path = "crates/livisi-postgres" }
 livisi-sentry = { path = "crates/livisi-sentry" }
 livisi-exposure = { path = "crates/livisi-exposure" }

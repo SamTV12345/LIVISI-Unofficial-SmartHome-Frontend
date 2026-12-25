@@ -2,11 +2,16 @@
 name = "livisi-notifiers"
 version = "0.1.0"
 edition = "2024"
-description = "Adapter: sends sentry notifications through Telegram or a webhook"
+description = "Adapter: sends sentry notifications through Telegram or a webhook, and messages as web push or SMS"
 
 [dependencies]
+livisi-notifications = { path = "../livisi-notifications" }
 livisi-sentry = { path = "../livisi-sentry" }
 async-trait = "0.1"
+# The same one that TLS uses.
+aws-lc-rs = "1.20"
+base64 = "0.23.0"
+chrono = "0.4.44"
 reqwest = { version = "0.13.4", features = ["json"] }
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = "1.0.150"

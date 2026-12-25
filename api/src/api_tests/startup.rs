@@ -163,6 +163,7 @@ async fn it_refuses_to_start_without_a_database() {
         matter: BRIDGE_OFF,
         homekit: BRIDGE_OFF,
         radio_port: None,
+        sms_url: None,
         auth: AuthSettings::Variables(HashMap::new()),
     };
     let result = Application::build_with(

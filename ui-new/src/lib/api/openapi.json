@@ -1240,6 +1240,182 @@
         }
       }
     },
+    "/notifications": {
+      "get": {
+        "tags": [],
+        "operationId": "get_notifications_doc",
+        "responses": {
+          "200": {
+            "description": "Messages, devices and the SMS account",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsDoc"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notifications/messages/{id}": {
+      "put": {
+        "tags": [],
+        "operationId": "put_message_rule_doc",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the message, given by the client",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessageDoc"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "400": {
+            "description": "Not acceptable"
+          }
+        }
+      },
+      "delete": {
+        "tags": [],
+        "operationId": "delete_message_rule_doc",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the message, given by the client",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "404": {
+            "description": "There is no such entry"
+          }
+        }
+      }
+    },
+    "/notifications/push": {
+      "post": {
+        "tags": [],
+        "operationId": "register_push_doc",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushRegistrationDoc"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "400": {
+            "description": "Not acceptable"
+          }
+        }
+      }
+    },
+    "/notifications/push/{device}": {
+      "delete": {
+        "tags": [],
+        "operationId": "forget_push_doc",
+        "parameters": [
+          {
+            "name": "device",
+            "in": "path",
+            "description": "Id of the device",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "404": {
+            "description": "There is no such entry"
+          }
+        }
+      }
+    },
+    "/notifications/sms": {
+      "put": {
+        "tags": [],
+        "operationId": "put_sms_doc",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SmsUpdateDoc"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "400": {
+            "description": "Not acceptable"
+          }
+        }
+      }
+    },
+    "/notifications/test": {
+      "post": {
+        "tags": [],
+        "operationId": "send_test_message_doc",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestMessageDoc"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "400": {
+            "description": "Not acceptable"
+          },
+          "424": {
+            "description": "The push service or the SMS provider refused"
+          }
+        }
+      }
+    },
     "/product": {
       "get": {
         "tags": [],
@@ -2195,6 +2371,47 @@
           }
         }
       },
+      "MessageDoc": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "text",
+          "enabled",
+          "trigger",
+          "push",
+          "sms",
+          "pause_seconds"
+        ],
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "pause_seconds": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "push": {
+            "type": "boolean"
+          },
+          "sms": {
+            "type": "boolean"
+          },
+          "text": {
+            "type": "string"
+          },
+          "trigger": {
+            "$ref": "#/components/schemas/MessageTriggerDoc"
+          }
+        }
+      },
       "MessagePropertiesDoc": {
         "type": "object",
         "properties": {
@@ -2396,6 +2613,48 @@
           }
         }
       },
+      "MessageTriggerDoc": {
+        "type": "object",
+        "description": "`Changed`, `Equal` (`value`), `Greater` and `Less` (`value`), or `Between` (`min` and `max`).",
+        "required": [
+          "capability",
+          "property",
+          "operator"
+        ],
+        "properties": {
+          "capability": {
+            "type": "string"
+          },
+          "event": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Something that happens and leaves no state behind, `MotionDetected` for example."
+          },
+          "max": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "min": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "operator": {
+            "type": "string"
+          },
+          "property": {
+            "type": "string"
+          },
+          "value": {}
+        }
+      },
       "NotificationProviderConfigDoc": {
         "oneOf": [
           {
@@ -2441,6 +2700,28 @@
             ]
           }
         ]
+      },
+      "NotificationsDoc": {
+        "type": "object",
+        "required": [
+          "messages",
+          "push",
+          "sms"
+        ],
+        "properties": {
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MessageDoc"
+            }
+          },
+          "push": {
+            "$ref": "#/components/schemas/PushDoc"
+          },
+          "sms": {
+            "$ref": "#/components/schemas/SmsDoc"
+          }
+        }
       },
       "OidcConfigDoc": {
         "type": "object",
@@ -2526,6 +2807,67 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "PushDeviceDoc": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "added_at"
+        ],
+        "properties": {
+          "added_at": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "description": "The first 16 bytes of the SHA-256 of the subscription's endpoint, in hex."
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "PushDoc": {
+        "type": "object",
+        "required": [
+          "public_key",
+          "devices"
+        ],
+        "properties": {
+          "devices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PushDeviceDoc"
+            }
+          },
+          "public_key": {
+            "type": "string"
+          }
+        }
+      },
+      "PushRegistrationDoc": {
+        "type": "object",
+        "required": [
+          "name",
+          "endpoint",
+          "p256dh",
+          "auth"
+        ],
+        "properties": {
+          "auth": {
+            "type": "string"
+          },
+          "endpoint": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "p256dh": {
+            "type": "string"
           }
         }
       },
@@ -2842,6 +3184,53 @@
           }
         }
       },
+      "SmsDoc": {
+        "type": "object",
+        "required": [
+          "has_api_key",
+          "sender",
+          "recipients"
+        ],
+        "properties": {
+          "has_api_key": {
+            "type": "boolean"
+          },
+          "recipients": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sender": {
+            "type": "string"
+          }
+        }
+      },
+      "SmsUpdateDoc": {
+        "type": "object",
+        "required": [
+          "sender",
+          "recipients"
+        ],
+        "properties": {
+          "api_key": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Without one the stored key stays."
+          },
+          "recipients": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sender": {
+            "type": "string"
+          }
+        }
+      },
       "SunTimesDoc": {
         "type": "object",
         "required": [
@@ -2918,6 +3307,29 @@
               "null"
             ],
             "format": "int64"
+          }
+        }
+      },
+      "TestMessageDoc": {
+        "type": "object",
+        "required": [
+          "title",
+          "text",
+          "push",
+          "sms"
+        ],
+        "properties": {
+          "push": {
+            "type": "boolean"
+          },
+          "sms": {
+            "type": "boolean"
+          },
+          "text": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
           }
         }
       },

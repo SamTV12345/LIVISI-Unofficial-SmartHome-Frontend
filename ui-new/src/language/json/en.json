@@ -727,7 +727,8 @@
       "unknown_device": "Unknown device",
       "when_motion_dark": "detects motion while it is dark",
       "brightness_below": "Brightness below (%)",
-      "state_delay": "Only after"
+      "state_delay": "Only after",
+      "notify_cloud": "This action went through the cloud that was shut down and no longer arrives. Your gateway sends messages now:"
     },
     "services": {
       "available_services_description": "Available services on this controller.",
@@ -792,7 +793,9 @@
         "receiver": "Radio receiver",
         "receiver_hint": "Hears your devices directly",
         "logging": "Logging",
-        "logging_hint": "Raise the controller's log level"
+        "logging_hint": "Raise the controller's log level",
+        "notifications": "Notifications",
+        "notifications_hint": "Push and text messages to your phone"
       }
     },
     "smoke_detector": {
@@ -1418,6 +1421,51 @@
       "target_hint": "A fan or a state of your own. Other scenarios can react to the state, for example with a message.",
       "gone": "Device no longer there",
       "nothing_chosen": "Please choose a room, a sensor and a device."
+    },
+    "notifications": {
+      "title": "Notifications",
+      "messages": "When you are told",
+      "messages_text": "Your gateway sends a message as soon as something changes. For a scenario to tell you something, let it switch on a state of your own and choose that state as the trigger here.",
+      "message_add": "New message",
+      "message_remove": "Delete message",
+      "message_name": "Headline",
+      "message_text": "Text",
+      "message_source": "Trigger",
+      "channels": "How",
+      "channel_push": "Push notification",
+      "channel_sms": "Text message",
+      "pause": "Pause afterwards",
+      "pause_hint": "For this long the message does not come again.",
+      "problem_no_name": "Please enter a headline.",
+      "problem_no_text": "Please enter a text.",
+      "problem_no_channel": "Please choose push notification or text message.",
+      "problem_test": "Please enter a valid value.",
+      "save_failed": "The message could not be saved.",
+      "remove_failed": "The message could not be deleted.",
+      "push_title": "Push notifications",
+      "push_text": "Arrive on every device you switch them on for here, even when the app is closed.",
+      "push_on": "Switch on for this device",
+      "push_unsupported": "This browser cannot get push notifications here. The page has to be opened over https. On an iPhone or iPad, first install it with \"Add to Home Screen\" and open it from there.",
+      "push_failed": "Push notifications could not be switched on.",
+      "push_denied": "The browser does not allow notifications from this page. You can change that in its settings.",
+      "push_unreachable": "The browser could not sign up with its push service, or the gateway did not answer.",
+      "push_test": "Send a test notification",
+      "devices": "Devices with push notifications",
+      "this_device": "this device",
+      "since": "Since {{date}}",
+      "forget_failed": "The device could not be removed.",
+      "sms_title": "Text messages",
+      "sms_text": "Sent by a provider with whom you need an account of your own. Every message costs money there.",
+      "sms_key": "API key",
+      "sms_key_kept": "Saved",
+      "sms_recipients": "Phone numbers, separated by commas",
+      "sms_sender": "Sender (optional, at most 11 letters and digits)",
+      "sms_saved": "Saved",
+      "sms_failed": "The details for text messages could not be saved.",
+      "sms_test": "Send a test text message",
+      "test_text": "This is a test. Notifications work.",
+      "test_sent": "The test message is on its way.",
+      "test_failed": "The test message could not be sent."
     }
   }
 }

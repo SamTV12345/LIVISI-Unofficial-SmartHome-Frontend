@@ -12,6 +12,7 @@ import {constant, readConstant} from "@/features/automation/ruleFunctions";
 import {FIELD} from "@/components/ui/TextInput";
 import {cn} from "@/lib/utils";
 import {useTranslation} from "react-i18next";
+import {Link} from "react-router-dom";
 
 type AutomationRuleEditorProps = {
     drafts: AutomationRuleDraft[],
@@ -620,6 +621,9 @@ export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRule
 
                                     {draft.action.kind === "notify" && (
                                         <div className="mt-3 grid gap-3">
+                                            <p className="text-sm text-ink-soft">
+                                                {t("ui_new.rule_editor.notify_cloud")} <Link className="font-semibold text-brand-text underline" to="/settings/notifications">{t("ui_new.notifications.title")}</Link>
+                                            </p>
                                             {(["notificationBody", "customRecipients"] as const).map((param) => (
                                                 <label key={param} className="flex flex-col gap-1 text-sm text-ink-soft">
                                                     {t(`ui_new.rule_editor.notify_${param}`)}

@@ -1,4 +1,20 @@
-//! Sending a notification through Telegram or a webhook.
+//! Sending a notification: for sentry mode through Telegram or a webhook, for messages as web push
+//! or SMS.
+
+mod sms;
+mod web_push;
+
+pub use sms::SevenSms;
+pub use web_push::WebPush;
+
+/// Goes where it was told and nowhere else.
+fn client() -> Result<reqwest::Client, String> {
+    reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(20))
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+        .map_err(|err| format!("Could not build the HTTP client: {err}"))
+}
 
 /// The [`Notifier`] port, over HTTP.
 #[derive(Clone)]

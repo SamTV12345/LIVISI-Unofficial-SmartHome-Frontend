@@ -95,6 +95,7 @@ const SettingsPageContent = () => {
             {key: "homekit", to: "/settings/homekit", value: <ExposureState protocol="homekit"/>},
             {key: "receiver", to: "/settings/receiver"},
             {key: "email", to: "/settings/email"},
+            {key: "notifications", to: "/settings/notifications"},
             {key: "monitoring", to: "/settings/sentry"},
             {key: "services", to: "/services"}
         ],

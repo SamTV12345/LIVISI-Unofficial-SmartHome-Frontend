@@ -15,7 +15,7 @@ const binaries = resolve(process.env.E2E_BIN_DIR ?? "../api/target/debug");
 const exe = process.platform === "win32" ? ".exe" : "";
 const databases = process.env.E2E_DATABASE_URL_BASE ?? "postgres://postgres:postgres@127.0.0.1:5432";
 
-export const PORTS = {shc: 19080, control: 19081, gateway: 18001, basicGateway: 18002};
+export const PORTS = {shc: 19080, control: 19081, gateway: 18001, basicGateway: 18002, phone: 19082};
 const shcUrl = `http://127.0.0.1:${PORTS.shc}`;
 
 const gatewayEnv = (listen: number, database: string, extra: Record<string, string>) => ({
@@ -50,7 +50,7 @@ export default defineConfig({
         },
         {
             command: join(binaries, "api" + exe),
-            env: gatewayEnv(PORTS.gateway, "e2e_main", {AUTH_MODE: "none"}),
+            env: gatewayEnv(PORTS.gateway, "e2e_main", {AUTH_MODE: "none", SMS_URL: `http://127.0.0.1:${PORTS.phone}/sms`}),
             url: `http://127.0.0.1:${PORTS.gateway}/health/ready`,
             reuseExistingServer: !process.env.CI
         },

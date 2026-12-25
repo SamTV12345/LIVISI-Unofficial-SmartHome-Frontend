@@ -5,20 +5,63 @@
 use std::sync::Arc;
 
 use livisi_home::application::{HomeEvents, HomeService};
-use livisi_home::domain::socket_event::Source;
+use livisi_home::domain::socket_event::{SocketEvent, Source};
 use livisi_home::domain::unrecognized::{Received, UnrecognizedEvent};
+use livisi_notifications::application::NotificationService;
+use livisi_notifications::domain::Change;
 use livisi_postgres::{PostgresUnrecognizedEvents, UnrecognizedEventRow};
 use livisi_restore::Found;
+use serde_json::Value;
 use tokio::sync::mpsc;
 use tokio::task::JoinHandle;
 
 use crate::exposure::ChangeBus;
 use crate::web::ws::LiveFeed;
 
+/// The event for the notifications, if a message hangs on it. The home still has to be as it was
+/// before the event.
+fn watched_change(
+    notifications: &NotificationService,
+    home: &HomeService,
+    event: &SocketEvent,
+) -> Option<Change> {
+    let capability = event.source.strip_prefix("/capability/")?;
+    if !notifications.watches(capability) {
+        return None;
+    }
+    let state = home.read(|home| {
+        home.devices
+            .values()
+            .flat_map(|device| device.capability_state.iter().flat_map(|states| &states.0))
+            .find(|state| state.id == capability)
+            .and_then(|state| serde_json::to_value(&state.state).ok())
+    });
+    Some(Change {
+        capability: capability.to_owned(),
+        event: event.r#type.clone(),
+        before: plain_values(state.unwrap_or_default()),
+        after: plain_values(serde_json::to_value(&event.properties).unwrap_or_default()),
+    })
+}
+
+/// The controller wraps some values as `{"value": …, "lastChanged": …}`.
+fn plain_values(properties: Value) -> Value {
+    let Value::Object(properties) = properties else {
+        return Value::Null;
+    };
+    let plain = |(name, value): (String, Value)| {
+        let inner = value.get("value").cloned();
+        (name, inner.unwrap_or(value))
+    };
+    Value::Object(properties.into_iter().map(plain).collect())
+}
+
+#[allow(clippy::too_many_arguments)] // Everybody who hears of an event.
 pub fn spawn(
     mut events: mpsc::Receiver<Received>,
     home: HomeService,
     published: Arc<dyn HomeEvents>,
+    notifications: Arc<NotificationService>,
     live: LiveFeed,
     exposure: ChangeBus,
     finds: mpsc::UnboundedSender<Found>,
@@ -34,6 +77,7 @@ pub fn spawn(
                 continue;
             };
             let count_before = ChangeBus::count_before(&home, &event.source);
+            let watched = watched_change(&notifications, &home, &event);
             let changes = home.apply_controller_event(&mut event);
 
             // The UI must not wait for the database.
@@ -72,6 +116,10 @@ pub fn spawn(
                     });
                 }
                 _ => {}
+            }
+
+            if let Some(change) = watched {
+                notifications.observe(&change, chrono::Utc::now()).await;
             }
 
             for change in changes {
