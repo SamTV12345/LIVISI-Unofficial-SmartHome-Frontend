@@ -60,18 +60,6 @@ pub struct PacketOutcome {
 /// framing, decryption and device knowledge live in the implementation, which is
 /// supplied at startup.
 ///
-/// What arming an inclusion did.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ArmOutcome {
-    /// The gateway is now armed; the user can factory-reset the device.
-    Armed,
-    /// No device key is on file for that SGTIN, so the device cannot be paired.
-    UnknownDevice,
-    /// The gateway cannot pair right now — it has no network key yet, or this build
-    /// has no engine.
-    NotReady,
-}
-
 /// `on_packet` is called from the receiver's packet path and must not block.
 #[async_trait::async_trait]
 pub trait DeviceProtocol: Send + Sync {
@@ -84,11 +72,13 @@ pub trait DeviceProtocol: Send + Sync {
     /// synchronous. The default keeps no state and ignores it.
     async fn prepare(&self, _store: Arc<dyn ShcStore>) {}
 
-    /// Arm the gateway to pair the device with this SGTIN (as it appears in the key
-    /// list). The user then factory-resets that device and it is paired when it
-    /// announces itself. The default build cannot pair.
-    async fn arm(&self, _sgtin: &str) -> ArmOutcome {
-        ArmOutcome::NotReady
+    /// Turn pairing mode on or off. In pairing mode the gateway listens for an
+    /// inclusion request on air, reads the device's SGTIN from it, and — if that
+    /// device's key is on file — pairs it; the user just factory-resets whichever
+    /// device they want. Returns whether the gateway can pair at all (false for the
+    /// open-source build, or before the network key is ready). Nothing to pre-select.
+    async fn set_pairing(&self, _on: bool) -> bool {
+        false
     }
 }
 

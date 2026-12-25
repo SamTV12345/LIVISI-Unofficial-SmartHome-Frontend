@@ -12,7 +12,7 @@ use livisi_postgres::PostgresReceiverKey;
 use livisi_radio::frame;
 use livisi_radio::link::{self, Command, Key, Link, Message};
 
-use crate::shc_protocol::{ArmOutcome, DeviceProtocol, PacketMeta};
+use crate::shc_protocol::{DeviceProtocol, PacketMeta};
 use serde::Serialize;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
@@ -129,12 +129,13 @@ impl Receiver {
         }
     }
 
-    /// Arm the engine to pair the device with this SGTIN (from the key list). With
-    /// no engine (the open-source build) there is nothing to arm.
-    pub async fn arm_inclusion(&self, sgtin: &str) -> ArmOutcome {
+    /// Turn pairing mode on or off. In pairing mode the engine listens for a device's
+    /// inclusion request and pairs it if its key is on file. With no engine (the
+    /// open-source build) there is nothing to turn on.
+    pub async fn set_pairing(&self, on: bool) -> bool {
         match &self.0.protocol {
-            Some(protocol) => protocol.arm(sgtin).await,
-            None => ArmOutcome::NotReady,
+            Some(protocol) => protocol.set_pairing(on).await,
+            None => false,
         }
     }
 

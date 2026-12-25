@@ -6,7 +6,6 @@ use serde::{Deserialize, Serialize};
 
 use crate::application::AppState;
 use crate::receiver::ReceiverView;
-use crate::shc_protocol::ArmOutcome;
 
 #[derive(Serialize)]
 pub(crate) struct ReceiverAnswer {
@@ -20,12 +19,12 @@ pub async fn get_receiver(State(state): State<AppState>) -> Json<ReceiverAnswer>
     })
 }
 
-/// Ask the gateway to pair a device: it is armed for that device, then the user
-/// factory-resets it and it is paired when it announces itself.
+/// Turn pairing mode on or off. In pairing mode the gateway listens for any of its
+/// own devices' inclusion requests and pairs whichever one the user factory-resets
+/// — no device to pick in advance.
 #[derive(Deserialize)]
 pub(crate) struct PairRequest {
-    /// The device's SGTIN, exactly as it appears in the key list.
-    sgtin: String,
+    enabled: bool,
 }
 
 pub async fn pair_device(
@@ -39,19 +38,14 @@ pub async fn pair_device(
         )
             .into_response();
     };
-    match receiver.arm_inclusion(request.sgtin.trim()).await {
-        ArmOutcome::Armed => (
-            StatusCode::OK,
-            "Armed. Factory-reset the device now to pair it.",
-        )
-            .into_response(),
-        ArmOutcome::UnknownDevice => (
-            StatusCode::NOT_FOUND,
-            "No key is on file for a device with that SGTIN.",
-        )
-            .into_response(),
-        ArmOutcome::NotReady => {
-            (StatusCode::CONFLICT, "The gateway cannot pair right now.").into_response()
-        }
+    if receiver.set_pairing(request.enabled).await {
+        let message = if request.enabled {
+            "Pairing mode is on. Factory-reset a device to pair it."
+        } else {
+            "Pairing mode is off."
+        };
+        (StatusCode::OK, message).into_response()
+    } else {
+        (StatusCode::CONFLICT, "The gateway cannot pair right now.").into_response()
     }
 }
