@@ -1,11 +1,13 @@
+import type {ForeignPage, PluginForm} from "@/features/devices/pluginPages/pluginForm";
+
 /**
  * The devices the original app offers in "Add device", read from the plugin packages of the controller
  * (build 3.44.13). The cloud that delivered the plugins is shut down, so the list does not change any more.
- * Steps that are pages of the plugin's own JavaScript (`custom`) cannot be shown here.
+ * Steps that the plugin programs itself (`custom`) are described there and drawn by `PluginFormPage`.
  */
 export type CatalogLanguage = "en" | "de" | "fr";
 
-export type CatalogPage = {html: string} | {custom: string};
+export type CatalogPage = {html: string} | PluginForm | ForeignPage;
 
 export type CatalogText = {
     name: string,

@@ -6,6 +6,8 @@ export type DetectedDevice = Record<string, unknown> & {
     serialNumber?: string,
     type?: string,
     product?: string,
+    version?: string,
+    tags?: Record<string, string>,
     manufacturer?: string,
     config?: {name?: string} & Record<string, unknown>
 };
@@ -17,13 +19,11 @@ export type DiscoveryFailure = {
 };
 
 export type DiscoveryState = {
-    /** The controller is looking for devices (DeviceDiscoveryStatusChanged). */
-    active: boolean,
     devices: DetectedDevice[],
     failures: DiscoveryFailure[]
 };
 
-export const initialDiscoveryState: DiscoveryState = {active: false, devices: [], failures: []};
+export const initialDiscoveryState: DiscoveryState = {devices: [], failures: []};
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
     typeof value === "object" && value !== null && !Array.isArray(value);
@@ -46,8 +46,11 @@ const withDevice = (devices: DetectedDevice[], found: DetectedDevice): DetectedD
     return devices.map((device, position) => (position === index ? found : device));
 };
 
-/** Applies what the controller reports during a search: found devices, search on or off, failures. */
-export const reduceDiscovery = (state: DiscoveryState, message: SocketMessage): DiscoveryState => {
+/** Applies what the controller reports during a search: found devices and failures; `reset` forgets both. */
+export const reduceDiscovery = (state: DiscoveryState, message: SocketMessage | "reset"): DiscoveryState => {
+    if (message === "reset") {
+        return initialDiscoveryState;
+    }
     switch (eventType(message)) {
         case "DeviceFound": {
             const data = message.data;
@@ -59,8 +62,6 @@ export const reduceDiscovery = (state: DiscoveryState, message: SocketMessage): 
             }
             return {...state, devices: withDevice(state.devices, data as DetectedDevice)};
         }
-        case "DeviceDiscoveryStatusChanged":
-            return {...state, active: message.properties?.active === true};
         case "DeviceDiscoveryFailure": {
             const failure = {
                 failureCode: text(message.properties?.failureCode),
@@ -73,6 +74,9 @@ export const reduceDiscovery = (state: DiscoveryState, message: SocketMessage): 
             return state;
     }
 };
+
+/** The Bluetooth devices check a PIN while they are included and report the result themselves. */
+export const reportsOwnInclusion = (device: {product?: string}): boolean => device.product === "BLEDevices.Medion";
 
 export type InclusionOutcome = "included" | "failed";
 

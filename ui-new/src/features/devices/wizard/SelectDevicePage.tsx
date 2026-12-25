@@ -7,14 +7,14 @@ import {ModernSection} from "@/components/ui/ModernSurface";
 import {categoriesOf} from "@/features/devices/wizard/catalog";
 import {useCatalog} from "@/features/devices/wizard/useCatalog";
 
-/** First step of "Add device", like `/selectDeviceCategory` in the original app: pick a category, then the device. */
+/** Reached from the search, like `/selectDeviceCategory` in the original app: pick a category, then the device. */
 export const SelectDevicePage = () => {
     const {t} = useTranslation();
     const {catalog, language} = useCatalog();
     const [open, setOpen] = useState<string | undefined>(undefined);
     const categories = catalog ? categoriesOf(catalog, language) : [];
 
-    return <PageComponent title={t("ui_new.device_wizard.page_title")} to="/devices">
+    return <PageComponent title={t("ui_new.device_wizard.page_title")} to="/devices/add">
         <div className="space-y-5">
             <ModernSection
                 title={open ? t("ui_new.device_wizard.select_device") : t("ui_new.device_wizard.select_category")}
@@ -47,9 +47,6 @@ export const SelectDevicePage = () => {
                         </li>;
                     })}
                 </ul>
-                <div className="mt-4 text-sm">
-                    <Link to="/devices/add/search" className="font-medium text-brand-text underline">{t("ui_new.device_wizard.search_without_selection")}</Link>
-                </div>
             </ModernSection>
         </div>
     </PageComponent>;

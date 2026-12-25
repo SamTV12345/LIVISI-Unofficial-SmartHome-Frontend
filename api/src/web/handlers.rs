@@ -191,6 +191,29 @@ pub(crate) async fn get_capability_states(State(state): State<AppState>) -> Resp
     }
 }
 
+/// One capability as the controller stores it; the list leaves out settings the gateway does not know.
+pub(crate) async fn get_capability_by_id(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> Response {
+    match state.home.capability(id).await {
+        Ok(capability) => Json(capability).into_response(),
+        Err(err) => bad_gateway(err),
+    }
+}
+
+/// Changes the given settings of a capability, e.g. the valve type of a heating circuit.
+pub(crate) async fn update_capability_config(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    Json(changes): Json<serde_json::Map<String, Value>>,
+) -> Response {
+    match state.home.configure_capability(id, changes).await {
+        Ok(()) => StatusCode::NO_CONTENT.into_response(),
+        Err(err) => bad_gateway(err),
+    }
+}
+
 pub(crate) async fn get_user_storage(State(state): State<AppState>) -> Response {
     let user_storage = state.home.read(|data| data.user_storage.clone());
     Json(user_storage).into_response()

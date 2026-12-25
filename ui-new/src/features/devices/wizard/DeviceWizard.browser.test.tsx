@@ -15,15 +15,15 @@ let root: Root | null = null;
 
 const Where = () => <div data-testid="where">{useLocation().pathname}</div>;
 
-const render = () => {
+const render = (path = "/devices/add/select") => {
   const container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
   root.render(
     <TestProviders>
-      <MemoryRouter initialEntries={["/devices/add"]}>
+      <MemoryRouter initialEntries={[path]}>
         <Routes>
-          <Route path="/devices/add" element={<SelectDevicePage />} />
+          <Route path="/devices/add/select" element={<SelectDevicePage />} />
           <Route path="/devices/add/:deviceId" element={<DeviceIntroPage />} />
           <Route path="/devices/add/:deviceId/step/:step" element={<DeviceStepPage />} />
           <Route path="/devices/add/:deviceId/search" element={<div>search page</div>} />
@@ -44,6 +44,7 @@ describe("add device wizard", () => {
     installs.length = 0;
     products = [{ type: "CosipDevices.RWE", provisioned: true }];
     worker.use(
+      http.get("/api/all", () => HttpResponse.json({ devices: {}, locations: [], capabilities: [], messages: [], interactions: [], status: {} })),
       http.get("/product", () => HttpResponse.json(products)),
       http.post("/product/:type/install", ({ params }) => {
         installs.push(String(params.type));
@@ -89,16 +90,22 @@ describe("add device wizard", () => {
     await expect.element(page.getByText("Simply plug the pluggable switch into a socket.")).toBeInTheDocument();
   });
 
-  it("says that a step of the manufacturer's own plugin is not available instead of skipping it", async () => {
-    products = [{ type: "CosipDevices.RWE", provisioned: true }, { type: "ENTR.Yale", provisioned: true }];
-    render();
-    await userEvent.click(page.getByRole("button", { name: "Door lock" }));
-    await userEvent.click(page.getByText("ENTR door lock"));
+  it("shows the instructions a plugin programs itself and asks for the address of the manufacturer's gateway", async () => {
+    products = [{ type: "Appliances.Miele", provisioned: true }];
+    worker.use(http.post("/action", () => HttpResponse.json({ resultCode: "Success", properties: {} })));
+    render("/devices/add/Appliances.Miele.DescTag/step/0");
+    await expect.element(page.getByText("Step 1 of 2")).toBeInTheDocument();
+    await userEvent.click(page.getByRole("button", { name: "Next" }));
+    await expect.element(page.getByText("Step 2 of 2")).toBeInTheDocument();
+    await userEvent.fill(page.getByRole("textbox"), "10.0.0.7");
+    await userEvent.click(page.getByRole("button", { name: "Next" }));
+    await expect.element(page.getByText("search page")).toBeInTheDocument();
+  });
+
+  it("leaves out the page about too many devices as long as there are not", async () => {
+    products = [{ type: "Device.WakeOnLan", provisioned: true }, { type: "WOLActuator.RWE", provisioned: true }];
+    render("/devices/add/WOLActuator.RWE.WakeOnLan.2.0");
     await userEvent.click(page.getByRole("button", { name: "Add now" }));
-    // A getByRole("alert") + toHaveTextContent locator here reliably hangs for the
-    // browser's whole assertion timeout and fails, only when this test runs after the
-    // other two in this file (it passes alone); a plain text query for the same content
-    // does not. See the pull request description for the investigation.
-    await expect.element(page.getByText("CheckListInclusionPage", { exact: false })).toBeInTheDocument();
+    await expect.element(page.getByText("search page")).toBeInTheDocument();
   });
 });

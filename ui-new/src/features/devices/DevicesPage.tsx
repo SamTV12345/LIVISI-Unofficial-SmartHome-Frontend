@@ -7,11 +7,12 @@ import {PageComponent} from "@/components/ui/PageComponent";
 import {PageTabs} from "@/components/ui/PageTabs";
 import {Segmented} from "@/components/ui/Segmented";
 import {Input} from "@/components/ui/TextInput";
+import {CategoryBoard} from "@/features/devices/CategoryBoard";
 import {DeviceBoard} from "@/features/devices/DeviceBoard";
 import {devicesWithProblem, groupByKind, groupByRoom, isShown, kindOf, matchesSearch, problemOf} from "@/features/devices/deviceModel";
 
 type Filter = "all" | "problems";
-type Order = "room" | "kind";
+type Order = "room" | "kind" | "category";
 
 export const DevicesPage = () => {
     const {t} = useTranslation();
@@ -44,7 +45,8 @@ export const DevicesPage = () => {
             onChange={setOrder}
             options={[
                 {value: "room", label: t("ui_new.devices.by_room")},
-                {value: "kind", label: t("ui_new.devices.by_kind")}
+                {value: "kind", label: t("ui_new.devices.by_kind")},
+                {value: "category", label: t("ui_new.devices.by_category")}
             ]}
         />
         <div className="flex flex-wrap items-center gap-3">
@@ -67,7 +69,9 @@ export const DevicesPage = () => {
                 ? <DeviceBoard groups={groupByRoom(found)} heading={({id, name}) => name
                     ? <Link to={`/rooms/${id}`} className="hover:underline">{name}</Link>
                     : t("ui_new.devices.no_room")}/>
-                : <DeviceBoard showRoom groups={groupByKind(found, (kind) => t(`ui_new.device_kind.${kind}`))} heading={({name}) => name}/>
+                : order === "category"
+                    ? <CategoryBoard devices={found}/>
+                    : <DeviceBoard showRoom groups={groupByKind(found, (kind) => t(`ui_new.device_kind.${kind}`))} heading={({name}) => name}/>
             : <p className="rounded-2xl bg-surface p-8 text-center text-ink-soft">
                 {t(devices.length === 0 ? "ui_new.devices.none_yet" : "ui_new.devices.none_found")}
             </p>}

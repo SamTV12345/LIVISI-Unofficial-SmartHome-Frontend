@@ -52,6 +52,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/capability/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_capability_doc"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/capability/{id}/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["put_capability_config_doc"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/data/capability": {
         parameters: {
             query?: never;
@@ -1150,6 +1182,55 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ApiServerConfigDoc"];
                 };
+            };
+        };
+    };
+    get_capability_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Capability id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The capability with all its settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    put_capability_config_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Capability id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description The settings to change; the others stay as they are */
+        requestBody: {
+            content: {
+                "application/json": unknown;
+            };
+        };
+        responses: {
+            /** @description The controller took over the settings */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

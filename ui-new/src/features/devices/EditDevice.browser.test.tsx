@@ -15,28 +15,10 @@ let root: Root | null = null;
 const Loaded = () => <EditDevice device={useAllThings().devices.d1} />;
 
 describe("EditDevice", () => {
+  let plug: object = {};
   const saved: Array<{ id: string; body: any }> = [];
 
-  beforeEach(async () => {
-    await i18next.changeLanguage("en");
-    queryClient.clear();
-    saved.length = 0;
-    worker.use(
-      http.get("/api/all", () =>
-        HttpResponse.json({
-          devices: { d1: { id: "d1", serialNumber: "S1", location: "/location/a", config: { name: "Lamp" } } },
-          locations: [
-            { id: "a", config: { name: "Kitchen" }, devices: ["d1"] },
-            { id: "b", config: { name: "Hall" }, devices: [] }
-          ],
-          capabilities: {}, messages: [], interactions: [], status: {}
-        })
-      ),
-      http.put("/device/:id", async ({ params, request }) => {
-        saved.push({ id: String(params.id), body: await request.json() });
-        return HttpResponse.json({});
-      })
-    );
+  const show = () => {
     const container = document.createElement("div");
     document.body.appendChild(container);
     root = createRoot(container);
@@ -47,6 +29,31 @@ describe("EditDevice", () => {
         </MemoryRouter>
       </TestProviders>
     );
+  };
+
+  beforeEach(async () => {
+    plug = {};
+    await i18next.changeLanguage("en");
+    queryClient.clear();
+    saved.length = 0;
+    worker.use(
+      http.get("/api/all", () =>
+        HttpResponse.json({
+          devices: { d1: { id: "d1", serialNumber: "S1", location: "/location/a", config: { name: "Lamp" }, ...plug } },
+          locations: [
+            { id: "a", config: { name: "Kitchen" }, devices: ["d1"] },
+            { id: "b", config: { name: "Hall" }, devices: [] }
+          ],
+          capabilities: {}, messages: [], interactions: [], status: {}
+        })
+      ),
+      http.put("/device/:id", async ({ params, request }) => {
+        const body = (await request.json()) as { tags?: object };
+        saved.push({ id: String(params.id), body });
+        plug = { ...plug, tags: body.tags };
+        return HttpResponse.json({});
+      })
+    );
   });
 
   afterEach(() => {
@@ -56,6 +63,7 @@ describe("EditDevice", () => {
   });
 
   it("saves the new name and room and keeps the other fields", async () => {
+    show();
     const name = page.getByLabelText("Name");
     await expect.element(name).toHaveValue("Lamp");
     await userEvent.fill(name, "Reading lamp");
@@ -67,6 +75,7 @@ describe("EditDevice", () => {
   });
 
   it("sends nothing for an empty name", async () => {
+    show();
     await userEvent.fill(page.getByLabelText("Name"), "  ");
     await userEvent.click(page.getByRole("button", { name: "Save" }));
     await expect.element(page.getByLabelText("Name")).toBeInvalid();
@@ -74,6 +83,7 @@ describe("EditDevice", () => {
   });
 
   it("keeps what was typed when the controller refuses", async () => {
+    show();
     worker.use(http.put("/device/:id", () => new HttpResponse("no", { status: 502 })));
     await userEvent.fill(page.getByLabelText("Name"), "Reading lamp");
     await userEvent.selectOptions(page.getByRole("combobox"), "b");
@@ -81,5 +91,27 @@ describe("EditDevice", () => {
     await expect.element(page.getByRole("alert")).toBeInTheDocument();
     await expect.element(page.getByLabelText("Name")).toHaveValue("Reading lamp");
     await expect.element(page.getByRole("combobox")).toHaveValue("b");
+  });
+
+  it("changes what a plug is used for, with its picture", async () => {
+    plug = { type: "PSS", product: "CosipDevices.RWE", version: "1.0", tags: { type: "TOtherId", typeCategory: "TCOtherId", internal: "x" } };
+    show();
+    const use = page.getByRole("combobox", { name: "Category and icon" });
+    await expect.element(use).toHaveValue("TCOtherId/TOtherId");
+    await userEvent.selectOptions(use, "Hi-fi system");
+    expect(document.querySelector(".lucide-boom-box")).not.toBeNull();
+    await userEvent.click(page.getByRole("button", { name: "Save" }));
+    await expect.element(page.getByText("Saved.")).toBeInTheDocument();
+    expect(saved[0].body).toMatchObject({ config: { name: "Lamp" }, tags: { type: "THomeEntertainmentSystemId", typeCategory: "TCEntertainmentId", internal: "x" } });
+    await expect.element(use).toHaveValue("TCEntertainmentId/THomeEntertainmentSystemId");
+  });
+
+  it("says that a plug has no use yet and does not invent one", async () => {
+    plug = { type: "PSS", product: "CosipDevices.RWE", version: "1.0" };
+    show();
+    await expect.element(page.getByRole("combobox", { name: "Category and icon" })).toMatchTextContent("Not set");
+    await userEvent.click(page.getByRole("button", { name: "Save" }));
+    await expect.poll(() => saved.length).toBe(1);
+    expect(saved[0].body.tags).toBeUndefined();
   });
 });

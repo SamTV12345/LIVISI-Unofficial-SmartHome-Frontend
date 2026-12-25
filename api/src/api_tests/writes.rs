@@ -299,6 +299,44 @@ async fn a_device_found_by_the_search_is_added_with_post_and_shows_up_in_the_cac
 }
 
 #[tokio::test]
+async fn capability_settings_change_on_the_shc_and_everything_else_of_it_stays() {
+    let gateway = Gateway::start().await;
+    let mut capabilities = gateway.mock.capabilities();
+    // The controller's reference wants it on a PUT; the fixture leaves it out.
+    capabilities[0]["class"] = json!("Actuator");
+    let id = capabilities[0]["id"].as_str().unwrap().to_string();
+    gateway.mock.set_capabilities(capabilities);
+    let stored = assert_ok(gateway.get(&format!("/capability/{id}")).await);
+
+    let (status, _) = gateway
+        .put(
+            &format!("/capability/{id}/config"),
+            json!({"valveType": "NormalOpen"}),
+        )
+        .await;
+    assert_eq!(status, 204);
+
+    let mut expected = stored.clone();
+    expected["config"]["valveType"] = json!("NormalOpen");
+    let after = assert_ok(gateway.get(&format!("/capability/{id}")).await);
+    assert_eq!(after, expected);
+    gateway.mock.assert_clean();
+}
+
+#[tokio::test]
+async fn settings_of_an_unknown_capability_are_a_gateway_error() {
+    let gateway = Gateway::start().await;
+    assert_eq!(gateway.status_of("/capability/nope").await, 502);
+    let (status, _) = gateway
+        .put(
+            "/capability/nope/config",
+            json!({"valveType": "NormalOpen"}),
+        )
+        .await;
+    assert_eq!(status, 502);
+}
+
+#[tokio::test]
 async fn installing_a_driver_goes_to_the_shc_as_the_original_app_does() {
     let gateway = Gateway::start().await;
     assert_ok(

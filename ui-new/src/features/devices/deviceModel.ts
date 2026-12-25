@@ -116,6 +116,9 @@ export type DeviceGroup = {id: string, name: string | undefined, devices: Device
 
 const byName = (a: Device, b: Device) => a.config.name.localeCompare(b.config.name);
 
+const byGroupName = (a: DeviceGroup, b: DeviceGroup) =>
+    a.name === undefined ? 1 : b.name === undefined ? -1 : a.name.localeCompare(b.name);
+
 /** The devices by room, rooms and devices by name; devices without a room come last. */
 export const groupByRoom = (devices: Device[]): DeviceGroup[] => {
     const groups = new Map<string, DeviceGroup>();
@@ -127,7 +130,7 @@ export const groupByRoom = (devices: Device[]): DeviceGroup[] => {
     }
     return [...groups.values()]
         .map((group) => ({...group, devices: group.devices.sort(byName)}))
-        .sort((a, b) => a.name === undefined ? 1 : b.name === undefined ? -1 : a.name.localeCompare(b.name));
+        .sort(byGroupName);
 };
 
 /** The devices by what they are. The name of a kind is a matter of the language, so the caller has it. */
@@ -135,6 +138,20 @@ export const groupByKind = (devices: Device[], nameOf: (kind: DeviceKind) => str
     [...new Set(devices.map(kindOf))]
         .map((kind) => ({id: kind, name: nameOf(kind), devices: devices.filter((device) => kindOf(device) === kind).sort(byName)}))
         .sort((a, b) => a.name.localeCompare(b.name));
+
+/** The devices by category; a device is listed under each of its categories, those without one come last. */
+export const groupByCategory = (devices: Device[], categoryIdsOf: (device: Device) => string[], nameOf: (id: string) => string): DeviceGroup[] => {
+    const groups = new Map<string, DeviceGroup>();
+    for (const device of [...devices].sort(byName)) {
+        const ids = categoryIdsOf(device);
+        for (const id of ids.length > 0 ? ids : [""]) {
+            const group = groups.get(id) ?? {id, name: id ? nameOf(id) : undefined, devices: []};
+            group.devices.push(device);
+            groups.set(id, group);
+        }
+    }
+    return [...groups.values()].sort(byGroupName);
+};
 
 /** Whether all the words of the search are in the text, in any order. */
 export const matchesSearch = (text: string, search: string): boolean =>

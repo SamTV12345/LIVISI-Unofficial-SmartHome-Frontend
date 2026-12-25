@@ -75,6 +75,64 @@
         }
       }
     },
+    "/capability/{id}": {
+      "get": {
+        "tags": [],
+        "operationId": "get_capability_doc",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Capability id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The capability with all its settings",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/capability/{id}/config": {
+      "put": {
+        "tags": [],
+        "operationId": "put_capability_config_doc",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Capability id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "The settings to change; the others stay as they are",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "The controller took over the settings"
+          }
+        }
+      }
+    },
     "/data/capability": {
       "get": {
         "tags": [],
@@ -2760,6 +2818,13 @@
             ],
             "format": "int32",
             "description": "cosip: Serilog level 0=Verbose, 1=Debug, 2=Information, 3=Warning, 4=Error, 5=Fatal."
+          },
+          "loggingGroup": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "cosip: LoggingGroups member to raise (DeviceCommunication, BackendCommunication, Configuration, StartupInitializationUpdate); defaults to DeviceCommunication."
           },
           "module": {
             "type": [

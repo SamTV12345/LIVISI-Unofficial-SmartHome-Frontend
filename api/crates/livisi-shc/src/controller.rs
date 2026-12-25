@@ -18,7 +18,7 @@ use livisi_home::domain::status::StatusResponse;
 use livisi_home::domain::unmount_service::USBStatus;
 use livisi_home::domain::user::UserResponse;
 use livisi_home::domain::user_storage::UserStorageResponse;
-use serde_json::Value;
+use serde_json::{Map, Value};
 
 use crate::{ShcApi, ShcClient};
 
@@ -216,10 +216,22 @@ impl Controller for ShcController {
             .map_err(failed)
     }
 
-    async fn rename_capability(&self, id: String, name: String) -> ControllerResult<()> {
+    async fn capability(&self, id: String) -> ControllerResult<Value> {
         self.api
             .capabilities
-            .rename(&id, &name)
+            .get_capability(&id)
+            .await
+            .map_err(failed)
+    }
+
+    async fn configure_capability(
+        &self,
+        id: String,
+        changes: Map<String, Value>,
+    ) -> ControllerResult<()> {
+        self.api
+            .capabilities
+            .configure(&id, &changes)
             .await
             .map_err(failed)
     }
