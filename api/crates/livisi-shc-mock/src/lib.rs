@@ -487,7 +487,7 @@ fn known_route(method: &Method, segments: &[&str]) -> bool {
             | ["data", "capability", ..],
         ) => true,
         (&M::PUT, ["email", "settings"] | ["home", "setup"]) => true,
-        (&M::PUT | &M::DELETE, ["device", _]) | (&M::POST, ["device"]) => true,
+        (&M::GET | &M::PUT | &M::DELETE, ["device", _]) | (&M::POST, ["device"]) => true,
         (&M::GET | &M::PUT, ["capability", _]) => true,
         (&M::POST, ["action"] | ["location"]) => true,
         (&M::GET | &M::PUT | &M::DELETE, ["location", _]) => true,
@@ -675,6 +675,17 @@ fn route(
                 devices.push(device.clone());
             }
             json_response(200, device)
+        }
+        (&M::GET, ["device", id]) if *id != "states" => {
+            let found = inner
+                .store
+                .devices
+                .as_array()
+                .and_then(|devices| devices.iter().find(|d| id_of(d) == Some(id)));
+            match found {
+                Some(device) => json_response(200, device.clone()),
+                None => livisi_error(404, 3000, "no such device"),
+            }
         }
         (&M::PUT, ["device", id]) => {
             let Some(device) = body else {

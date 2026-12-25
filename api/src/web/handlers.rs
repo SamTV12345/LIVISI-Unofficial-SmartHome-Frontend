@@ -38,6 +38,7 @@ fn upstream_error(err: ControllerError) -> Response {
 
 /// The controller answered in a way the gateway cannot pass on.
 fn bad_gateway(error: ControllerError) -> Response {
+    log::warn!("The controller refused a request: {error}");
     (
         StatusCode::BAD_GATEWAY,
         Json(json!({ "error": error.to_string() })),

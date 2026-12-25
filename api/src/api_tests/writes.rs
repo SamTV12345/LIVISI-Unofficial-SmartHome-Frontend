@@ -278,6 +278,35 @@ async fn a_device_update_goes_to_the_shc_and_refreshes_the_cache() {
     gateway.mock.assert_clean();
 }
 
+/// The UI sends the device back as it got it: with what the gateway added, with empty fields, and
+/// without the settings the gateway does not know.
+#[tokio::test]
+async fn a_device_as_the_ui_has_it_is_saved_without_harming_what_the_controller_stores() {
+    let gateway = Gateway::start().await;
+    let mut stored = gateway.mock.devices();
+    let id = stored[0]["id"].as_str().unwrap().to_string();
+    stored[0]["config"]["ledState"] = json!("on");
+    stored[0]["config"]
+        .as_object_mut()
+        .unwrap()
+        .remove("pairedSince");
+    stored[0].as_object_mut().unwrap().remove("volatile");
+    gateway.mock.set_devices(stored.clone());
+
+    let all = assert_ok(gateway.get("/api/all").await);
+    let mut body = all["devices"][&id].clone();
+    assert!(body["volatile"].is_null() && body.get("locationData").is_some());
+    body["config"]["name"] = json!("Anlage");
+    body["tags"]["type"] = json!("THifiId");
+    assert_ok(gateway.put(&format!("/device/{id}"), body).await);
+
+    let mut expected = stored[0].clone();
+    expected["config"]["name"] = json!("Anlage");
+    expected["tags"]["type"] = json!("THifiId");
+    assert_eq!(gateway.mock.devices()[0], expected);
+    gateway.mock.assert_clean();
+}
+
 #[tokio::test]
 async fn a_device_found_by_the_search_is_added_with_post_and_shows_up_in_the_cache() {
     let gateway = Gateway::start().await;
