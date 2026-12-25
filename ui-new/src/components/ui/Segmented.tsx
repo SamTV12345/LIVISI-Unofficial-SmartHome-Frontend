@@ -7,7 +7,7 @@ type SegmentedProps<T extends string> = {
 
 /** One choice out of a few, all of them in view. */
 export const Segmented = <T extends string>({label, options, value, onChange}: SegmentedProps<T>) => (
-    <div role="group" aria-label={label} className="flex gap-1 rounded-xl bg-line p-1">
+    <div role="group" aria-label={label} className="flex flex-wrap gap-1 rounded-xl bg-line p-1">
         {options.map((option) => (
             <button
                 key={option.value}

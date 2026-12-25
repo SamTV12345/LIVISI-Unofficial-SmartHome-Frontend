@@ -17,11 +17,11 @@ const TimeSeriesChart = ({series}: TimeSeriesChartProps) => {
         [dark, i18n.language, series]
     );
     const lines = useMemo(
-        () => series.map(({name, data}) => ({name, data: data.map((point) => [Date.parse(point.timeString), point.value])})),
+        () => series.map(({name, data, bars}) => ({name, ...(series.some((entry) => entry.bars) && {type: bars ? "column" : "line"}), data: data.map((point) => [Date.parse(point.timeString), point.value])})),
         [series]
     );
 
-    return <Chart options={options} series={lines} type="area" height={280}/>;
+    return <Chart options={options} series={lines} type={series.some(({bars}) => bars) ? "line" : "area"} height={280}/>;
 };
 
 export default TimeSeriesChart;

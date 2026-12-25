@@ -2496,7 +2496,13 @@
       "compare_remove": "{{name}} entfernen",
       "comparison": "Vergleich",
       "no_room": "Ohne Raum",
-      "no_data_for": "Keine Daten im Zeitraum: {{names}}"
+      "no_data_for": "Keine Daten im Zeitraum: {{names}}",
+      "range_1h": "1 h",
+      "range_4h": "4 h",
+      "range_1y": "1 Jahr",
+      "range_10y": "10 Jahre",
+      "costs": "{{name}} in Euro: {{value}}",
+      "failed": "Die Zentrale liefert keinen Verlauf für: {{names}}"
     },
     "on_off": {
       "energy_month": "Verbrauch (Monat)",
@@ -3409,7 +3415,11 @@
       "battery_power": "Batterieleistung",
       "signal": "WLAN-Signal",
       "next_start": "Nächster Start",
-      "costs": "{{name}} in Euro"
+      "costs": "{{name}} in Euro",
+      "purchased_energy": "Bezogene Energie",
+      "fed_in_energy": "Eingespeiste Energie",
+      "generated_energy": "Erzeugte Energie",
+      "self_consumption": "Ausgleich für Eigenverbrauch"
     },
     "wind": {
       "direction_0": "Nord",

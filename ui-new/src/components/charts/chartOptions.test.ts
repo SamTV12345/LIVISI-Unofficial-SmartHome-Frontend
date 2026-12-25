@@ -45,6 +45,19 @@ describe("chart axis", () => {
     });
 });
 
+describe("chart of energy", () => {
+    const axisOf = (values: number[]) => {
+        const data = values.map((value, index) => ({timeString: new Date(2026, 11, 1 + index).toISOString(), value}));
+        return (buildChartOptions([{name: "e", unit: "kWh", data, bars: "day"}], {language: "de", dark: false}).yaxis as Array<{min: number, max: number, tickAmount: number}>)[0];
+    };
+
+    it("begins at 0 and has round numbers, however small or large the amounts are", () => {
+        expect(axisOf([0.05, 0.12])).toMatchObject({min: 0, tickAmount: 3});
+        expect(axisOf([0.05, 0.12]).max).toBeCloseTo(0.15);
+        expect(axisOf([2200, 3634])).toEqual(expect.objectContaining({min: 0, max: 4000, tickAmount: 4}));
+    });
+});
+
 describe("chart options", () => {
     const line = (name: string, unit: string, value: number) => ({name, unit, data: [{timeString: "2026-12-21T10:00:00Z", value}]});
     const options = (language: string, dark: boolean) => buildChartOptions([line("Bad", "°C", 21.5)], {language, dark});

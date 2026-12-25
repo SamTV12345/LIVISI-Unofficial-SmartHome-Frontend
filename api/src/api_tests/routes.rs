@@ -207,3 +207,36 @@ async fn an_id_of_a_picture_cannot_lead_anywhere_else() {
         assert_eq!(gateway.status_of(path).await, 400, "{path}");
     }
 }
+
+#[tokio::test]
+async fn the_energy_history_takes_only_what_the_controller_can_answer() {
+    let gateway = Gateway::start().await;
+    let time = "meter=m1&start=2026-12-01T00:00:00Z&end=2026-12-31T00:00:00Z";
+    let power = assert_ok(
+        gateway
+            .get(&format!("/energy-history?kind=power&flow=twoway&{time}"))
+            .await,
+    );
+    assert_eq!(
+        power[2],
+        serde_json::json!({"time": "2026-12-24T23:00:00Z", "value": 2400.0, "cost": null})
+    );
+    assert_ok(
+        gateway
+            .get(&format!("/energy-history?kind=storage&{time}"))
+            .await,
+    );
+    for wrong in [
+        "kind=energy&flow=supply",
+        "kind=power",
+        "kind=storage&flow=supply",
+        "kind=water",
+        "kind=power&flow=..",
+    ] {
+        let path = format!("/energy-history?{wrong}&{time}");
+        assert_eq!(gateway.status_of(&path).await, 400, "{wrong}");
+    }
+    let no_time = "/energy-history?kind=storage&meter=m&start=today&end=tomorrow";
+    assert_eq!(gateway.status_of(no_time).await, 400);
+    gateway.mock.assert_clean();
+}

@@ -2,6 +2,7 @@ pub mod admin;
 pub mod auth;
 pub mod constants;
 pub mod device_keys;
+pub(crate) mod energy;
 pub mod handlers;
 pub mod health;
 pub(crate) mod images;

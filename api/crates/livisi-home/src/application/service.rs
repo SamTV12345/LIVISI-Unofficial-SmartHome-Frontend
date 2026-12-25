@@ -14,6 +14,7 @@ use crate::domain::action::{ActionPost, ActionPostResponse};
 use crate::domain::capability::{CapabilityResponse, CapabilityStateResponse, CapabilityTempData};
 use crate::domain::device::{DeviceResponse, DeviceStateResponse};
 use crate::domain::email::{EmailAPI, EmailResponse};
+use crate::domain::energy::{EnergyPoint, EnergyQuery};
 use crate::domain::events::{ConfigRefreshed, HomeEvent};
 use crate::domain::hash::HashResponse;
 use crate::domain::home_setup::HomeSetupResponse;
@@ -245,6 +246,10 @@ impl HomeService {
 
     pub async fn trigger_interaction(&self, id: String) -> ControllerResult<Value> {
         self.controller.trigger_interaction(id).await
+    }
+
+    pub async fn energy_history(&self, query: &EnergyQuery) -> ControllerResult<Vec<EnergyPoint>> {
+        self.controller.energy_history(query).await
     }
 
     pub async fn images(
@@ -635,6 +640,9 @@ mod tests {
             &self,
             _action: ActionPost,
         ) -> ControllerResult<LivisResponseType<ActionPostResponse>> {
+            unimplemented!()
+        }
+        async fn energy_history(&self, _: &EnergyQuery) -> ControllerResult<Vec<EnergyPoint>> {
             unimplemented!()
         }
         async fn images(&self, _: &str, _: u32, _: u32) -> ControllerResult<Vec<CameraImage>> {

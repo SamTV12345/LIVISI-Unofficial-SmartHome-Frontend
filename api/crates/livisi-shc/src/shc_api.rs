@@ -2,6 +2,7 @@ use crate::api_lib::action::Action;
 use crate::api_lib::capability::Capability;
 use crate::api_lib::device::Device;
 use crate::api_lib::email::Email;
+use crate::api_lib::energy::Energy;
 use crate::api_lib::hash::Hash;
 use crate::api_lib::home::Home;
 use crate::api_lib::image::Image;
@@ -34,6 +35,7 @@ pub struct ShcApi {
     pub interaction: Interaction,
     pub usb_service: USBService,
     pub email: Email,
+    pub energy: Energy,
     pub images: Image,
     pub user_storage: UserStorage,
     pub local_tokens: LocalToken,
@@ -56,6 +58,7 @@ impl ShcApi {
             interaction: Interaction::new(client),
             usb_service: USBService::new(client),
             email: Email::new(client),
+            energy: Energy::new(client),
             images: Image::new(client),
             user_storage: UserStorage::new(client),
             local_tokens: LocalToken::new(client),

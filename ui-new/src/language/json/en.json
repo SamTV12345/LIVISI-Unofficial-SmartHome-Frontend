@@ -899,7 +899,13 @@
       "compare_remove": "Remove {{name}}",
       "comparison": "Comparison",
       "no_room": "No room",
-      "no_data_for": "No data in this period: {{names}}"
+      "no_data_for": "No data in this period: {{names}}",
+      "range_1h": "1 h",
+      "range_4h": "4 h",
+      "range_1y": "1 year",
+      "range_10y": "10 years",
+      "costs": "{{name}} in euros: {{value}}",
+      "failed": "The controller delivers no history for: {{names}}"
     },
     "hue_light": {
       "save_failed": "Command failed.",
@@ -1558,7 +1564,11 @@
       "battery_power": "Battery power",
       "signal": "Wi-Fi signal",
       "next_start": "Next start",
-      "costs": "{{name}} in euros"
+      "costs": "{{name}} in euros",
+      "purchased_energy": "Purchased energy",
+      "fed_in_energy": "Fed-in energy",
+      "generated_energy": "Generated energy",
+      "self_consumption": "Compensation for self-consumption"
     },
     "wind": {
       "direction_0": "North",

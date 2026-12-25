@@ -182,3 +182,31 @@ test("the histories of two devices are compared in one chart, and the address ke
     ]));
     await api.expectNoViolations();
 });
+
+test("a meter shows its energy by day with the costs, and says when the controller has no history", async ({page, request}) => {
+    const api = mock(request);
+    await api.clear();
+    await withDevices(page, [{id: "meter", type: "SmartMeter", product: "PowerControl.RWE", name: "Meter", capabilities: {
+        ["7".repeat(32)]: {type: "PowerConsumptionSensor", state: {powerConsumptionWatt: 240}}, ["8".repeat(32)]: {type: "EnergyConsumptionSensor", state: {energyConsumptionDayKWh: 3}}
+    }}]);
+    await page.goto("/ui/history/meter");
+    const ranges = page.getByRole("group", {name: "Period"}).getByRole("button");
+    await expect(ranges).toHaveText(["1 h", "4 h"]);
+    await expect(page.locator(".apexcharts-line-series, .apexcharts-area-series").first()).toBeVisible();
+
+    await page.getByRole("combobox", {name: "Measurement", exact: true}).selectOption({label: "Purchased energy"});
+    await expect(ranges).toHaveText(["24 h", "7 days", "30 days", "1 year", "10 years"]);
+    await page.getByRole("button", {name: "30 days"}).click();
+    await expect(page.locator(".apexcharts-bar-area")).toHaveCount(3);
+    // Two tariffs on each of three days.
+    await expect(page.getByText("Purchased energy in euros: €4.05")).toBeVisible();
+
+    const [asked] = (await api.requestsTo("GET", "/data/utility/energy/supply")).slice(-1).map(({query}) => new URLSearchParams(query ?? ""));
+    expect(Object.fromEntries(asked)).toMatchObject({meterid: "sn-meter", aggregation: "day", page: "1", pagesize: "500"});
+
+    await api.fail("GET", "/data/utility/energy/supply", 404);
+    await page.getByRole("button", {name: "1 year"}).click();
+    await expect(page.getByText("The controller delivers no history for: Purchased energy")).toBeVisible();
+    await api.stopFailing();
+    await api.expectNoViolations();
+});

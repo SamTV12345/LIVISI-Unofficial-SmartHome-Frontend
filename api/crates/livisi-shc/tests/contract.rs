@@ -572,3 +572,44 @@ async fn a_picture_is_only_fetched_from_the_controller_itself() {
     api.images.get("one").await.unwrap();
     assert_eq!(shc.requests_to("GET", "/images/one.jpg").len(), 1);
 }
+
+#[tokio::test]
+async fn the_energy_history_reads_all_pages_and_adds_the_tariffs_up() {
+    use livisi_home::domain::energy::*;
+    let (mock, _, api) = connected().await;
+    let rows: Vec<Value> = (0..500)
+        .map(|i| json!({"ti": format!("2026-01-01T00:{:02}:{:02}", i / 60, i % 60), "vl": "1"}))
+        .collect();
+    mock.fail(
+        "GET",
+        "/data/utility/energy/supply",
+        200,
+        json!([{"data": rows}]),
+        Some(1),
+    );
+    let query = EnergyQuery {
+        kind: EnergyKind::Energy,
+        flow: Some(EnergyFlow::Supply),
+        step: Some(EnergyStep::Day),
+        meter: "me ter".into(),
+        start: "2026-01-01T00:00:00Z".into(),
+        end: "2026-12-31T00:00:00Z".into(),
+    };
+    // The mock has nothing on its second page.
+    assert_eq!(api.energy.history(&query).await.unwrap().len(), 500);
+
+    let points = api.energy.history(&query).await.unwrap();
+    assert_eq!(points.len(), 3);
+    assert_eq!(points[0].time, "2026-12-22T23:00:00Z");
+    assert_eq!(points[0].value, 5.0);
+    assert!((points[0].cost.unwrap() - 1.35).abs() < 1e-9);
+
+    let calls = mock.requests_to("GET", "/data/utility/energy/supply");
+    assert_eq!(
+        calls[1].query.as_deref(),
+        Some(
+            "meterid=me%20ter&aggregation=day&start=2026-01-01T00%3A00%3A00Z&end=2026-12-31T00%3A00%3A00Z&page=2&pagesize=500"
+        )
+    );
+    mock.assert_clean();
+}

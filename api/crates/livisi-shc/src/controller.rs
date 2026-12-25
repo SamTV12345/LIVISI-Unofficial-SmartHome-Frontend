@@ -6,6 +6,7 @@ use livisi_home::domain::capability::{
 };
 use livisi_home::domain::device::{DeviceResponse, DeviceStateResponse};
 use livisi_home::domain::email::{EmailAPI, EmailResponse};
+use livisi_home::domain::energy::{EnergyPoint, EnergyQuery};
 use livisi_home::domain::hash::HashResponse;
 use livisi_home::domain::home_setup::HomeSetupResponse;
 use livisi_home::domain::image::CameraImage;
@@ -298,6 +299,10 @@ impl Controller for ShcController {
         action: ActionPost,
     ) -> ControllerResult<LivisResponseType<ActionPostResponse>> {
         self.api.action.post_action(action).await.map_err(failed)
+    }
+
+    async fn energy_history(&self, query: &EnergyQuery) -> ControllerResult<Vec<EnergyPoint>> {
+        self.api.energy.history(query).await.map_err(failed)
     }
 
     async fn images(

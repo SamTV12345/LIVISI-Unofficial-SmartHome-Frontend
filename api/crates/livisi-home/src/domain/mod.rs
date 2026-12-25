@@ -6,6 +6,7 @@ pub mod action;
 pub mod capability;
 pub mod device;
 pub mod email;
+pub mod energy;
 pub mod events;
 pub mod hash;
 pub mod home;

@@ -39,13 +39,15 @@ export const unitOf = (capabilityType: string): string | undefined => {
 
 /** The smallest range the axis shows, so that a sensor's noise does not look like a mountain. */
 const MIN_SPAN = 4;
-const STEPS = [1, 2, 5, 10, 20, 50, 100];
+/** A quarter of an hour often needs less than 0.1 kWh. */
+const MIN_ENERGY_SPAN = 0.1;
+const STEPS = [0.01, 0.1, 1, 10, 100, 1_000, 10_000, 100_000].flatMap((power) => [power, 2 * power, 5 * power]);
 
 /** An axis with round numbers at its lines. */
-export const axisRange = (values: number[]): {min: number, max: number, tickAmount: number} => {
+export const axisRange = (values: number[], minSpan = MIN_SPAN): {min: number, max: number, tickAmount: number} => {
     const low = Math.min(...values);
     const high = Math.max(...values);
-    const missing = Math.max(0, MIN_SPAN - (high - low));
+    const missing = Math.max(0, minSpan - (high - low));
     const step = STEPS.find((candidate) => (high - low + missing) / candidate <= 5) ?? (high - low) / 5;
     const min = Math.floor((low - missing / 2) / step) * step;
     const max = Math.ceil((high + missing / 2) / step) * step;
@@ -53,7 +55,15 @@ export const axisRange = (values: number[]): {min: number, max: number, tickAmou
 };
 
 /** One line of a chart. */
-export type ChartSeries = {name: string, unit?: string, data: DataPoint[]};
+export type ChartSeries = {
+    name: string,
+    unit?: string,
+    data: DataPoint[],
+    /** For amounts that belong to a whole day, month or year. */
+    bars?: "day" | "month" | "year"
+};
+
+const BAR_LABELS = {day: "dd. MMM", month: "MMM yyyy", year: "yyyy"};
 
 type ChartLook = {
     language: string,
@@ -77,16 +87,20 @@ type Axis = Extract<NonNullable<ApexOptions["yaxis"]>, unknown[]>[number];
  * 19° could stand above one of 22°. ApexCharts wants an entry per line, so the others stay hidden.
  */
 const axesOf = (series: ChartSeries[], language: string): Axis[] => {
-    const number = new Intl.NumberFormat(language, {maximumFractionDigits: 1});
+    const number = new Intl.NumberFormat(language, {maximumFractionDigits: 2});
+    // Adding 0 turns the -0 of the calculation into 0.
+    const plain = (value: number) => number.format(Math.round(value * 100) / 100 + 0);
     const units = [...new Set(series.map(({unit}) => unit))];
     return series.map(({name, unit}, index) => {
         const same = series.filter((entry) => entry.unit === unit);
+        // An amount that does not begin at 0 looks like more than it is.
+        const amount = unit === "kWh";
         return {
             seriesName: name,
             show: series.findIndex((entry) => entry.unit === unit) === index,
             opposite: units.indexOf(unit) > 0,
-            ...axisRange(same.flatMap(({data}) => data.map((point) => point.value))),
-            labels: {formatter: (value: number) => (unit ? `${number.format(value)} ${unit}` : number.format(value))}
+            ...axisRange([...(amount ? [0] : []), ...same.flatMap(({data}) => data.map((point) => point.value))], amount ? MIN_ENERGY_SPAN : MIN_SPAN),
+            labels: {formatter: (value: number) => (unit ? `${plain(value)} ${unit}` : plain(value))}
         };
     });
 };
@@ -94,11 +108,12 @@ const axesOf = (series: ChartSeries[], language: string): Axis[] => {
 export const buildChartOptions = (series: ChartSeries[], {language, dark}: ChartLook): ApexOptions => {
     const colors = dark ? DARK : LIGHT;
     const alone = series.length === 1;
+    const bars = series.find((entry) => entry.bars)?.bars;
     const locales = [de, en, fr];
 
     return {
         chart: {
-            type: "area",
+            type: bars ? "line" : "area",
             fontFamily: "inherit",
             foreColor: colors.text,
             background: "transparent",
@@ -112,9 +127,10 @@ export const buildChartOptions = (series: ChartSeries[], {language, dark}: Chart
         colors: colorsOf(series, colors),
         dataLabels: {enabled: false},
         // The line joins what was measured. A smoothed one shows values that never were.
-        stroke: {curve: "straight", width: 2},
+        stroke: {curve: "straight", width: bars ? series.map((entry) => entry.bars ? 0 : 2) : 2},
+        plotOptions: {bar: {columnWidth: "70%", borderRadius: 3}},
         // Several areas on top of each other hide what one wants to compare.
-        fill: alone ? {type: "gradient", gradient: {opacityFrom: 0.3, opacityTo: 0.03, stops: [0, 100]}} : {type: "solid", opacity: 0},
+        fill: bars ? {type: "solid", opacity: 1} : alone ? {type: "gradient", gradient: {opacityFrom: 0.3, opacityTo: 0.03, stops: [0, 100]}} : {type: "solid", opacity: 0},
         legend: {show: !alone, position: "top", horizontalAlign: "left", onItemClick: {toggleDataSeries: false}},
         grid: {borderColor: colors.line},
         xaxis: {
@@ -129,6 +145,6 @@ export const buildChartOptions = (series: ChartSeries[], {language, dark}: Chart
         },
         yaxis: axesOf(series, language),
         // Every device measures at times of its own.
-        tooltip: {shared: alone, theme: dark ? "dark" : "light", x: {format: "dd. MMM, HH:mm"}}
+        tooltip: {shared: alone, theme: dark ? "dark" : "light", x: {format: bars ? BAR_LABELS[bars] : "dd. MMM, HH:mm"}}
     };
 };

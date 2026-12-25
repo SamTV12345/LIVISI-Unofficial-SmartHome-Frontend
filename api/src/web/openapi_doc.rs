@@ -1056,6 +1056,30 @@ fn forget_push_doc() {}
 fn send_test_message_doc() {}
 
 #[derive(Serialize, Deserialize, ToSchema)]
+pub struct EnergyPointDoc {
+    pub time: String,
+    /// kWh for energy, W for power, Wh or % for a battery.
+    pub value: f64,
+    /// In euros, if there is a tariff.
+    pub cost: Option<f64>,
+}
+
+#[utoipa::path(
+    get,
+    path = "/energy-history",
+    params(
+        ("kind" = String, Query, description = "energy, power or storage"),
+        ("flow" = Option<String>, Query, description = "supply, feedin, generation, selfconsumption, twoway or chargedischarge; not for storage"),
+        ("step" = Option<String>, Query, description = "fifteenminutes, day, month or year; for energy only"),
+        ("meter" = String, Query, description = "The meter's id or the device's serial number"),
+        ("start" = String, Query, description = "RFC 3339"),
+        ("end" = String, Query, description = "RFC 3339")
+    ),
+    responses((status = 200, description = "The values in the order of time", body = Vec<EnergyPointDoc>), (status = 400, description = "Not a valid question"))
+)]
+fn get_energy_history_doc() {}
+
+#[derive(Serialize, Deserialize, ToSchema)]
 pub struct CameraImageDoc {
     pub id: String,
     pub timestamp: String,
@@ -1223,6 +1247,7 @@ fn get_local_tokens_doc() {}
         post_reopen_matter_pairing_window_doc,
         put_sentry_settings_doc,
         post_sentry_test_doc,
+        get_energy_history_doc,
         get_camera_images_doc,
         get_camera_image_doc,
         delete_camera_image_doc,
@@ -1245,6 +1270,7 @@ fn get_local_tokens_doc() {}
         schemas(
             LoginRequestDoc,
             CameraImageDoc,
+            EnergyPointDoc,
             MessageTriggerDoc,
             MessageDoc,
             PushDeviceDoc,

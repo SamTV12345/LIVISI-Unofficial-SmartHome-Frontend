@@ -212,6 +212,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/energy-history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_energy_history_doc"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/events/deliveries": {
         parameters: {
             query?: never;
@@ -936,6 +952,19 @@ export interface components {
         };
         EmailTestDoc: {
             result: string;
+        };
+        EnergyPointDoc: {
+            /**
+             * Format: double
+             * @description In euros, if there is a tariff.
+             */
+            cost?: number | null;
+            time: string;
+            /**
+             * Format: double
+             * @description kWh for energy, W for power, Wh or % for a battery.
+             */
+            value: number;
         };
         EventDeliveryDoc: {
             aggregateId: string;
@@ -1715,6 +1744,46 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["EmailTestDoc"];
                 };
+            };
+        };
+    };
+    get_energy_history_doc: {
+        parameters: {
+            query: {
+                /** @description energy, power or storage */
+                kind: string;
+                /** @description supply, feedin, generation, selfconsumption, twoway or chargedischarge; not for storage */
+                flow?: string;
+                /** @description fifteenminutes, day, month or year; for energy only */
+                step?: string;
+                /** @description The meter's id or the device's serial number */
+                meter: string;
+                /** @description RFC 3339 */
+                start: string;
+                /** @description RFC 3339 */
+                end: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The values in the order of time */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnergyPointDoc"][];
+                };
+            };
+            /** @description Not a valid question */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

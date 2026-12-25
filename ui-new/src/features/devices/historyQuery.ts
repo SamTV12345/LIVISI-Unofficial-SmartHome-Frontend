@@ -1,6 +1,9 @@
+import type {EnergyHistoryQuery} from "@/features/devices/energySources";
+import {meterIdOf} from "@/features/devices/energySources";
+import type {Measurement} from "@/features/devices/measurements";
 import type {Device} from "@/models/Device";
 
-export const RANGES = {"24h": 24, "7d": 24 * 7, "30d": 24 * 30} as const;
+export const RANGES = {"1h": 1, "4h": 4, "24h": 24, "7d": 24 * 7, "30d": 24 * 30, "1y": 24 * 365, "10y": 24 * 3650} as const;
 export type RangeKey = keyof typeof RANGES;
 
 const MINUTE = 60_000;
@@ -9,19 +12,72 @@ const HOUR = 60 * MINUTE;
 const GRID = 5 * MINUTE;
 const PAGE_SIZE = 2000;
 
-/** The request for the measurements of a capability up to now. */
-export const historyQuery = (device: Device, capabilityType: string, range: RangeKey, now: Date) => {
+const rolling = (range: RangeKey, now: Date) => {
     const end = Math.ceil(now.getTime() / GRID) * GRID;
+    return {start: new Date(end - RANGES[range] * HOUR).toISOString(), end: new Date(end).toISOString()};
+};
+
+/** The request for the measurements of a capability up to now. */
+export const historyQuery = (device: Device, capabilityType: string, range: RangeKey, now: Date) => ({
+    params: {
+        query: {
+            entityId: `${device.manufacturer}.${device.type}.${device.serialNumber}.${capabilityType}`,
+            ...rolling(range, now),
+            page: 1,
+            pagesize: PAGE_SIZE,
+            eventType: "StateChanged"
+        }
+    }
+});
+
+/** What one value of energy stands for in each range. */
+const STEPS: Partial<Record<RangeKey, string>> = {"24h": "fifteenminutes", "7d": "day", "30d": "day", "1y": "month", "10y": "year"};
+
+/** Whole days, months or years including the current one, as the first and the last bar would be too short otherwise. */
+const calendar = (range: RangeKey, now: Date) => {
+    const [year, month, day] = [now.getFullYear(), now.getMonth(), now.getDate()];
+    const between = (start: Date, end: Date) => ({start: start.toISOString(), end: end.toISOString()});
+    switch (range) {
+        case "7d": return between(new Date(year, month, day - 6), new Date(year, month, day + 1));
+        case "30d": return between(new Date(year, month, day - 29), new Date(year, month, day + 1));
+        case "1y": return between(new Date(year, month - 11, 1), new Date(year, month + 1, 1));
+        case "10y": return between(new Date(year - 9, 0, 1), new Date(year + 1, 0, 1));
+        default: return rolling(range, now);
+    }
+};
+
+/** Energy is added up for a while; over days and longer that is a bar for each. */
+export const isAddedUp = ({energy}: Measurement, range: RangeKey): boolean => energy?.kind === "energy" && range !== "24h";
+
+export const energyQuery = ({device, energy}: Measurement, range: RangeKey, now: Date): {params: {query: EnergyHistoryQuery}} => {
+    const isEnergy = energy?.kind === "energy";
     return {
         params: {
             query: {
-                entityId: `${device.manufacturer}.${device.type}.${device.serialNumber}.${capabilityType}`,
-                start: new Date(end - RANGES[range] * HOUR).toISOString(),
-                end: new Date(end).toISOString(),
-                page: 1,
-                pagesize: PAGE_SIZE,
-                eventType: "StateChanged"
+                kind: energy?.kind ?? "energy",
+                ...(energy?.flow && {flow: energy.flow}),
+                ...(isEnergy && {step: STEPS[range]}),
+                meter: meterIdOf(device),
+                ...(isEnergy ? calendar : rolling)(range, now)
             }
         }
     };
+};
+
+const USUAL: RangeKey[] = ["24h", "7d", "30d"];
+
+/** The controller keeps power only for hours, but energy for years. */
+const possibleRanges = ({energy}: Measurement): RangeKey[] => {
+    switch (energy?.kind) {
+        case "energy": return ["24h", "7d", "30d", "1y", "10y"];
+        case "power": return ["1h", "4h"];
+        case "storage": return ["1h", "4h", "24h"];
+        default: return ["1h", "4h", ...USUAL];
+    }
+};
+
+/** The periods that all of the measurements have. */
+export const rangesOf = (measurements: Measurement[]): RangeKey[] => {
+    if (measurements.every(({energy}) => !energy)) return USUAL;
+    return (Object.keys(RANGES) as RangeKey[]).filter((range) => measurements.every((entry) => possibleRanges(entry).includes(range)));
 };

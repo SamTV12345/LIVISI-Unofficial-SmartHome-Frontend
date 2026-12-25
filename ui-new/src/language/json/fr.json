@@ -899,7 +899,13 @@
       "compare_remove": "Retirer {{name}}",
       "comparison": "Comparaison",
       "no_room": "Sans pièce",
-      "no_data_for": "Aucune donnée pour cette période : {{names}}"
+      "no_data_for": "Aucune donnée pour cette période : {{names}}",
+      "range_1h": "1 h",
+      "range_4h": "4 h",
+      "range_1y": "1 an",
+      "range_10y": "10 ans",
+      "costs": "{{name}} en euros : {{value}}",
+      "failed": "La centrale ne fournit pas d’historique pour : {{names}}"
     },
     "hue_light": {
       "save_failed": "La commande a échoué.",
@@ -1558,7 +1564,11 @@
       "battery_power": "Puissance de la batterie",
       "signal": "Signal Wi-Fi",
       "next_start": "Prochain départ",
-      "costs": "{{name}} en euros"
+      "costs": "{{name}} en euros",
+      "purchased_energy": "Énergie prélevée",
+      "fed_in_energy": "Énergie injectée",
+      "generated_energy": "Énergie générée",
+      "self_consumption": "Compensation pour consommation propre"
     },
     "wind": {
       "direction_0": "Nord",

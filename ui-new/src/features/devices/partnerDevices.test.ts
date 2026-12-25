@@ -3,6 +3,7 @@ import {movesOf} from "@/features/devices/controls/MowerControl";
 import {climateOf, isShown, kindOf, problemOf, sirenCommand, switchCommand} from "@/features/devices/deviceModel";
 import {factsOf, statusText} from "@/features/devices/deviceTexts";
 import {fits, measurementsOf} from "@/features/devices/measurements";
+import {energyQuery, isAddedUp, rangesOf} from "@/features/devices/historyQuery";
 import {areaOf} from "@/features/home/homeModel";
 import {i18next} from "@/language/i18n";
 import {FURTHER_COSIP_TYPES, PARTNER_TYPES} from "@/lib/FieldConstants";
@@ -107,7 +108,7 @@ describe("measurements", () => {
     });
 
     it("are told apart when one capability has several", () => {
-        const meter = {...aDevice("m", "SmartMeter"), capabilityState: [{id: "e", state: {energyConsumptionDayKWh: {value: 1}, energyConsumptionMonthKWh: {value: 2}}}],
+        const meter = {...aDevice("m", "PSS"), capabilityState: [{id: "e", state: {energyConsumptionDayKWh: {value: 1}, energyConsumptionMonthKWh: {value: 2}}}],
             capabilityData: [{id: "e", type: "EnergyConsumptionSensor", device: "m", config: {activityLogActive: false, name: "Energie"}}]};
         expect(measurementsOf(meter, i18next.t).map(({key, name}) => [key, name])).toEqual([
             ["EnergyConsumptionSensor.energyConsumptionDayKWh", "Bezogene Energie heute"], ["EnergyConsumptionSensor.energyConsumptionMonthKWh", "Bezogene Energie im Monat"]
@@ -119,5 +120,48 @@ describe("measurements", () => {
         expect(fits([temperature], humidity)).toBe(true);
         expect(fits([temperature, humidity], co2)).toBe(false);
         expect(fits([temperature], temperature)).toBe(false);
+    });
+});
+
+describe("energy history", () => {
+    const meter = aDevice("m", "SmartMeter", {
+        states: {powerConsumptionWatt: 200, energyConsumptionDayKWh: 3}, types: {powerConsumptionWatt: "PowerConsumptionSensor", energyConsumptionDayKWh: "EnergyConsumptionSensor"}
+    });
+    const [power, energy] = measurementsOf(meter, i18next.t);
+    const plug = aDevice("p", "BaseModule", {states: {temperature: 20}, types: {temperature: "TemperatureSensor"}});
+    const [temperature] = measurementsOf(plug, i18next.t);
+    const now = new Date(2026, 11, 25, 21, 23);
+
+    it("replaces the bare values of the sensors", () => {
+        expect(measurementsOf(meter, i18next.t).map(({name, unit}) => [name, unit])).toEqual([["Bezogene Leistung", "W"], ["Bezogene Energie", "kWh"]]);
+    });
+
+    it("offers a sensor only where the device has it", () => {
+        expect(measurementsOf(aDevice("m", "SmartMeter"), i18next.t)).toEqual([]);
+    });
+
+    it("offers the periods the controller keeps", () => {
+        expect(rangesOf([energy])).toEqual(["24h", "7d", "30d", "1y", "10y"]);
+        expect(rangesOf([power])).toEqual(["1h", "4h"]);
+        expect(rangesOf([temperature])).toEqual(["24h", "7d", "30d"]);
+        expect(rangesOf([temperature, power])).toEqual(["1h", "4h"]);
+        expect(fits([power], energy)).toBe(false);
+        expect(fits([temperature], energy)).toBe(true);
+    });
+
+    it("asks for whole days, months and years", () => {
+        const asked = (range: Parameters<typeof energyQuery>[1]) => energyQuery(energy, range, now).params.query;
+        expect(asked("7d")).toEqual({kind: "energy", flow: "supply", step: "day", meter: "sn-m", start: new Date(2026, 11, 19).toISOString(), end: new Date(2026, 11, 26).toISOString()});
+        expect(asked("1y")).toMatchObject({step: "month", start: new Date(2026, 0, 1).toISOString(), end: new Date(2027, 0, 1).toISOString()});
+        expect(asked("10y")).toMatchObject({step: "year", start: new Date(2017, 0, 1).toISOString()});
+        expect(asked("24h").step).toBe("fifteenminutes");
+        expect(isAddedUp(energy, "24h")).toBe(false);
+        expect(isAddedUp(energy, "7d")).toBe(true);
+    });
+
+    it("asks for power without a step and by the id of the meter, if it has one", () => {
+        const {query} = energyQuery({...power, device: {...meter, config: {...meter.config, meterId: "42"}} as typeof meter}, "1h", now).params;
+        expect(query).toMatchObject({kind: "power", flow: "supply", meter: "42"});
+        expect(query).not.toHaveProperty("step");
     });
 });

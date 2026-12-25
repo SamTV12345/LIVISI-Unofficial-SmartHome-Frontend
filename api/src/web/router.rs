@@ -8,6 +8,7 @@ use crate::web::admin::{
 };
 use crate::web::auth::{auth_middleware, get_api_config, login};
 use crate::web::device_keys::{export_device_keys, get_device_keys, put_device_keys};
+use crate::web::energy::get_energy_history;
 use crate::web::handlers::*;
 use crate::web::health::{liveness_probe, readiness_probe};
 use crate::web::images::{delete_image, get_image, get_images_of_camera};
@@ -86,6 +87,7 @@ pub fn build(state: AppState) -> Router {
                 .put(update_location)
                 .delete(delete_location),
         )
+        .route("/energy-history", get(get_energy_history))
         .route("/image", get(get_images_of_camera))
         .route("/image/{id}", get(get_image).delete(delete_image))
         .route("/capability", get(get_capabilities))

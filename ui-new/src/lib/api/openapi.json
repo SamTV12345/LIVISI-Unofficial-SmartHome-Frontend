@@ -445,6 +445,86 @@
         }
       }
     },
+    "/energy-history": {
+      "get": {
+        "tags": [],
+        "operationId": "get_energy_history_doc",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "description": "energy, power or storage",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "flow",
+            "in": "query",
+            "description": "supply, feedin, generation, selfconsumption, twoway or chargedischarge; not for storage",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "step",
+            "in": "query",
+            "description": "fifteenminutes, day, month or year; for energy only",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "meter",
+            "in": "query",
+            "description": "The meter's id or the device's serial number",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "description": "RFC 3339",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "description": "RFC 3339",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The values in the order of time",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EnergyPointDoc"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not a valid question"
+          }
+        }
+      }
+    },
     "/events/deliveries": {
       "get": {
         "tags": [],
@@ -2161,6 +2241,31 @@
         "properties": {
           "result": {
             "type": "string"
+          }
+        }
+      },
+      "EnergyPointDoc": {
+        "type": "object",
+        "required": [
+          "time",
+          "value"
+        ],
+        "properties": {
+          "cost": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "In euros, if there is a tariff."
+          },
+          "time": {
+            "type": "string"
+          },
+          "value": {
+            "type": "number",
+            "format": "double",
+            "description": "kWh for energy, W for power, Wh or % for a battery."
           }
         }
       },
