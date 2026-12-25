@@ -31,7 +31,7 @@ type DiscoveryOptions = {
 export const useDeviceDiscovery = ({enabled, ready, product, isWanted, searchOnWhenNotFound}: DiscoveryOptions) => {
     const [state, dispatch] = useReducer(reduceDiscovery, initialDiscoveryState);
     const controller = useAllThingsSelect((allThings) => findController(allThings.devices ?? {}));
-    const {mutateAsync, isError} = useAction();
+    const {mutateAsync, error} = useAction({failed: false});
     const [run, setRun] = useState(0);
     const [searching, setSearching] = useState(false);
     const [notFound, setNotFound] = useState(false);
@@ -94,7 +94,7 @@ export const useDeviceDiscovery = ({enabled, ready, product, isWanted, searchOnW
         searching,
         notFound: notFound && !found,
         hasController: controller !== undefined,
-        error: isError,
+        error,
         restart: useCallback(() => setRun((current) => current + 1), []),
         /** Forgets what was found, e.g. after a device could not be included. */
         reset: useCallback(() => dispatch("reset"), [])

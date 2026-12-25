@@ -1,4 +1,4 @@
-use crate::api_lib::ApiError;
+use crate::api_lib::{ApiError, accepted};
 use crate::client::ShcClient;
 use livisi_home::domain::email::*;
 
@@ -26,7 +26,7 @@ impl Email {
         crate::api_lib::parse_json::<EmailAPI>(response).await
     }
 
-    pub async fn update_email_settings(&self, email_data: &EmailAPI) -> Result<u16, ApiError> {
+    pub async fn update_email_settings(&self, email_data: &EmailAPI) -> Result<(), ApiError> {
         let api_client = self.client.http();
         let response = api_client
             .put(self.base_url.clone() + "/settings")
@@ -34,7 +34,8 @@ impl Email {
             .send()
             .await?;
 
-        Ok(response.status().as_u16())
+        accepted("Saving the mail settings", response).await?;
+        Ok(())
     }
 
     pub async fn test_email(&self) -> Result<EmailResponse, ApiError> {

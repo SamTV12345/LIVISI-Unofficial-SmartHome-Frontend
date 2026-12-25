@@ -25,12 +25,10 @@ export const useRetryDelivery = () => {
     const queryClient = useQueryClient()
 
     return apiQueryClient.useMutation('post', '/events/deliveries/{event_seq}/{handler}/retry', {
+        meta: { failed: t('ui_new.events.retry_failed') },
         onSuccess: async () => {
             toast({ title: t('ui_new.events.retry_queued') })
             await queryClient.invalidateQueries({ predicate: (query) => isEventsQuery(query.queryKey) })
-        },
-        onError: () => {
-            toast({ title: t('ui_new.events.retry_failed') })
         },
     })
 }

@@ -19,6 +19,7 @@ export const AddLocationForm = ({onCreated}: {onCreated: () => void}) => {
     const [name, setName] = useState("");
     const [type, setType] = useState<string>(DEFAULT_LOCATION_TYPE);
     const create = apiQueryClient.useMutation("post", "/location", {
+        meta: {failed: t("ui_new.locations.add_failed")},
         onSuccess: (created) => {
             const location = created as unknown as LocationResponse;
             patchAllThings((current) => ({...current, locations: [...current.locations, {...location, devices: location.devices ?? []}]}));
@@ -38,7 +39,6 @@ export const AddLocationForm = ({onCreated}: {onCreated: () => void}) => {
             {t("ui_new.locations.add_type")}
             <LocationTypeSelect value={type} onChange={setType}/>
         </label>
-        {create.isError && <p className="text-sm text-alarm-text" role="alert">{t("ui_new.locations.add_failed")}</p>}
         <PrimaryButton status="success" filled disabled={create.isPending || !isLocationNameValid(name)}
                        onClick={() => create.mutate({body: buildNewLocation(name, type)})}>
             {t("ui_new.locations.add_save")}

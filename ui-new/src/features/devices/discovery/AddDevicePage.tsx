@@ -5,6 +5,7 @@ import {useTranslation} from "react-i18next";
 import {Choice, ChoiceList} from "@/components/ui/ChoiceList";
 import {ModernSection} from "@/components/ui/ModernSurface";
 import {Notice} from "@/components/ui/Notice";
+import {reasonOf} from "@/lib/api/failure";
 import {PageComponent} from "@/components/ui/PageComponent";
 import {PrimaryButton} from "@/components/ui/PrimaryButton";
 import {detectedDeviceManufacturer, detectedDeviceName} from "@/features/devices/discovery/detectedDevice";
@@ -96,7 +97,10 @@ export const AddDevicePage = () => {
     return <PageComponent title={t("ui_new.add_device.page_title")} {...wayBack}>
         {cancelSearch}
         {!discovery.hasController && <Notice tone="warn">{t("ui_new.add_device.no_controller")}</Notice>}
-        {discovery.error && <Notice tone="alarm">{t("ui_new.add_device.search_failed")}</Notice>}
+        {discovery.error !== null && <Notice tone="alarm">
+            <p>{t("ui_new.add_device.search_failed")}</p>
+            <p className="mt-2 text-sm whitespace-pre-line">{reasonOf(discovery.error)}</p>
+        </Notice>}
         {discovery.failures.map((failure, index) => <FailureNotice key={index} failure={failure}/>)}
         <section className="space-y-4 rounded-2xl bg-surface p-5 md:p-6">
             {data && catalog && discovery.devices.length > 0 && <>

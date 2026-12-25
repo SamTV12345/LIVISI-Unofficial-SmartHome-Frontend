@@ -1,7 +1,6 @@
 // Inspired by react-hot-toast library
 import * as React from "react"
-import {ToastProps} from "@radix-ui/react-toast";
-import {ToastActionElement} from "@/components/ui/Toast";
+import type {ToastActionElement, ToastProps} from "@/components/ui/Toast";
 
 
 const TOAST_LIMIT = 1
@@ -187,4 +186,7 @@ function useToast() {
     }
 }
 
-export { useToast, toast }
+/** Forgets every toast at once, without the way out of the screen. */
+const clearToasts = () => dispatch({ type: "REMOVE_TOAST" })
+
+export { useToast, toast, clearToasts }

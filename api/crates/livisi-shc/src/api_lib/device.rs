@@ -1,4 +1,4 @@
-use crate::api_lib::ApiError;
+use crate::api_lib::{ApiError, accepted_json};
 use crate::client::ShcClient;
 use livisi_home::domain::device::*;
 use reqwest::StatusCode;
@@ -39,7 +39,7 @@ impl Device {
     /// Changes a device. The controller wants its own document back, but the callers have the device
     /// as the gateway shows it: with additions, with empty fields and without unknown settings. So
     /// the document is read first, and only what may be changed is taken over into it.
-    pub async fn update_device(&self, id: String, device: Value) -> Result<Value, String> {
+    pub async fn update_device(&self, id: String, device: Value) -> Result<Value, ApiError> {
         let device = with_changes(self.stored_device(&id).await?, device);
         let response = self
             .client
@@ -47,66 +47,45 @@ impl Device {
             .put(self.base_url.clone() + "/" + &id)
             .json(&device)
             .send()
-            .await
-            .map_err(|err| format!("Could not update device: {}", err))?;
-        Self::json_or_error("Device update", response).await
+            .await?;
+        accepted_json("Device update", response).await
     }
 
     /// The device with everything the controller stores about it; `None` when it does not have it yet.
-    async fn stored_device(&self, id: &str) -> Result<Option<Value>, String> {
+    async fn stored_device(&self, id: &str) -> Result<Option<Value>, ApiError> {
         let response = self
             .client
             .http()
             .get(format!("{}/{id}", self.base_url))
             .send()
-            .await
-            .map_err(|err| format!("Could not read device {id}: {err}"))?;
+            .await?;
         if response.status() == StatusCode::NOT_FOUND {
             return Ok(None);
         }
-        Self::json_or_error("Reading the device", response)
+        accepted_json("Reading the device", response)
             .await
             .map(Some)
     }
 
-    pub async fn create_device(&self, device: Value) -> Result<Value, String> {
+    pub async fn create_device(&self, device: Value) -> Result<Value, ApiError> {
         let response = self
             .client
             .http()
             .post(self.base_url.clone())
             .json(&device)
             .send()
-            .await
-            .map_err(|err| format!("Could not add device: {}", err))?;
-        Self::json_or_error("Adding the device", response).await
+            .await?;
+        accepted_json("Adding the device", response).await
     }
 
-    pub async fn delete_device(&self, id: String) -> Result<Value, String> {
+    pub async fn delete_device(&self, id: String) -> Result<Value, ApiError> {
         let response = self
             .client
             .http()
             .delete(self.base_url.clone() + "/" + &id)
             .send()
-            .await
-            .map_err(|err| format!("Could not delete device: {}", err))?;
-        Self::json_or_error("Device deletion", response).await
-    }
-
-    /// The controller answers with the device (or nothing); an error status is an error.
-    async fn json_or_error(what: &str, response: reqwest::Response) -> Result<Value, String> {
-        let status = response.status();
-        let text = response
-            .text()
-            .await
-            .map_err(|err| format!("Could not read the answer of {what}: {err}"))?;
-        if !status.is_success() {
-            return Err(format!("{what} failed with status {status}: {text}"));
-        }
-        if text.trim().is_empty() {
-            return Ok(Value::Null);
-        }
-        serde_json::from_str::<Value>(&text)
-            .map_err(|err| format!("Could not parse the answer of {what}: {err}"))
+            .await?;
+        accepted_json("Device deletion", response).await
     }
 }
 

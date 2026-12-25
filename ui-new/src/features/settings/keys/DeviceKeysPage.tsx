@@ -6,6 +6,7 @@ import {PageComponent} from "@/components/ui/PageComponent";
 import {ModernSection} from "@/components/ui/ModernSurface";
 import {PrimaryButton} from "@/components/ui/PrimaryButton";
 import {PageSkeleton} from "@/app/layout/PageSkeleton";
+import {showFailure} from "@/lib/api/failure";
 import {ApiError, apiQueryClient, openapiFetchClient} from "@/lib/api/openapiClient";
 import type {components} from "@/lib/api/schema";
 
@@ -13,7 +14,7 @@ type StoredKey = components["schemas"]["DeviceKeyDoc"];
 type PairedDevice = components["schemas"]["PairedDeviceDoc"];
 
 /** A rejected list says in its body which line is wrong. */
-const reasonOf = (error: unknown): string | undefined =>
+const rejectionOf = (error: unknown): string | undefined =>
     error instanceof ApiError && error.status === 400 && error.responseText ? error.responseText : undefined;
 
 const Row = ({name, details, faded = false}: {name: string, details: string[], faded?: boolean}) => (
@@ -67,6 +68,10 @@ const DeviceKeysContent = () => {
             });
             return stored;
         },
+        meta: {failed: false},
+        onError: (error) => {
+            if (!rejectionOf(error)) showFailure(t("ui_new.device_keys.upload_failed"), error);
+        },
         onSuccess: () => queryClient.invalidateQueries({queryKey: apiQueryClient.queryOptions("get", "/device-keys").queryKey})
     });
 
@@ -81,7 +86,8 @@ const DeviceKeysContent = () => {
             link.download = "device-keys.csv";
             link.click();
             URL.revokeObjectURL(link.href);
-        }
+        },
+        meta: {failed: t("ui_new.device_keys.download_failed")}
     });
 
     const chosen = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -93,7 +99,7 @@ const DeviceKeysContent = () => {
     };
 
     const devices = data?.devices ?? [];
-    const rejection = reasonOf(upload.error);
+    const rejection = rejectionOf(upload.error);
 
     return <PageComponent title={t("ui_new.device_keys.page_title")} to="/settings" subtitle={t("ui_new.device_keys.hero_subtitle")}>
         <div className="space-y-5">
@@ -113,10 +119,7 @@ const DeviceKeysContent = () => {
                 {upload.isSuccess && <p role="status" className="mt-3 text-sm text-ok-ink">
                     {t("ui_new.device_keys.stored", {count: upload.data?.stored ?? 0})}
                 </p>}
-                {upload.isError && <p role="alert" className="mt-3 text-sm text-alarm-text">
-                    {rejection ? t("ui_new.device_keys.rejected", {reason: rejection}) : t("ui_new.device_keys.upload_failed")}
-                </p>}
-                {download.isError && <p role="alert" className="mt-3 text-sm text-alarm-text">{t("ui_new.device_keys.download_failed")}</p>}
+                {rejection && <p role="alert" className="mt-3 text-sm text-alarm-text">{t("ui_new.device_keys.rejected", {reason: rejection})}</p>}
             </ModernSection>}
             {data?.homeKnown === false && <p role="status" className="text-sm text-ink-soft">{t("ui_new.device_keys.home_unknown")}</p>}
             {data?.homeKnown && <MissingKeys missing={data.missing}/>}

@@ -134,6 +134,82 @@ async fn an_unreachable_shc_gives_a_gateway_error_on_every_route_and_never_a_cra
     let _ = &mut gateway;
 }
 
+/// The controller always explains a refusal in the same shape, and the gateway hands that on as it is.
+#[tokio::test]
+async fn a_refused_write_says_what_the_controller_said() {
+    let gateway = Gateway::start().await;
+    let refusal = json!({
+        "errorcode": 5001,
+        "description": "Configuration locked",
+        "messages": ["Somebody else is saving", {"value": "try later"}]
+    });
+    let device = gateway.mock.devices()[0].clone();
+    let device_path = format!("/device/{}", device["id"].as_str().unwrap());
+    let location = json!({"id": "a", "config": {"name": "a", "type": "b"}});
+    let mail: Value = serde_json::from_str(include_str!(
+        "../../crates/livisi-shc-mock/fixtures/email_settings.json"
+    ))
+    .unwrap();
+    let setup = assert_ok(gateway.get("/home/setup").await);
+    for (method, path, status, body) in [
+        ("PUT", device_path.as_str(), 400, device.clone()),
+        ("POST", "/device", 400, device.clone()),
+        ("DELETE", device_path.as_str(), 400, Value::Null),
+        ("POST", "/location", 409, location.clone()),
+        ("PUT", "/location/a", 409, location),
+        ("POST", "/interaction", 409, json!({"id": "a", "rules": []})),
+        (
+            "PUT",
+            "/interaction/a",
+            409,
+            json!({"id": "a", "rules": []}),
+        ),
+        ("DELETE", "/interaction/a", 409, Value::Null),
+        ("PUT", "/message/a", 409, json!({"read": true})),
+        ("DELETE", "/message/a", 409, Value::Null),
+        ("PUT", "/email/settings", 409, mail),
+        ("PUT", "/home/setup", 409, setup),
+    ] {
+        gateway
+            .mock
+            .fail(method, path, status, refusal.clone(), Some(1));
+        let request = match method {
+            "PUT" => gateway.http.put(gateway.url(path)),
+            "POST" => gateway.http.post(gateway.url(path)),
+            _ => gateway.http.delete(gateway.url(path)),
+        };
+        let response = if body.is_null() {
+            request.send().await.unwrap()
+        } else {
+            request.json(&body).send().await.unwrap()
+        };
+        assert_eq!(response.status(), 502, "{method} {path}");
+        let answer: Value = response.json().await.unwrap();
+        assert_eq!(answer["errorcode"], 5001, "{method} {path}: {answer}");
+        assert_eq!(answer["description"], "Configuration locked");
+        assert_eq!(
+            answer["messages"],
+            json!(["Somebody else is saving", "{\"value\":\"try later\"}"])
+        );
+        assert!(answer["error"].is_string());
+    }
+}
+
+#[tokio::test]
+async fn a_scenario_that_cannot_be_started_names_the_reason_and_not_the_ways_that_were_tried() {
+    let gateway = Gateway::start().await;
+    let unknown = json!({"errorcode": 1007, "description": "Unsupported", "messages": []});
+    let refused = json!({"errorcode": 4002, "description": "Action denied", "messages": []});
+    for way in ["trigger", "execute"] {
+        let path = format!("/interaction/a/{way}");
+        gateway.mock.fail("POST", &path, 400, unknown.clone(), None);
+    }
+    gateway.mock.fail("POST", "/action", 403, refused, None);
+    let (status, body) = gateway.post("/interaction/a/trigger", json!({})).await;
+    assert_eq!(status, 502);
+    assert_eq!(body["errorcode"], 4002, "{body}");
+}
+
 #[tokio::test]
 async fn garbage_from_the_shc_is_a_502_not_a_crash() {
     let gateway = Gateway::start().await;

@@ -11,13 +11,13 @@ use livisi_exposure::domain::{Ability, DeviceId, Protocol};
 use livisi_home::application::{ControllerError, SunTimesError};
 use livisi_home::domain::action::ActionPost;
 use livisi_home::domain::email::EmailAPI;
-use livisi_home::domain::interaction::{FieldValue, ValueItem};
-use std::collections::HashMap;
 use livisi_home::domain::home_setup::HomeSetupResponse;
+use livisi_home::domain::interaction::{FieldValue, ValueItem};
 use livisi_home::domain::livisi_response_type::{ErrorConstruct, LivisResponseType};
 use livisi_home::domain::location::LocationResponse;
 use livisi_home::domain::message::MessageRead;
 use livisi_sentry::domain::SentrySettings;
+use std::collections::HashMap;
 
 use crate::application::AppState;
 use crate::web::openapi_doc;
@@ -29,21 +29,24 @@ use crate::web::sorting::{
 /// panicking the request handler.
 fn upstream_error(err: ControllerError) -> Response {
     log::error!("Upstream Livisi request failed: {}", err);
-    (
-        StatusCode::BAD_GATEWAY,
-        Json(json!({ "error": err.to_string() })),
-    )
-        .into_response()
+    (StatusCode::BAD_GATEWAY, Json(reason(&err))).into_response()
 }
 
-/// The controller answered in a way the gateway cannot pass on.
-fn bad_gateway(error: ControllerError) -> Response {
-    log::warn!("The controller refused a request: {error}");
-    (
-        StatusCode::BAD_GATEWAY,
-        Json(json!({ "error": error.to_string() })),
-    )
-        .into_response()
+/// Why it did not work: a text for everybody, and what the controller answered as it answered it.
+fn reason(error: &ControllerError) -> Value {
+    match error.refusal() {
+        Some(refusal) => refusal_body(refusal),
+        None => json!({ "error": error.to_string() }),
+    }
+}
+
+fn refusal_body(refusal: &ErrorConstruct) -> Value {
+    json!({
+        "error": refusal.to_string(),
+        "errorcode": refusal.errorcode,
+        "description": refusal.description,
+        "messages": refusal.messages,
+    })
 }
 
 /// Answers with the upstream result as JSON, or a 502 when the SHC could not be reached.
@@ -113,14 +116,9 @@ pub(crate) async fn delete_message_by_id(
     State(state): State<AppState>,
     Path(message_id): Path<String>,
 ) -> Response {
-    let accepted = match state.home.delete_message(message_id).await {
-        Ok(accepted) => accepted,
-        Err(err) => return upstream_error(err),
-    };
-    if accepted {
-        StatusCode::OK.into_response()
-    } else {
-        StatusCode::BAD_REQUEST.into_response()
+    match state.home.delete_message(message_id).await {
+        Ok(()) => StatusCode::OK.into_response(),
+        Err(err) => upstream_error(err),
     }
 }
 
@@ -129,18 +127,13 @@ pub(crate) async fn update_message_by_id(
     Path(message_id): Path<String>,
     Json(message_read): Json<MessageRead>,
 ) -> Response {
-    let accepted = match state
+    match state
         .home
         .mark_message_read(message_id, message_read.read)
         .await
     {
-        Ok(accepted) => accepted,
-        Err(err) => return upstream_error(err),
-    };
-    if accepted {
-        StatusCode::OK.into_response()
-    } else {
-        StatusCode::BAD_REQUEST.into_response()
+        Ok(()) => StatusCode::OK.into_response(),
+        Err(err) => upstream_error(err),
     }
 }
 
@@ -199,7 +192,7 @@ pub(crate) async fn get_capability_by_id(
 ) -> Response {
     match state.home.capability(id).await {
         Ok(capability) => Json(capability).into_response(),
-        Err(err) => bad_gateway(err),
+        Err(err) => upstream_error(err),
     }
 }
 
@@ -211,7 +204,7 @@ pub(crate) async fn update_capability_config(
 ) -> Response {
     match state.home.configure_capability(id, changes).await {
         Ok(()) => StatusCode::NO_CONTENT.into_response(),
-        Err(err) => bad_gateway(err),
+        Err(err) => upstream_error(err),
     }
 }
 
@@ -223,7 +216,7 @@ pub(crate) async fn get_user_storage(State(state): State<AppState>) -> Response 
 pub(crate) async fn get_home_setup(State(state): State<AppState>) -> impl IntoResponse {
     match state.home.home_setup().await {
         Ok(home_setup) => (StatusCode::OK, Json(home_setup)).into_response(),
-        Err(error) => bad_gateway(error),
+        Err(error) => upstream_error(error),
     }
 }
 
@@ -231,19 +224,16 @@ pub(crate) async fn update_home_setup(
     State(state): State<AppState>,
     Json(setup): Json<HomeSetupResponse>,
 ) -> Response {
-    let status = match state.home.update_home_setup(setup).await {
-        Ok(status) => status,
-        Err(err) => return upstream_error(err),
-    };
-    StatusCode::from_u16(status)
-        .unwrap_or(StatusCode::INTERNAL_SERVER_ERROR)
-        .into_response()
+    match state.home.update_home_setup(setup).await {
+        Ok(()) => StatusCode::OK.into_response(),
+        Err(err) => upstream_error(err),
+    }
 }
 
 pub(crate) async fn get_sun_times(State(state): State<AppState>) -> Response {
     match state.home.sun_times().await {
         Ok(times) => (StatusCode::OK, Json(times)).into_response(),
-        Err(SunTimesError::Controller(error)) => bad_gateway(error),
+        Err(SunTimesError::Controller(error)) => upstream_error(error),
         Err(SunTimesError::UnreadableLocation(geo_location)) => (
             StatusCode::BAD_REQUEST,
             Json(json!({
@@ -426,7 +416,7 @@ pub(crate) async fn update_interaction_by_id(
 ) -> Response {
     match state.home.update_interaction(id, body).await {
         Ok(response) => (StatusCode::OK, Json(response)).into_response(),
-        Err(err) => bad_gateway(err),
+        Err(err) => upstream_error(err),
     }
 }
 
@@ -436,7 +426,7 @@ pub(crate) async fn create_interaction(
 ) -> Response {
     match state.home.create_interaction(body).await {
         Ok(response) => (StatusCode::OK, Json(response)).into_response(),
-        Err(err) => bad_gateway(err),
+        Err(err) => upstream_error(err),
     }
 }
 
@@ -446,7 +436,7 @@ pub(crate) async fn delete_interaction_by_id(
 ) -> Response {
     match state.home.delete_interaction(id).await {
         Ok(response) => (StatusCode::OK, Json(response)).into_response(),
-        Err(err) => bad_gateway(err),
+        Err(err) => upstream_error(err),
     }
 }
 
@@ -457,7 +447,7 @@ pub(crate) async fn update_device_by_id(
 ) -> Response {
     match state.home.update_device(id, body).await {
         Ok(response) => (StatusCode::OK, Json(response)).into_response(),
-        Err(err) => bad_gateway(err),
+        Err(err) => upstream_error(err),
     }
 }
 
@@ -467,7 +457,7 @@ pub(crate) async fn create_device(
 ) -> Response {
     match state.home.create_device(body).await {
         Ok(response) => (StatusCode::OK, Json(response)).into_response(),
-        Err(err) => bad_gateway(err),
+        Err(err) => upstream_error(err),
     }
 }
 
@@ -477,7 +467,7 @@ pub(crate) async fn delete_device_by_id(
 ) -> Response {
     match state.home.delete_device(id).await {
         Ok(response) => (StatusCode::OK, Json(response)).into_response(),
-        Err(err) => bad_gateway(err),
+        Err(err) => upstream_error(err),
     }
 }
 
@@ -487,7 +477,7 @@ pub(crate) async fn trigger_interaction(
 ) -> Response {
     match state.home.trigger_interaction(id).await {
         Ok(response) => (StatusCode::OK, Json(response)).into_response(),
-        Err(err) => bad_gateway(err),
+        Err(err) => upstream_error(err),
     }
 }
 
@@ -521,13 +511,10 @@ pub(crate) async fn update_email_settings(
     State(state): State<AppState>,
     Json(email_data): Json<EmailAPI>,
 ) -> Response {
-    let status = match state.home.update_email_settings(email_data).await {
-        Ok(status) => status,
-        Err(err) => return upstream_error(err),
-    };
-    StatusCode::from_u16(status)
-        .unwrap_or(StatusCode::INTERNAL_SERVER_ERROR)
-        .into_response()
+    match state.home.update_email_settings(email_data).await {
+        Ok(()) => StatusCode::NO_CONTENT.into_response(),
+        Err(err) => upstream_error(err),
+    }
 }
 
 pub(crate) async fn test_email(State(state): State<AppState>) -> Response {
@@ -595,7 +582,7 @@ pub(crate) async fn get_capabilities_temperature(
 fn map_livisi_error(err: ErrorConstruct) -> Response {
     let status =
         StatusCode::from_u16(err.http_status()).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
-    (status, Json(err)).into_response()
+    (status, Json(refusal_body(&err))).into_response()
 }
 
 /// The protocols a device can be offered to. A new adapter adds its name here.

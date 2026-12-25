@@ -3,7 +3,6 @@ import {Link} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {useAllThings} from "@/app/allThings";
 import {PageSkeleton} from "@/app/layout/PageSkeleton";
-import {Notice} from "@/components/ui/Notice";
 import {PageComponent} from "@/components/ui/PageComponent";
 import {PrimaryButton} from "@/components/ui/PrimaryButton";
 import {Segmented} from "@/components/ui/Segmented";
@@ -47,21 +46,19 @@ const MessageRow = ({message}: {message: Message}) => {
 
 /** What can be done with all messages at once. One request per message; only what the controller confirmed is changed here. */
 const useMessageActions = (messages: Message[]) => {
-    const markRead = apiQueryClient.useMutation("put", "/message/{message_id}");
-    const remove = apiQueryClient.useMutation("delete", "/message/{message_id}");
+    const {t} = useTranslation();
+    const meta = {failed: t("ui_new.news.action_failed")};
+    const markRead = apiQueryClient.useMutation("put", "/message/{message_id}", {meta});
+    const remove = apiQueryClient.useMutation("delete", "/message/{message_id}", {meta});
     const [pending, startTransition] = useTransition();
-    const [failed, setFailed] = useState(false);
 
     const forEach = (ids: string[], run: (id: string) => Promise<unknown>, done: (ok: string[]) => void) => startTransition(async () => {
         const results = await Promise.allSettled(ids.map((id) => run(id)));
-        const ok = ids.filter((_id, index) => results[index].status === "fulfilled");
-        done(ok);
-        setFailed(ok.length !== ids.length);
+        done(ids.filter((_id, index) => results[index].status === "fulfilled"));
     });
 
     return {
         pending,
-        failed,
         markAllRead: () => forEach(unreadIds(messages), (id) => markRead.mutateAsync({params: {path: {message_id: id}}, body: {read: true}}), rememberRead),
         deleteAll: () => forEach(messages.map((message) => message.id), (id) => remove.mutateAsync({params: {path: {message_id: id}}}), forgetMessages)
     };
@@ -75,7 +72,7 @@ const NewsPageContent = () => {
     const todo = messages.filter((message) => deviceToFix(message, devices));
     const [filter, setFilter] = useState<Filter>("all");
     const [confirming, setConfirming] = useState(false);
-    const {pending, failed, markAllRead, deleteAll} = useMessageActions(messages);
+    const {pending, markAllRead, deleteAll} = useMessageActions(messages);
     const dayName = useDayName();
     const days = messagesByDay(filter === "all" ? messages : todo);
 
@@ -88,7 +85,6 @@ const NewsPageContent = () => {
             options={[{value: "all", label: t("ui_new.news.filter_all")}, {value: "todo", label: t("ui_new.news.filter_todo", {count: todo.length})}]}
         />}
     >
-        {failed && <Notice tone="alarm">{t("ui_new.news.action_failed")}</Notice>}
         {days.length === 0 && <p className="rounded-2xl bg-surface p-8 text-center text-ink-soft">
             {t(filter === "all" ? "ui_new.news.none" : "ui_new.news.none_todo")}
         </p>}

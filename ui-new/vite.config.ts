@@ -10,6 +10,8 @@ export default defineConfig({
     projects: [
       {
         extends: true,
+        // Found only while the tests run, it would come with a second copy of React.
+        optimizeDeps: { include: ['@radix-ui/react-toast'] },
         test: {
           name: 'browser',
           setupFiles: ['./src/test/setup.ts'],

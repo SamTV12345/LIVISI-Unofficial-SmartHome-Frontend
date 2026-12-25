@@ -16,7 +16,7 @@ type SaveResult = {status: "saved"} | {status: "failed", name: string, room: str
 export const EditDevice = ({device}: {device: Device}) => {
     const {t} = useTranslation();
     const {locations = []} = useAllThings();
-    const save = apiQueryClient.useMutation("put", "/device/{id}");
+    const save = apiQueryClient.useMutation("put", "/device/{id}", {meta: {failed: t("ui_new.edit_device.failed")}});
 
     const [result, submit] = useActionState<SaveResult, FormData>(async (_previous, form) => {
         const name = String(form.get("name"));
@@ -50,7 +50,6 @@ export const EditDevice = ({device}: {device: Device}) => {
         </label>
         <UseSelect device={device} initial={use}/>
         <SubmitButton>{t("ui_new.edit_device.save")}</SubmitButton>
-        {result?.status === "failed" && <Notice tone="alarm">{t("ui_new.edit_device.failed")}</Notice>}
         {result?.status === "saved" && <Notice tone="ok">{t("ui_new.edit_device.saved")}</Notice>}
     </form>;
 };

@@ -1,4 +1,3 @@
-import {useState} from "react";
 import {useTranslation} from "react-i18next";
 import {Check} from "lucide-react";
 import {PrimaryButton} from "@/components/ui/PrimaryButton";
@@ -15,8 +14,7 @@ type MatterWizardProps = {
     devices: MatterDevice[],
     onToggle: (device: MatterDevice, selected: boolean) => void,
     busy: boolean,
-    pairing: Pairing | null | undefined,
-    failed: boolean
+    pairing: Pairing | null | undefined
 };
 
 const StepIndicator = ({current}: {current: WizardStep}) => {
@@ -39,17 +37,14 @@ const StepIndicator = ({current}: {current: WizardStep}) => {
 };
 
 /** The first set-up in three steps: choose devices, pair the voice assistant, done. */
-export const MatterWizard = ({step, onStep, onFinish, devices, onToggle, busy, pairing, failed}: MatterWizardProps) => {
+export const MatterWizard = ({step, onStep, onFinish, devices, onToggle, busy, pairing}: MatterWizardProps) => {
     const {t} = useTranslation();
     const chosen = selectedCount(devices);
-    const [reopenResult, setReopenResult] = useState<"ok" | "failed" | null>(null);
     const reopen = apiQueryClient.useMutation("post", "/exposure/matter/pairing-window", {
-        onSuccess: () => setReopenResult("ok"),
-        onError: () => setReopenResult("failed")
+        meta: {failed: t("ui_new.matter.reopen_window_failed")}
     });
     return <div className="space-y-4">
         <StepIndicator current={step}/>
-        {failed && <p role="alert" className="text-sm text-alarm-text">{t("ui_new.matter.change_failed")}</p>}
 
         {step === "devices" && <ModernSection title={t("ui_new.matter.step_devices_title")} description={t("ui_new.matter.step_devices_description")}>
             <MatterDeviceList devices={devices} onToggle={onToggle} busy={busy}/>
@@ -73,15 +68,11 @@ export const MatterWizard = ({step, onStep, onFinish, devices, onToggle, busy, p
             <div className="mt-4 rounded-lg border border-line p-3">
                 <p className="text-xs text-ink-soft">{t("ui_new.matter.reopen_window_hint")}</p>
                 <div className="mt-2">
-                    <PrimaryButton disabled={!pairing || reopen.isPending} onClick={() => {
-                        setReopenResult(null);
-                        reopen.mutate({});
-                    }}>
+                    <PrimaryButton disabled={!pairing || reopen.isPending} onClick={() => reopen.mutate({})}>
                         {t("ui_new.matter.reopen_window_button")}
                     </PrimaryButton>
                 </div>
-                {reopenResult === "ok" && <p className="mt-2 text-sm text-ok-ink">{t("ui_new.matter.reopen_window_success")}</p>}
-                {reopenResult === "failed" && <p role="alert" className="mt-2 text-sm text-alarm-text">{t("ui_new.matter.reopen_window_failed")}</p>}
+                {reopen.isSuccess && <p className="mt-2 text-sm text-ok-ink">{t("ui_new.matter.reopen_window_success")}</p>}
             </div>
 
             <div className="mt-4 grid grid-cols-2 gap-2">

@@ -16,7 +16,7 @@ type EditorProps = PluginPageProps<TariffForm> & {capabilityId: string, stored: 
 const TariffEditor = ({form: {texts, title, info, tariff: spec}, capabilityId, stored, onNext}: EditorProps) => {
     const {t} = useTranslation();
     const send = usePluginAction();
-    const {working, failed, run} = useTask();
+    const {working, failed, run} = useTask({ownText: true});
     const [asked, setAsked] = useState(spec.question === undefined);
     const [highLow, setHighLow] = useState(false);
     // A tariff that already runs can only be replaced from tomorrow on.

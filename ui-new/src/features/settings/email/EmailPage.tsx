@@ -8,6 +8,7 @@ import type {EmailConfig} from "@/models/AllThings";
 import {patchAllThings} from "@/app/allThings";
 import {PrimaryButton} from "@/components/ui/PrimaryButton";
 import {AlertDialog} from "@/components/ui/AlertDialog";
+import {showFailure} from "@/lib/api/failure";
 import {apiQueryClient} from "@/lib/api/openapiClient";
 import {queryClient} from "@/app/queryClient";
 import {PageSkeleton} from "@/app/layout/PageSkeleton";
@@ -26,6 +27,7 @@ const EmailPageContent = () => {
 
     const connectionTest = apiQueryClient.useQuery("get", "/email/test", undefined, {enabled: false, gcTime: 0});
     const save = apiQueryClient.useMutation("put", "/email/settings", {
+        meta: {failed: t("ui_new.email.save_failed")},
         onSuccess: () => {
             queryClient.setQueryData(apiQueryClient.queryOptions("get", "/email/settings").queryKey, emailConfig);
             patchAllThings((current) => ({...current, email: emailConfig}));
@@ -36,9 +38,10 @@ const EmailPageContent = () => {
     const testConnection = async () => {
         const result = await connectionTest.refetch();
         if (result.isError || !result.data) {
-            setStatus("error");
-            setAlertMessage(t("ui_new.email.test_unavailable"));
-        } else if (result.data.result === "AVAILABLE") {
+            showFailure(t("ui_new.email.test_unavailable"), result.error);
+            return;
+        }
+        if (result.data.result === "AVAILABLE") {
             setStatus("success");
             setAlertMessage(t("ui_new.email.test_success"));
         } else {
@@ -53,11 +56,6 @@ const EmailPageContent = () => {
             onSuccess: () => {
                 setStatus("success");
                 setAlertMessage(t("ui_new.email.save_success"));
-                setEmailAlertDialog(true);
-            },
-            onError: () => {
-                setStatus("error");
-                setAlertMessage(t("ui_new.email.save_failed"));
                 setEmailAlertDialog(true);
             }
         });

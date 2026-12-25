@@ -11,6 +11,7 @@ export const DeleteScenario = ({interactionId}: {interactionId: string}) => {
     const navigate = useNavigate();
     const [confirming, setConfirming] = useState(false);
     const remove = apiQueryClient.useMutation("delete", "/interaction/{id}", {
+        meta: {failed: t("ui_new.automation.delete_failed")},
         onSuccess: () => {
             patchAllThings((current) => ({
                 ...current,
@@ -25,7 +26,6 @@ export const DeleteScenario = ({interactionId}: {interactionId: string}) => {
         {!confirming && <PrimaryButton status="error" onClick={() => setConfirming(true)}>{t("ui_new.automation.delete")}</PrimaryButton>}
         {confirming && <>
             <p className="text-sm text-alarm-text">{t("ui_new.automation.delete_confirm")}</p>
-            {remove.isError && <p className="text-sm text-alarm-text" role="alert">{t("ui_new.automation.delete_failed")}</p>}
             <div className="flex flex-col gap-2 sm:flex-row">
                 <PrimaryButton status="error" filled disabled={remove.isPending} onClick={() => remove.mutate({params: {path: {id: interactionId}}})}>{t("ui_new.automation.delete_yes")}</PrimaryButton>
                 <PrimaryButton status="warning" onClick={() => setConfirming(false)}>{t("ui_new.automation.delete_cancel")}</PrimaryButton>

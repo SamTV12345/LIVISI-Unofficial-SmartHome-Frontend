@@ -18,9 +18,11 @@ const FULL_CIRCLE = 360;
 type NumberProperty = "brightness" | "colorTemperature" | "hue" | "saturation";
 
 const useHueSetting = (device: Device, part: HuePart, property: NumberProperty) => {
+    const {t} = useTranslation();
     const capabilityId = hueCapabilityId(device, property, "number", part);
     const setting = useCapabilitySetting({
         capabilityId,
+        failedText: t("ui_new.hue_light.save_failed"),
         namespace: COMMAND_NAMESPACE,
         property,
         serverValue: readHueLightState(device, part)[property],
@@ -43,7 +45,6 @@ const HuePartControl = ({device, part}: {device: Device, part: HuePart}) => {
     const colorTemperature = useHueSetting(device, part, "colorTemperature");
     const hue = useHueSetting(device, part, "hue");
     const saturation = useHueSetting(device, part, "saturation");
-    const settings = [brightness, colorTemperature, hue, saturation];
 
     // A light without a switch of its own is off at brightness 0.
     const isOn = onOff.canSwitch ? onOff.on : brightness.value > 0;
@@ -72,9 +73,6 @@ const HuePartControl = ({device, part}: {device: Device, part: HuePart}) => {
             label={t("ui_new.hue_light.saturation")} shown={`${Math.floor(saturation.value / HUE_SATURATION_MAX * 100)} %`}
             min={0} max={HUE_SATURATION_MAX} value={saturation.value} onChange={saturation.setValue}
         />}
-        {(onOff.failed || settings.some((setting) => setting.failed)) && <p role="alert" className="text-sm text-alarm-text">
-            {t("ui_new.hue_light.save_failed")}
-        </p>}
     </div>;
 };
 

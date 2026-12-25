@@ -11,7 +11,9 @@ type CapabilitySettingOptions = {
     /** The value the controller reported; what is shown while the user is not editing. */
     serverValue: number | undefined,
     transform?: (value: number) => number,
-    debounceMs?: number
+    debounceMs?: number,
+    /** What the toast says when the controller refuses. */
+    failedText: string
 };
 
 /**
@@ -25,18 +27,17 @@ export const useCapabilitySetting = ({
     property,
     serverValue,
     transform = (value) => value,
-    debounceMs = 700
+    debounceMs = 700,
+    failedText
 }: CapabilitySettingOptions) => {
     const [draft, setDraft] = useState<number | undefined>(undefined);
-    const [failed, setFailed] = useState(false);
-    const action = useAction();
+    const action = useAction({failed: failedText});
 
     // Sees the newest props without being a reason to start the timer again.
     const send = useEffectEvent((id: string, value: number) => {
         const sent = transform(value);
         // Whoever went on dragging while the command was under way keeps the newer value.
         const settle = () => setDraft((current) => current === value ? undefined : current);
-        setFailed(false);
         action.mutate(actionRequest({
             id,
             target: CAPABILITY_PREFIX + id,
@@ -48,10 +49,7 @@ export const useCapabilitySetting = ({
                 patchCapabilityState(id, {[property]: sent});
                 settle();
             },
-            onError: () => {
-                setFailed(true);
-                settle();
-            }
+            onError: settle
         });
     });
 
@@ -63,11 +61,7 @@ export const useCapabilitySetting = ({
 
     return {
         value: draft ?? serverValue ?? 0,
-        setValue: (next: number) => {
-            setFailed(false);
-            setDraft(next);
-        },
-        pending: action.isPending,
-        failed
+        setValue: (next: number) => setDraft(next),
+        pending: action.isPending
     };
 };

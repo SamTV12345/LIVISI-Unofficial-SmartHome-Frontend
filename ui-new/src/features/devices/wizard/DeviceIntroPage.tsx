@@ -18,7 +18,7 @@ export const DeviceIntroPage = () => {
     const {entry, language, loading} = useCatalogEntry(deviceId);
     const steps = useStepsBeforeSearch(entry, language);
     const products = apiQueryClient.useQuery("get", "/product");
-    const install = apiQueryClient.useMutation("post", "/product/{product_type}/install");
+    const install = apiQueryClient.useMutation("post", "/product/{product_type}/install", {meta: {failed: t("ui_new.device_wizard.driver_failed")}});
     const [installed, setInstalled] = useState(false);
 
     if (loading) {
@@ -52,7 +52,6 @@ export const DeviceIntroPage = () => {
                 <RichText html={text.intro}/>
                 {needsDriver && <div className="mt-4 space-y-3 rounded-lg border border-warn bg-warn p-3 text-sm text-warn-ink" role="alert">
                     <div>{t("ui_new.device_wizard.driver_needed")}</div>
-                    {install.isError && <div className="text-alarm-text">{t("ui_new.device_wizard.driver_failed")}</div>}
                     <PrimaryButton filled disabled={install.isPending} onClick={installDriver}>
                         {install.isPending ? t("ui_new.device_wizard.driver_installing") : t("ui_new.device_wizard.driver_install")}
                     </PrimaryButton>

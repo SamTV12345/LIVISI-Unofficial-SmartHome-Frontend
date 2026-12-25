@@ -11,6 +11,7 @@ export const RemoveDevice = ({deviceId}: {deviceId: string}) => {
     const navigate = useNavigate();
     const [confirming, setConfirming] = useState(false);
     const remove = apiQueryClient.useMutation("delete", "/device/{id}", {
+        meta: {failed: t("ui_new.remove_device.failed")},
         onSuccess: () => {
             patchAllThings((current) => {
                 const {[deviceId]: _removed, ...devices} = current.devices;
@@ -33,7 +34,6 @@ export const RemoveDevice = ({deviceId}: {deviceId: string}) => {
         {!confirming && <PrimaryButton status="error" onClick={() => setConfirming(true)}>{t("ui_new.remove_device.remove")}</PrimaryButton>}
         {confirming && <>
             <p className="text-sm text-alarm-text">{t("ui_new.remove_device.confirm")}</p>
-            {remove.isError && <p className="text-sm text-alarm-text" role="alert">{t("ui_new.remove_device.failed")}</p>}
             <div className="flex flex-col gap-2 sm:flex-row">
                 <PrimaryButton status="error" filled disabled={remove.isPending} onClick={() => remove.mutate({params: {path: {id: deviceId}}})}>{t("ui_new.remove_device.confirm_button")}</PrimaryButton>
                 <PrimaryButton status="warning" onClick={() => setConfirming(false)}>{t("ui_new.remove_device.cancel")}</PrimaryButton>

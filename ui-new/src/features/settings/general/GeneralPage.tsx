@@ -26,6 +26,7 @@ const GeneralPageContent = () => {
         setDraft({...config, ...change});
     };
     const save = apiQueryClient.useMutation("put", "/home/setup", {
+        meta: {failed: t("ui_new.general.failed")},
         onSuccess: () => {
             queryClient.setQueryData(apiQueryClient.queryOptions("get", "/home/setup").queryKey, {...stored, config});
             setDraft(undefined);
@@ -49,7 +50,6 @@ const GeneralPageContent = () => {
                     {field(t("ui_new.general.living_area"), config.livingArea, (text) => edit({livingArea: parseCount(text)}))}
                     {field(t("ui_new.general.floors"), config.numberOfFloors, (text) => edit({numberOfFloors: parseCount(text)}))}
                     {field(t("ui_new.general.persons"), config.numberOfPersons, (text) => edit({numberOfPersons: parseCount(text)}))}
-                    {save.isError && <p className="text-sm text-alarm-text" role="alert">{t("ui_new.general.failed")}</p>}
                     {saved && <p className="text-sm text-ok-ink" role="status">{t("ui_new.general.saved")}</p>}
                     <PrimaryButton status="success" filled
                                    disabled={save.isPending || !isHomeSetupValid(config) || !isHomeSetupChanged(stored.config, config)}

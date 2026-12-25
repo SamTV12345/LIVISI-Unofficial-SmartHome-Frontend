@@ -170,7 +170,7 @@ describe("HomeKitPage", () => {
 
     const power = page.getByRole("switch", { name: "Switch HomeKit on" });
     await power.click();
-    await expect.element(page.getByRole("alert")).toHaveTextContent("HomeKit could not be switched.");
+    await expect.element(page.getByText("HomeKit could not be switched.", { exact: true })).toBeInTheDocument();
     await expect.element(power).toBeChecked();
   });
 
@@ -181,7 +181,7 @@ describe("HomeKitPage", () => {
 
     await box("Kitchen plug").click();
 
-    await expect.element(page.getByRole("alert")).toHaveTextContent("The selection could not be saved.");
+    await expect.element(page.getByText("The selection could not be saved.", { exact: true })).toBeInTheDocument();
     await expect.element(box("Kitchen plug")).toBeChecked();
   });
 });

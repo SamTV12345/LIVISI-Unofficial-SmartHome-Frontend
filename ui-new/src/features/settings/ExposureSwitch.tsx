@@ -1,4 +1,3 @@
-import {useState} from "react";
 import {useTranslation} from "react-i18next";
 import {Power} from "lucide-react";
 import {ModernSection} from "@/components/ui/ModernSurface";
@@ -18,15 +17,13 @@ type ExposureSwitchProps = {
 /** Switches a bridge to another ecosystem on or off. */
 export const ExposureSwitch = ({protocol, name, active, onSwitched}: ExposureSwitchProps) => {
     const {t} = useTranslation();
-    const [failed, setFailed] = useState(false);
     const path = {params: {path: {protocol}}};
     const change = apiQueryClient.useMutation("put", "/exposure/{protocol}", {
+        meta: {failed: t("ui_new.exposure_switch.failed", {name})},
         onSuccess: async ({enabled}) => {
-            setFailed(false);
             await queryClient.invalidateQueries({queryKey: apiQueryClient.queryOptions("get", "/exposure/{protocol}", path).queryKey});
             onSwitched(enabled);
-        },
-        onError: () => setFailed(true)
+        }
     });
 
     return <ModernSection title={t("ui_new.exposure_switch.title", {name})} icon={<Power size={16}/>}>
@@ -41,6 +38,5 @@ export const ExposureSwitch = ({protocol, name, active, onSwitched}: ExposureSwi
                 onChange={(enabled) => change.mutate({...path, body: {enabled}})}
             />
         </div>
-        {failed && <p role="alert" className="mt-3 text-sm text-alarm-text">{t("ui_new.exposure_switch.failed", {name})}</p>}
     </ModernSection>;
 };

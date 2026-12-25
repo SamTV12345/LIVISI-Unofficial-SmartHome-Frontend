@@ -36,7 +36,7 @@ export const useCapabilities = (deviceId: string): FullCapability[] | undefined 
 
 /** Changes settings of a capability, leaving its others alone. */
 export const useConfigureCapability = () => {
-    const {mutateAsync} = apiQueryClient.useMutation("put", "/capability/{id}/config");
+    const {mutateAsync} = apiQueryClient.useMutation("put", "/capability/{id}/config", {meta: {failed: false}});
     const client = useQueryClient();
     return async (id: string, changes: Record<string, unknown>) => {
         await mutateAsync({params: {path: {id}}, body: changes});

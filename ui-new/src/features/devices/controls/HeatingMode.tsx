@@ -1,4 +1,4 @@
-import {useOptimistic, useState, useTransition} from "react";
+import {useOptimistic, useTransition} from "react";
 import {Check} from "lucide-react";
 import {useTranslation} from "react-i18next";
 import {patchCapabilityState} from "@/app/allThings";
@@ -12,9 +12,8 @@ const MODES = ["Auto", "Manu"] as const;
 /** Whether a radiator follows the heating plan or keeps the temperature that was set by hand. */
 export const HeatingMode = ({device}: {device: Device}) => {
     const {t} = useTranslation();
-    const action = useAction();
+    const action = useAction({failed: t("ui_new.heating_mode.failed")});
     const [pending, startTransition] = useTransition();
-    const [failed, setFailed] = useState(false);
     const capability = device.capabilityState?.find(({state}) => state && "operationMode" in state);
     const reported = (capability?.state as Record<string, {value?: unknown}> | undefined)?.operationMode?.value;
     const [mode, setMode] = useOptimistic(reported);
@@ -22,7 +21,6 @@ export const HeatingMode = ({device}: {device: Device}) => {
 
     const choose = (next: string) => startTransition(async () => {
         setMode(next);
-        setFailed(false);
         try {
             await action.mutateAsync(actionRequest({
                 id: capability.id,
@@ -33,7 +31,7 @@ export const HeatingMode = ({device}: {device: Device}) => {
             }));
             patchCapabilityState(capability.id, {operationMode: next});
         } catch {
-            startTransition(() => setFailed(true));
+            // Told by a toast; thrown on, it would end in the error page.
         }
     });
 
@@ -51,6 +49,5 @@ export const HeatingMode = ({device}: {device: Device}) => {
                 </label>
             ))}
         </div>
-        {failed && <p role="alert" className="mt-2 text-sm text-alarm-text">{t("ui_new.heating_mode.failed")}</p>}
     </fieldset>;
 };

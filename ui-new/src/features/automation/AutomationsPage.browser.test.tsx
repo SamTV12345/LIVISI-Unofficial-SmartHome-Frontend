@@ -45,7 +45,7 @@ describe("AutomationsPage", () => {
         worker.use(http.put("/interaction/:id", () => new HttpResponse("no", {status: 502})));
         show([automation("a", "Flur Licht")]);
         await userEvent.click(theSwitch("Flur Licht"));
-        await expect.element(page.getByRole("alert")).toBeInTheDocument();
+        await expect.element(page.getByText("Szenario konnte nicht gespeichert werden.", {exact: true})).toBeInTheDocument();
         await expect.element(theSwitch("Flur Licht")).toBeChecked();
     });
 

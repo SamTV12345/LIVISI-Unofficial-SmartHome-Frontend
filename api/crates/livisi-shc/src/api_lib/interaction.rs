@@ -1,7 +1,11 @@
-use crate::api_lib::ApiError;
+use crate::api_lib::{ApiError, accepted_json};
 use crate::client::ShcClient;
 use livisi_home::domain::interaction::*;
+use livisi_home::domain::livisi_response_type::ErrorConstruct;
 use serde_json::{Value, json};
+
+/// Unsupported request, entity not found, invalid action, unsupported action.
+const UNKNOWN_WAY: [i32; 4] = [1007, 3000, 4000, 4003];
 
 #[derive(Clone)]
 pub struct Interaction {
@@ -42,78 +46,44 @@ impl Interaction {
         &self,
         id: String,
         interaction_data: Value,
-    ) -> Result<Value, String> {
+    ) -> Result<Value, ApiError> {
         let api_client = self.client.http();
 
         let response = api_client
             .put(self.base_url.clone() + "/" + &id)
             .json(&interaction_data)
             .send()
-            .await
-            .map_err(|err| format!("Could not update interaction: {}", err))?;
-
-        let status = response.status();
-        let text = response
-            .text()
-            .await
-            .map_err(|err| format!("Could not read interaction update response: {}", err))?;
-
-        if !status.is_success() {
-            return Err(format!(
-                "Interaction update failed with status {}: {}",
-                status, text
-            ));
-        }
-
-        serde_json::from_str::<Value>(&text)
-            .map_err(|err| format!("Could not parse interaction update response JSON: {}", err))
+            .await?;
+        accepted_json("Interaction update", response).await
     }
 
     /// Creates a scenario; the controller answers with it, including its id.
-    pub async fn create_interaction(&self, interaction_data: Value) -> Result<Value, String> {
+    pub async fn create_interaction(&self, interaction_data: Value) -> Result<Value, ApiError> {
         let response = self
             .client
             .http()
             .post(self.base_url.clone())
             .json(&interaction_data)
             .send()
-            .await
-            .map_err(|err| format!("Could not create interaction: {}", err))?;
-        Self::json_or_error("Interaction creation", response).await
+            .await?;
+        accepted_json("Interaction creation", response).await
     }
 
-    pub async fn delete_interaction(&self, id: String) -> Result<Value, String> {
+    pub async fn delete_interaction(&self, id: String) -> Result<Value, ApiError> {
         let response = self
             .client
             .http()
             .delete(self.base_url.clone() + "/" + &id)
             .send()
-            .await
-            .map_err(|err| format!("Could not delete interaction: {}", err))?;
-        Self::json_or_error("Interaction deletion", response).await
+            .await?;
+        accepted_json("Interaction deletion", response).await
     }
 
-    /// The controller answers with the scenario (or nothing); an error status is an error.
-    async fn json_or_error(what: &str, response: reqwest::Response) -> Result<Value, String> {
-        let status = response.status();
-        let text = response
-            .text()
-            .await
-            .map_err(|err| format!("Could not read the answer of {what}: {err}"))?;
-        if !status.is_success() {
-            return Err(format!("{what} failed with status {status}: {text}"));
-        }
-        if text.trim().is_empty() {
-            return Ok(Value::Null);
-        }
-        serde_json::from_str::<Value>(&text)
-            .map_err(|err| format!("Could not parse the answer of {what}: {err}"))
-    }
-
-    pub async fn trigger_interaction(&self, id: String) -> Result<Value, String> {
+    pub async fn trigger_interaction(&self, id: String) -> Result<Value, ApiError> {
         let api_client = self.client.http();
 
         let mut errors: Vec<String> = Vec::new();
+        let mut refusals: Vec<ErrorConstruct> = Vec::new();
 
         let direct_candidates = vec![
             self.base_url.clone() + "/" + &id + "/trigger",
@@ -131,6 +101,7 @@ impl Interaction {
                             "raw": text
                         })));
                     }
+                    refusals.extend(serde_json::from_str::<ErrorConstruct>(&text));
                     errors.push(format!(
                         "POST {} failed with {}: {}",
                         endpoint, status, text
@@ -192,7 +163,7 @@ impl Interaction {
                             "raw": text
                         })));
                     }
-
+                    refusals.extend(serde_json::from_str::<ErrorConstruct>(&text));
                     errors.push(format!(
                         "POST {} with payload {} failed with {}: {}",
                         action_endpoint, payload, status, text
@@ -207,6 +178,16 @@ impl Interaction {
             }
         }
 
-        Err(errors.join(" | "))
+        // Most of the tries only show that the controller does not know that way; the first one that
+        // was understood and refused has the reason.
+        let reason = refusals
+            .iter()
+            .position(|refusal| !UNKNOWN_WAY.contains(&refusal.errorcode))
+            .unwrap_or(0);
+        if reason < refusals.len() {
+            log::warn!("Could not trigger the interaction: {}", errors.join(" | "));
+            return Err(ApiError::Refused(refusals.swap_remove(reason)));
+        }
+        Err(ApiError::Status(errors.join(" | ")))
     }
 }

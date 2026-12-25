@@ -201,8 +201,7 @@ async fn usb_storage_status_and_unmount() {
 async fn email_settings_roundtrip_keeps_every_field() {
     let (mock, _, api) = connected().await;
     let settings = api.email.get_email_settings().await.unwrap();
-    let status = api.email.update_email_settings(&settings).await.unwrap();
-    assert_eq!(status, 204);
+    api.email.update_email_settings(&settings).await.unwrap();
     assert_eq!(
         mock.email(),
         serde_json::to_value(&settings).unwrap(),
@@ -276,16 +275,13 @@ async fn messages_can_be_read_marked_and_deleted() {
         id
     );
 
-    let marked = api
-        .messages
+    api.messages
         .update_mesage_read(id.clone(), MessageRead { read: true })
         .await
         .unwrap();
-    assert!(marked.status().is_success());
     assert_eq!(mock.messages()[0]["read"], true);
 
-    let deleted = api.messages.delete_message_by_id(id).await.unwrap();
-    assert!(deleted.status().is_success());
+    api.messages.delete_message_by_id(id).await.unwrap();
     assert_eq!(mock.messages().len(), 5);
     mock.assert_clean();
 }
@@ -331,7 +327,7 @@ async fn updating_an_interaction_reports_upstream_failures() {
         .update_interaction_by_id("x".into(), json!({"id": "x"}))
         .await
         .unwrap_err();
-    assert!(err.contains("500"), "{err}");
+    assert!(err.to_string().contains("1000"), "{err}");
 }
 
 #[tokio::test]

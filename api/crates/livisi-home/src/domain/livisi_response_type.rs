@@ -1,4 +1,5 @@
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
+use serde_json::Value;
 use std::fmt::{Display, Formatter};
 
 #[derive(Serialize, Deserialize, Debug)]
@@ -8,11 +9,34 @@ pub enum LivisResponseType<T> {
     Err(ErrorConstruct),
 }
 
-#[derive(Default, Serialize, Deserialize, Debug)]
+/// The one shape in which the controller says why it refused something.
+#[derive(Default, Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
 pub struct ErrorConstruct {
     pub errorcode: i32,
+    #[serde(default, deserialize_with = "text_or_empty")]
     pub description: String,
+    #[serde(default, deserialize_with = "texts")]
     pub messages: Vec<String>,
+}
+
+fn text_or_empty<'de, D: Deserializer<'de>>(deserializer: D) -> Result<String, D::Error> {
+    Ok(Option::<String>::deserialize(deserializer)?.unwrap_or_default())
+}
+
+/// Whatever else than a text is in the list is kept as JSON: a reason must never hide the error code.
+fn texts<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Vec<String>, D::Error> {
+    let messages = match Value::deserialize(deserializer)? {
+        Value::Null => Vec::new(),
+        Value::Array(messages) => messages,
+        message => vec![message],
+    };
+    Ok(messages
+        .into_iter()
+        .map(|message| match message {
+            Value::String(text) => text,
+            other => other.to_string(),
+        })
+        .collect())
 }
 
 impl Display for ErrorConstruct {

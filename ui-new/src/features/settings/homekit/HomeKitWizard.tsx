@@ -13,8 +13,7 @@ type HomeKitWizardProps = {
     devices: HomeKitDevice[],
     onToggle: (device: HomeKitDevice, selected: boolean) => void,
     busy: boolean,
-    pairing: Pairing | null | undefined,
-    failed: boolean
+    pairing: Pairing | null | undefined
 };
 
 const StepIndicator = ({current}: {current: WizardStep}) => {
@@ -37,12 +36,11 @@ const StepIndicator = ({current}: {current: WizardStep}) => {
 };
 
 /** The first set-up in three steps: choose devices, pair Apple Home, done. */
-export const HomeKitWizard = ({step, onStep, onFinish, devices, onToggle, busy, pairing, failed}: HomeKitWizardProps) => {
+export const HomeKitWizard = ({step, onStep, onFinish, devices, onToggle, busy, pairing}: HomeKitWizardProps) => {
     const {t} = useTranslation();
     const chosen = selectedCount(devices);
     return <div className="space-y-4">
         <StepIndicator current={step}/>
-        {failed && <p role="alert" className="text-sm text-alarm-text">{t("ui_new.homekit.change_failed")}</p>}
 
         {step === "devices" && <ModernSection title={t("ui_new.homekit.step_devices_title")} description={t("ui_new.homekit.step_devices_description")}>
             <HomeKitDeviceList devices={devices} onToggle={onToggle} busy={busy}/>

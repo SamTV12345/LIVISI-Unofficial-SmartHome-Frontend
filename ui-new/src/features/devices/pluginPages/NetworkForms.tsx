@@ -1,7 +1,7 @@
 import {type FormEvent, useEffect, useState} from "react";
 import {Notice} from "@/components/ui/Notice";
 import {Input} from "@/components/ui/TextInput";
-import {NextButton, PageCard, SaveFailed, useTask, Working} from "@/features/devices/pluginPages/parts";
+import {NextButton, PageCard, useTask, Working} from "@/features/devices/pluginPages/parts";
 import {propertyOf, succeeded, toProduct, usePluginAction} from "@/features/devices/pluginPages/pluginAction";
 import type {GatewayIpForm, PluginPageProps} from "@/features/devices/pluginPages/pluginForm";
 import {useCapabilities, useConfigureCapability} from "@/features/devices/pluginPages/useCapabilities";
@@ -29,7 +29,7 @@ const IpInput = ({value, label, onChange}: {value: string, label: string, onChan
 /** Where the manufacturer's own gateway is; its driver on the controller checks the address. */
 export const GatewayIpPage = ({form: {texts, product, read, write, param}, onNext}: PluginPageProps<GatewayIpForm>) => {
     const send = usePluginAction();
-    const {working, failed, run} = useTask();
+    const {working, failed, run} = useTask({ownText: true});
     const [draft, setIp] = useState<string | undefined>(undefined);
     const [known, setKnown] = useState("");
     const ip = draft ?? known;
@@ -60,7 +60,7 @@ type CameraResult = {model: string, serial: string};
 /** Signs in to the camera with its address and password, then shows which one answered. */
 export const CameraPage = ({form: {texts}, onChange, onNext}: PluginPageProps) => {
     const send = usePluginAction();
-    const {working, run} = useTask();
+    const {working, run} = useTask({ownText: true});
     const [ip, setIp] = useState("");
     const [password, setPassword] = useState("");
     const [wrong, setWrong] = useState<"ip" | "password" | "both" | undefined>(undefined);
@@ -112,7 +112,7 @@ export const CameraPage = ({form: {texts}, onChange, onNext}: PluginPageProps) =
 /** Pairs the controller with the gateway of the heating: its address, unless the controller found it, then the login. */
 export const HeatingPairingPage = ({form: {texts}, onNext}: PluginPageProps) => {
     const send = usePluginAction();
-    const {working, failed, run, forget} = useTask();
+    const {working, failed, run, forget} = useTask({ownText: true});
     const [searched, setSearched] = useState(false);
     const [ip, setIp] = useState("");
     const [reached, setReached] = useState(false);
@@ -189,7 +189,7 @@ export const HeatingPairingPage = ({form: {texts}, onNext}: PluginPageProps) => 
 export const MacAddressPage = ({form: {texts}, deviceId, onNext}: PluginPageProps) => {
     const capabilityId = useCapabilities(deviceId)?.[0]?.id;
     const configure = useConfigureCapability();
-    const {working, failed, run} = useTask();
+    const {working, run} = useTask();
     const [mac, setMac] = useState("");
 
     if (!capabilityId || working) {
@@ -202,7 +202,6 @@ export const MacAddressPage = ({form: {texts}, deviceId, onNext}: PluginPageProp
         }))}>
             <Input aria-label={texts.MacAddressTitleTag} autoComplete="off" placeholder="00:1A:2B:3C:4D:5E" value={mac} onChange={(event) => setMac(formatMac(event.target.value))}/>
             <p className="text-sm text-ink-soft">{texts.SettingsTag}</p>
-            {failed && <SaveFailed/>}
             <NextButton disabled={mac.length !== 17}/>
         </form>
     </PageCard>;

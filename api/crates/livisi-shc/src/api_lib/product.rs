@@ -1,4 +1,4 @@
-use crate::api_lib::ApiError;
+use crate::api_lib::{ApiError, accepted};
 use crate::client::ShcClient;
 use serde_json::Value;
 
@@ -27,24 +27,15 @@ impl Product {
     }
 
     /// Installs a driver (product) on the controller, like the original app: `GET /product/add/<type>`.
-    pub async fn install_product(&self, product_type: &str) -> Result<Value, String> {
+    pub async fn install_product(&self, product_type: &str) -> Result<Value, ApiError> {
         let response = self
             .client
             .http()
             .get(format!("{}/add/{}", self.base_url, product_type))
             .headers(self.client.auth_headers())
             .send()
-            .await
-            .map_err(|err| format!("Could not install the driver: {}", err))?;
-        let status = response.status();
-        let text = response.text().await.map_err(|err| {
-            format!("Could not read the answer of the driver installation: {err}")
-        })?;
-        if !status.is_success() {
-            return Err(format!(
-                "Driver installation failed with status {status}: {text}"
-            ));
-        }
+            .await?;
+        let text = accepted("Driver installation", response).await?;
         if text.trim().is_empty() {
             return Ok(Value::Null);
         }

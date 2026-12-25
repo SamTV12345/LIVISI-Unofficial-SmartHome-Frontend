@@ -1,7 +1,6 @@
 import {useActionState} from "react";
 import {useNavigate} from "react-router-dom";
 import {useTranslation} from "react-i18next";
-import {Notice} from "@/components/ui/Notice";
 import {SubmitButton} from "@/components/ui/SubmitButton";
 import {FIELD, Input} from "@/components/ui/TextInput";
 import {apiQueryClient} from "@/lib/api/openapiClient";
@@ -18,7 +17,7 @@ export const NewScenario = () => {
     const {t} = useTranslation();
     const navigate = useNavigate();
     const catalog = buildCapabilityCatalog(useAllThings());
-    const create = apiQueryClient.useMutation("post", "/interaction");
+    const create = apiQueryClient.useMutation("post", "/interaction", {meta: {failed: t("ui_new.automation.new_failed")}});
 
     // The state is what was typed when it failed, so that nobody has to type it again.
     const [failed, submit] = useActionState<FailedDraft | undefined, FormData>(async (_previous, form) => {
@@ -49,6 +48,5 @@ export const NewScenario = () => {
             </select>
         </label>
         <SubmitButton className="sm:w-auto">{t("ui_new.automation.new_create")}</SubmitButton>
-        {failed && <Notice tone="alarm" className="basis-full">{t("ui_new.automation.new_failed")}</Notice>}
     </form>;
 };

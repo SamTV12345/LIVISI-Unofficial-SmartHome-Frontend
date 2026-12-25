@@ -1,8 +1,8 @@
 import {type ReactNode, useState} from "react";
 import {Loader2} from "lucide-react";
 import {useTranslation} from "react-i18next";
-import {Notice} from "@/components/ui/Notice";
 import {PrimaryButton} from "@/components/ui/PrimaryButton";
+import {showFailure} from "@/lib/api/failure";
 
 export const PageCard = ({title, children}: {title?: string, children: ReactNode}) =>
     <section className="space-y-4 rounded-2xl bg-surface p-5 md:p-6">
@@ -24,24 +24,25 @@ export const NextButton = ({disabled, onClick}: {disabled?: boolean, onClick?: (
     return <PrimaryButton filled type={onClick ? "button" : "submit"} disabled={disabled} onClick={onClick}>{t("ui_new.device_wizard.next")}</PrimaryButton>;
 };
 
-/** Runs something on the controller and remembers whether it is under way or was refused. */
-export const useTask = () => {
+/**
+ * Runs something on the controller and remembers whether it is under way or was refused. A toast says so and why;
+ * with `ownText` the page itself says what to correct when the answer is no.
+ */
+export const useTask = ({ownText = false}: {ownText?: boolean} = {}) => {
+    const {t} = useTranslation();
     const [state, setState] = useState<"idle" | "working" | "failed">("idle");
     const run = async (task: () => Promise<boolean | void>) => {
         setState("working");
         try {
             const accepted = await task();
             setState(accepted === false ? "failed" : "idle");
-        } catch {
+            if (accepted === false && !ownText) showFailure(t("ui_new.plugin_page.refused"), undefined);
+        } catch (error) {
             setState("failed");
+            showFailure(t("ui_new.plugin_page.refused"), error);
         }
     };
     return {working: state === "working", failed: state === "failed", run, forget: () => setState("idle")};
-};
-
-export const SaveFailed = () => {
-    const {t} = useTranslation();
-    return <Notice tone="alarm">{t("ui_new.plugin_page.refused")}</Notice>;
 };
 
 /** A setting that could not be stored must not keep the device from being finished. */

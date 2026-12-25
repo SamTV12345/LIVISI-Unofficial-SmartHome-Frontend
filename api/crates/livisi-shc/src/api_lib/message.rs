@@ -1,7 +1,6 @@
-use crate::api_lib::ApiError;
+use crate::api_lib::{ApiError, accepted};
 use crate::client::ShcClient;
 use livisi_home::domain::message::*;
-use reqwest::Response;
 
 #[derive(Clone)]
 pub struct Message {
@@ -34,25 +33,29 @@ impl Message {
         crate::api_lib::parse_json::<MessageResponse>(response).await
     }
 
-    pub async fn delete_message_by_id(&self, message_id: String) -> Result<Response, ApiError> {
+    pub async fn delete_message_by_id(&self, message_id: String) -> Result<(), ApiError> {
         let api_client = self.client.http();
-        Ok(api_client
+        let response = api_client
             .delete(self.base_url.clone() + &format!("/{}", message_id))
             .send()
-            .await?)
+            .await?;
+        accepted("Deleting the message", response).await?;
+        Ok(())
     }
 
     pub async fn update_mesage_read(
         &self,
         message_id: String,
         read: MessageRead,
-    ) -> Result<Response, ApiError> {
+    ) -> Result<(), ApiError> {
         let api_client = self.client.http();
 
-        Ok(api_client
+        let response = api_client
             .put(self.base_url.clone() + &format!("/{}", message_id))
             .json(&read)
             .send()
-            .await?)
+            .await?;
+        accepted("Changing the message", response).await?;
+        Ok(())
     }
 }

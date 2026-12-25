@@ -87,7 +87,7 @@ export const EncryptionKeyPage = ({form: {texts, usage}, refused, onChange, onNe
 /** The key code of the door lock's own app; the lock confirms it through a changed configuration. */
 export const LockCodePage = ({form: {texts}, deviceId, onNext}: PluginPageProps) => {
     const send = usePluginAction();
-    const {working, failed, run} = useTask();
+    const {working, failed, run} = useTask({ownText: true});
     const [code, setCode] = useState("");
     const [sent, setSent] = useState(false);
 
@@ -142,7 +142,7 @@ export const LockPinPage = ({form: {texts}, deviceId, onNext, onFinish}: PluginP
     const send = usePluginAction();
     const configure = useConfigureCapability();
     const lock = useCapabilities(deviceId)?.find((capability) => capability.type === "DoorLock");
-    const {working, failed, run} = useTask();
+    const {working, failed, run} = useTask({ownText: true});
     const [step, setStep] = useState<"question" | "skipping" | "pin">("question");
     const [pin, setPin] = useState("");
 

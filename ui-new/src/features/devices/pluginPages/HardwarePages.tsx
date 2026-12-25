@@ -7,7 +7,7 @@ import {Input} from "@/components/ui/TextInput";
 import {useAllThings} from "@/app/allThings";
 import {subscribeToSocketMessages} from "@/app/realtime/socketMessages";
 import type {SocketMessage} from "@/models/SocketMessage";
-import {GoOnWithout, NextButton, PageCard, SaveFailed, useTask, Working} from "@/features/devices/pluginPages/parts";
+import {GoOnWithout, NextButton, PageCard, useTask, Working} from "@/features/devices/pluginPages/parts";
 import {usePluginAction} from "@/features/devices/pluginPages/pluginAction";
 import type {PluginPageProps} from "@/features/devices/pluginPages/pluginForm";
 import {type FullCapability, useCapabilities, useConfigureCapability} from "@/features/devices/pluginPages/useCapabilities";
@@ -25,7 +25,7 @@ const SHORTEST_WAY_S = 5;
 export const SirenTestPage = ({form: {texts}, deviceId, onNext}: PluginPageProps) => {
     const send = usePluginAction();
     const siren = useCapabilities(deviceId)?.find((capability) => capability.type === "SirenActuator");
-    const {working, failed, run} = useTask();
+    const {working, run} = useTask();
 
     if (!siren) {
         return <Working/>;
@@ -41,7 +41,6 @@ export const SirenTestPage = ({form: {texts}, deviceId, onNext}: PluginPageProps
         })}>
             <Volume2 size={20} aria-hidden/>{texts.PlaySoundButtonTag}
         </PrimaryButton>
-        {failed && <SaveFailed/>}
         <NextButton onClick={() => onNext()}/>
     </PageCard>;
 };
@@ -63,7 +62,7 @@ type CalibrationStep = "intro" | "starting" | "raise" | "lower" | "raiseAgain" |
 const Calibration = ({texts, capability, onNext, onFinish}: {texts: Record<string, string>, capability: FullCapability, onNext: () => void, onFinish: () => void}) => {
     const send = usePluginAction();
     const configure = useConfigureCapability();
-    const {working, failed, run} = useTask();
+    const {working, run} = useTask();
     const [step, setStep] = useState<CalibrationStep>("intro");
     const [unsuccessful, setUnsuccessful] = useState(false);
     const [down, setDown] = useState<number | undefined>(undefined);
@@ -153,13 +152,11 @@ const Calibration = ({texts, capability, onNext, onFinish}: {texts: Record<strin
         return working ? <Working>{texts.FinishingCalibration}</Working> : <PageCard title={texts.Done}>
             <p>{up} {texts.SecondsTag} {texts.RaiseTime}</p>
             <p>{down} {texts.SecondsTag} {texts.LowerTime}</p>
-            {failed && <SaveFailed/>}
             <NextButton onClick={finish}/>
         </PageCard>;
     }
     return <PageCard title={[texts.Calibration, unsuccessful && texts.Unsuccessful].filter(Boolean).join(" ")}>
         <p>{texts.CalibrationIntro}</p>
-        {failed && <SaveFailed/>}
         <PrimaryButton filled onClick={start}>{unsuccessful ? texts.RepeatCalibration : texts.StartCalibration}</PrimaryButton>
         <PrimaryButton onClick={onFinish}>{texts.SkipCalibration}</PrimaryButton>
     </PageCard>;
@@ -209,7 +206,6 @@ export const FeedInLimitPage = ({form: {texts}, onNext}: PluginPageProps) => {
                 {texts.SetFeedInPercentageTitle} ({texts.FeedInPercentageTag})
                 <Input className="mt-2" inputMode="numeric" value={percent} maxLength={3} onChange={(event) => setPercent(event.target.value.replace(/\D/g, ""))}/>
             </label>
-            {failed && <SaveFailed/>}
             <NextButton disabled={!valid}/>
         </form>
         {failed && <GoOnWithout onNext={onNext}/>}
