@@ -6,8 +6,10 @@ use livisi_home::domain::capability::{
 };
 use livisi_home::domain::device::{DeviceResponse, DeviceStateResponse};
 use livisi_home::domain::email::{EmailAPI, EmailResponse};
+use livisi_home::domain::energy::{EnergyPoint, EnergyQuery};
 use livisi_home::domain::hash::HashResponse;
 use livisi_home::domain::home_setup::HomeSetupResponse;
+use livisi_home::domain::image::CameraImage;
 use livisi_home::domain::interaction::InteractionResponse;
 use livisi_home::domain::livisi_response_type::LivisResponseType;
 use livisi_home::domain::local_token::LocalTokenResponse;
@@ -297,6 +299,31 @@ impl Controller for ShcController {
         action: ActionPost,
     ) -> ControllerResult<LivisResponseType<ActionPostResponse>> {
         self.api.action.post_action(action).await.map_err(failed)
+    }
+
+    async fn energy_history(&self, query: &EnergyQuery) -> ControllerResult<Vec<EnergyPoint>> {
+        self.api.energy.history(query).await.map_err(failed)
+    }
+
+    async fn images(
+        &self,
+        camera: &str,
+        page: u32,
+        page_size: u32,
+    ) -> ControllerResult<Vec<CameraImage>> {
+        self.api
+            .images
+            .list(camera, page, page_size)
+            .await
+            .map_err(failed)
+    }
+
+    async fn image(&self, id: &str) -> ControllerResult<CameraImage> {
+        self.api.images.get(id).await.map_err(failed)
+    }
+
+    async fn delete_image(&self, id: &str) -> ControllerResult<()> {
+        self.api.images.delete(id).await.map_err(failed)
     }
 
     async fn email_settings(&self) -> ControllerResult<EmailAPI> {

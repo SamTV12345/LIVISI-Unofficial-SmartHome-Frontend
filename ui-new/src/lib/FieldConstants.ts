@@ -36,7 +36,22 @@ export const BEWEGUNGSMELDER_OUTDOOR = "WMDO"
 // (brightness, colorTemperature, hue, saturation) are known, their value ranges and the on/off state of OnOffLight are not.
 export const HUE_LIGHT_TYPES = ["OnOffLight", "DimmableLight", "ColorTemperatureLight", "ColorLight", "ExtendedColorLight", "Luminaire"]
 
-export const TYPES = [WANDSENDER, ZWISCHENSTECKER, HEATING, RADIATOR_THERMOSTAT, ZWISCHENSTECKER_OUTDOOR, FENSTERKONTAKT, RAUCHMELDER, LICHTSCHALTER, LICHTSCHALTER_2, DIMMER, ROLLLADEN, BEWEGUNGSMELDER, BEWEGUNGSMELDER_OUTDOOR, ...HUE_LIGHT_TYPES]
+/** The rarer devices of the controller's own radio: wall thermostats, push buttons, floor heating, siren … */
+export const FURTHER_COSIP_TYPES = ["RST2", "WRT", "PSD", "PSR", "ISC2", "BRC8", "FSC8", "SIR", "WSD"]
+
+/** What the drivers of other manufacturers and the services on the controller add. */
+export const PARTNER_TYPES = [
+    "BT-LLB", "BT-PSS", "BT-RGB", "BT-RST", "BT-WDS", "BT-WDSS", "BT-WMD", "BT-WS", "BT-WSD",
+    "BaseModule", "IndoorModule", "OutdoorModule", "RainModule", "WindModule",
+    "Dishwasher", "TumbleDryer", "WashingMachine",
+    "ENTR", "GarageDoor", "MowerDevice", "iMOW", "SmartCam", "EasyHomeControl",
+    "AnalogMeter", "SmartMeter", "GenerationMeter", "TwoWayMeter", "EnergyMeter", "Inverter",
+    "Storage", "StorageBasic", "StorageClassic", "StorageExtended",
+    "WakeOnLan", "HTTPRequest"
+]
+
+export const TYPES = [WANDSENDER, ZWISCHENSTECKER, HEATING, RADIATOR_THERMOSTAT, ZWISCHENSTECKER_OUTDOOR, FENSTERKONTAKT, RAUCHMELDER, LICHTSCHALTER, LICHTSCHALTER_2, DIMMER, ROLLLADEN, BEWEGUNGSMELDER, BEWEGUNGSMELDER_OUTDOOR, ...HUE_LIGHT_TYPES,
+    ...FURTHER_COSIP_TYPES, ...PARTNER_TYPES]
 
 export const LOCATION_ENDPOINT = '/location'
 

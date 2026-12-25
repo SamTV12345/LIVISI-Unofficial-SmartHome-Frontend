@@ -212,6 +212,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/energy-history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_energy_history_doc"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/events/deliveries": {
         parameters: {
             query?: never;
@@ -335,6 +351,38 @@ export interface paths {
         put: operations["put_home_setup_doc"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_camera_images_doc"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/image/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_camera_image_doc"];
+        put?: never;
+        post?: never;
+        delete: operations["delete_camera_image_doc"];
         options?: never;
         head?: never;
         patch?: never;
@@ -848,6 +896,14 @@ export interface components {
         };
         /** @enum {string} */
         AuthModeDoc: "none" | "basic" | "oidc";
+        CameraImageDoc: {
+            /** @description The picture as a `data:` address; none if the controller has lost it. */
+            data?: string | null;
+            /** @description The scenario that asked for it, if there was one. */
+            description?: string | null;
+            id: string;
+            timestamp: string;
+        };
         CapabilityHistoryDoc: {
             dataName: string;
             dataValue: string;
@@ -896,6 +952,19 @@ export interface components {
         };
         EmailTestDoc: {
             result: string;
+        };
+        EnergyPointDoc: {
+            /**
+             * Format: double
+             * @description In euros, if there is a tariff.
+             */
+            cost?: number | null;
+            time: string;
+            /**
+             * Format: double
+             * @description kWh for energy, W for power, Wh or % for a battery.
+             */
+            value: number;
         };
         EventDeliveryDoc: {
             aggregateId: string;
@@ -1678,6 +1747,46 @@ export interface operations {
             };
         };
     };
+    get_energy_history_doc: {
+        parameters: {
+            query: {
+                /** @description energy, power or storage */
+                kind: string;
+                /** @description supply, feedin, generation, selfconsumption, twoway or chargedischarge; not for storage */
+                flow?: string;
+                /** @description fifteenminutes, day, month or year; for energy only */
+                step?: string;
+                /** @description The meter's id or the device's serial number */
+                meter: string;
+                /** @description RFC 3339 */
+                start: string;
+                /** @description RFC 3339 */
+                end: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The values in the order of time */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnergyPointDoc"][];
+                };
+            };
+            /** @description Not a valid question */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     get_event_deliveries_doc: {
         parameters: {
             query?: {
@@ -1949,6 +2058,82 @@ export interface operations {
         responses: {
             /** @description Setup of the home written */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_camera_images_doc: {
+        parameters: {
+            query: {
+                /** @description Id of the camera's capability */
+                camera: string;
+                /** @description From 1, with 12 pictures each */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Small pictures, the newest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CameraImageDoc"][];
+                };
+            };
+            /** @description No valid id */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_camera_image_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id of the picture */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The picture in full size */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CameraImageDoc"];
+                };
+            };
+        };
+    };
+    delete_camera_image_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id of the picture */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };

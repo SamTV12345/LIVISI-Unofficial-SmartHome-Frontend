@@ -1,4 +1,7 @@
-import {Blinds, CircleDot, DoorClosed, DoorOpen, Heater, Lightbulb, Plug, Radar, Siren, Thermometer, ToggleRight, type LucideIcon} from "lucide-react";
+import {
+    BatteryCharging, Blinds, Bot, Cctv, CircleDot, CloudSun, DoorClosed, DoorOpen, Flame, Gauge, Heater, Lightbulb, Lock, LockOpen, Plug, Power, Radar,
+    Router, Siren, Thermometer, ToggleRight, Vibrate, Warehouse, WashingMachine, type LucideIcon
+} from "lucide-react";
 import {booleanState, climateOf, isOn, kindOf, problemOf, type DeviceKind} from "@/features/devices/deviceModel";
 import {iconOfUse} from "@/features/devices/deviceUseIcons";
 import {cn} from "@/lib/utils";
@@ -15,7 +18,20 @@ const ICONS: Record<DeviceKind, LucideIcon> = {
     contact: DoorClosed,
     motion: Radar,
     smoke: Siren,
-    remote: CircleDot
+    remote: CircleDot,
+    siren: Siren,
+    lock: Lock,
+    garage: Warehouse,
+    mower: Bot,
+    appliance: WashingMachine,
+    weather: CloudSun,
+    meter: Gauge,
+    storage: BatteryCharging,
+    boiler: Flame,
+    camera: Cctv,
+    shock: Vibrate,
+    trigger: Power,
+    helper: Router
 };
 
 /** The colour says how the device is: a problem first, then heating, then on. */
@@ -37,12 +53,19 @@ type DeviceIconProps = {
 /** Doors keep the picture that shows whether they are open; the radiators and room climates have no use to choose. */
 const pictureOf = (device: Device, kind: DeviceKind): LucideIcon | undefined => {
     const chosen = device.tags && iconOfUse(device.tags);
-    return kind === "climate" || kind === "radiator" || (kind === "contact" && chosen === DoorClosed) ? undefined : chosen;
+    return kind === "climate" || kind === "radiator" || kind === "lock" || (kind === "contact" && chosen === DoorClosed) ? undefined : chosen;
+};
+
+/** An open door looks open. */
+const openPictureOf = (device: Device, kind: DeviceKind): LucideIcon | undefined => {
+    if (kind === "contact" && booleanState(device, "isOpen")?.value) return DoorOpen;
+    if (kind === "lock" && booleanState(device, "lockState")?.value === false) return LockOpen;
+    return undefined;
 };
 
 export const DeviceIcon = ({device, on = isOn(device), className}: DeviceIconProps) => {
     const kind = kindOf(device);
-    const Icon = pictureOf(device, kind) ?? (kind === "contact" && booleanState(device, "isOpen")?.value ? DoorOpen : ICONS[kind]);
+    const Icon = pictureOf(device, kind) ?? openPictureOf(device, kind) ?? ICONS[kind];
     return <span aria-hidden className={cn("grid size-10 shrink-0 place-items-center rounded-xl", toneOf(device, on), className)}>
         <Icon size={22} strokeWidth={1.8}/>
     </span>;

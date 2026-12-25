@@ -8,8 +8,10 @@ use crate::domain::action::{ActionPost, ActionPostResponse};
 use crate::domain::capability::{CapabilityResponse, CapabilityStateResponse, CapabilityTempData};
 use crate::domain::device::{DeviceResponse, DeviceStateResponse};
 use crate::domain::email::{EmailAPI, EmailResponse};
+use crate::domain::energy::{EnergyPoint, EnergyQuery};
 use crate::domain::hash::HashResponse;
 use crate::domain::home_setup::HomeSetupResponse;
+use crate::domain::image::CameraImage;
 use crate::domain::interaction::InteractionResponse;
 use crate::domain::livisi_response_type::{ErrorConstruct, LivisResponseType};
 use crate::domain::local_token::LocalTokenResponse;
@@ -137,6 +139,19 @@ pub trait Controller: Send + Sync {
         &self,
         action: ActionPost,
     ) -> ControllerResult<LivisResponseType<ActionPostResponse>>;
+
+    /// What a meter or a battery recorded, in the order of time.
+    async fn energy_history(&self, query: &EnergyQuery) -> ControllerResult<Vec<EnergyPoint>>;
+
+    /// The pictures of a camera, small and the newest first; pages count from 1.
+    async fn images(
+        &self,
+        camera: &str,
+        page: u32,
+        page_size: u32,
+    ) -> ControllerResult<Vec<CameraImage>>;
+    async fn image(&self, id: &str) -> ControllerResult<CameraImage>;
+    async fn delete_image(&self, id: &str) -> ControllerResult<()>;
 
     async fn email_settings(&self) -> ControllerResult<EmailAPI>;
     /// The HTTP status the controller answered with.

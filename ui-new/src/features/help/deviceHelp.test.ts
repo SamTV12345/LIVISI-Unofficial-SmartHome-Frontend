@@ -2,7 +2,7 @@ import {describe, expect, it} from "vitest";
 import de from "@/language/json/de.json";
 import en from "@/language/json/en.json";
 import fr from "@/language/json/fr.json";
-import {HEATING, TYPES} from "@/lib/FieldConstants";
+import {HEATING, PARTNER_TYPES, TYPES} from "@/lib/FieldConstants";
 import {DEVICE_HELP, DEVICE_HELP_SOURCES, filterDeviceHelp, RESET_METHOD_STEPS, ResetMethodId} from "@/features/help/deviceHelp";
 
 const german = (de as unknown as { ui_new: { device_help: Record<string, any> } }).ui_new.device_help;
@@ -53,9 +53,12 @@ describe("device help data", () => {
         expect(unknown).toEqual([]);
     });
 
-    it("covers every physical device type of the app (VRCC is only the virtual room controller)", () => {
+    /** VRCC is only the virtual room controller; for the plugs nobody wrote down how they are reset. */
+    const WITHOUT_HELP = [HEATING, "PSD", "PSR", ...PARTNER_TYPES];
+
+    it("covers every type of the controller's own radio", () => {
         const covered = new Set(DEVICE_HELP.flatMap((entry) => entry.types));
-        expect(TYPES.filter((type) => type !== HEATING && !covered.has(type))).toEqual([]);
+        expect(TYPES.filter((type) => !WITHOUT_HELP.includes(type) && !covered.has(type))).toEqual([]);
     });
 
     it.each([["German", de], ["English", en], ["French", fr]])("%s has a text for every name, note, source and step", (_language, translations) => {

@@ -68,8 +68,8 @@ describe("HistoryScreen", () => {
             </TestProviders>
         );
 
-        await expect.element(page.getByRole("combobox")).toHaveValue("RoomTemperature");
-        await userEvent.selectOptions(page.getByRole("combobox"), "RoomHumidity");
+        await expect.element(page.getByRole("combobox", {name: "Messwert"})).toHaveValue("RoomTemperature");
+        await userEvent.selectOptions(page.getByRole("combobox", {name: "Messwert"}), "RoomHumidity");
         await expect.poll(() => asked).toEqual(["RWE.VRCC.s1.RoomTemperature", "RWE.VRCC.s1.RoomHumidity"]);
         await expect.poll(() => document.querySelector(".apexcharts-yaxis")?.textContent).toContain("%");
     });

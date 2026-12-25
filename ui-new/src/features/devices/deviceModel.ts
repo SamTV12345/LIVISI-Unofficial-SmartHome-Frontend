@@ -5,7 +5,10 @@ import {
 import {hueParts, readHueLightState} from "@/features/devices/controls/hueLightState";
 import type {Device} from "@/models/Device";
 
-export type DeviceKind = "climate" | "radiator" | "plug" | "lightSwitch" | "dimmer" | "hue" | "shutter" | "contact" | "motion" | "smoke" | "remote";
+export type DeviceKind =
+    | "climate" | "radiator" | "plug" | "lightSwitch" | "dimmer" | "hue" | "shutter" | "contact" | "motion" | "smoke" | "remote"
+    | "siren" | "lock" | "garage" | "mower" | "appliance" | "weather" | "meter" | "storage" | "boiler" | "camera" | "shock"
+    | "trigger" | "helper";
 
 const KINDS: Record<string, DeviceKind> = {
     [HEATING]: "climate",
@@ -21,7 +24,18 @@ const KINDS: Record<string, DeviceKind> = {
     [BEWEGUNGSMELDER]: "motion",
     [BEWEGUNGSMELDER_OUTDOOR]: "motion",
     [RAUCHMELDER]: "smoke",
-    [WANDSENDER]: "remote"
+    [WANDSENDER]: "remote",
+    RST2: "radiator", WRT: "radiator", "BT-RST": "radiator",
+    PSD: "dimmer", "BT-LLB": "dimmer", "BT-RGB": "hue", "BT-PSS": "plug",
+    ISC2: "remote", BRC8: "remote",
+    FSC8: "helper", PSR: "helper",
+    SIR: "siren", WSD: "smoke", "BT-WSD": "smoke", "BT-WDS": "contact", "BT-WMD": "motion", "BT-WDSS": "shock",
+    "BT-WS": "weather", BaseModule: "weather", IndoorModule: "weather", OutdoorModule: "weather", RainModule: "weather", WindModule: "weather",
+    Dishwasher: "appliance", TumbleDryer: "appliance", WashingMachine: "appliance",
+    ENTR: "lock", GarageDoor: "garage", MowerDevice: "mower", iMOW: "mower", SmartCam: "camera", EasyHomeControl: "boiler",
+    AnalogMeter: "meter", SmartMeter: "meter", GenerationMeter: "meter", TwoWayMeter: "meter", EnergyMeter: "meter", Inverter: "meter",
+    Storage: "storage", StorageBasic: "storage", StorageClassic: "storage", StorageExtended: "storage",
+    WakeOnLan: "trigger", HTTPRequest: "trigger"
 };
 
 /** Only what is in `TYPES` can be shown; the controller itself and its helpers are not. */
@@ -30,6 +44,11 @@ export const isShown = (device: Device): boolean => TYPES.includes(device.type);
 export const kindOf = (device: Device): DeviceKind => KINDS[device.type] ?? "plug";
 
 const USER_STATE = "VariableActuator";
+
+/** Direct commands of the original app go out in the controller's own namespace, and only few drivers have another. */
+export const CORE_NAMESPACE = "core.RWE";
+const BLUETOOTH_DRIVER = "BLEDevices.Medion";
+export const namespaceOf = (device: Device): string => device.product === BLUETOOTH_DRIVER ? CORE_NAMESPACE : device.product;
 
 type StateValue = {value?: unknown, lastChanged?: string};
 type FoundState<T> = {capabilityId: string, value: T, lastChanged?: string};
@@ -47,12 +66,24 @@ export const numberState = (device: Device, key: string) => findState(device, ke
 /** The first capability that reports yes or no under this name. */
 export const booleanState = (device: Device, key: string) => findState(device, key, (value): value is boolean => typeof value === "boolean");
 
+/** The first capability that reports a word under this name. */
+export const textState = (device: Device, key: string) => findState(device, key, (value): value is string => typeof value === "string");
+
+/** What a Bluetooth thermostat reports instead of a temperature. */
+export const THERMOSTAT_OFF = -100;
+export const THERMOSTAT_FULL = 100;
+
+/** The detectors say it by different names. */
+const reportsSmoke = (device: Device): boolean =>
+    [booleanState(device, "isSmokeAlarm"), booleanState(device, "IsSmokeAlarm"), device.type === "BT-WSD" ? booleanState(device, "onState") : undefined]
+        .some((state) => state?.value);
+
 /** Something is wrong with a device; the most urgent thing first. */
 export type DeviceProblem = "smoke" | "unreachable" | "batteryLow";
 const URGENCY: DeviceProblem[] = ["smoke", "unreachable", "batteryLow"];
 
 export const problemOf = (device: Device): DeviceProblem | undefined => {
-    if (booleanState(device, "isSmokeAlarm")?.value) return "smoke";
+    if (reportsSmoke(device)) return "smoke";
     if (device.state?.isReachable?.value === false) return "unreachable";
     if (device.state?.isBatteryLow?.value === true) return "batteryLow";
     return undefined;
@@ -73,7 +104,8 @@ export type Climate = {temperature?: number, setpoint?: number, humidity?: numbe
 /** The controller does not say that a radiator is on; a room that is colder than wished for is heated. */
 export const climateOf = (device: Device): Climate => {
     const temperature = numberState(device, "temperature")?.value;
-    const setpoint = (numberState(device, "setpointTemperature") ?? numberState(device, "pointTemperature"))?.value;
+    const wished = (numberState(device, "setpointTemperature") ?? numberState(device, "pointTemperature"))?.value;
+    const setpoint = wished === THERMOSTAT_OFF || wished === THERMOSTAT_FULL ? undefined : wished;
     return {
         temperature,
         setpoint,
@@ -166,8 +198,6 @@ export type SwitchCommand = {
     valueFor: (on: boolean) => boolean | number
 };
 
-/** Commands to Hue lights go out in the controller's namespace, as in the original app. */
-const HUE_NAMESPACE = "core.RWE";
 const FULL = 100;
 
 /** Undefined for what cannot be switched as a whole, like a sensor or a light with two halves. */
@@ -176,19 +206,25 @@ export const switchCommand = (device: Device): SwitchCommand | undefined => {
     const level = (on: boolean) => on ? FULL : 0;
     if (kind === "plug" || kind === "lightSwitch") {
         const state = booleanState(device, "onState");
-        return state && {capabilityId: state.capabilityId, namespace: device.product, property: "onState", on: state.value, valueFor: (on) => on};
+        return state && {capabilityId: state.capabilityId, namespace: namespaceOf(device), property: "onState", on: state.value, valueFor: (on) => on};
     }
     if (kind === "dimmer") {
         const state = numberState(device, "dimLevel");
-        return state && {capabilityId: state.capabilityId, namespace: device.product, property: "dimLevel", on: state.value > 0, valueFor: level};
+        return state && {capabilityId: state.capabilityId, namespace: namespaceOf(device), property: "dimLevel", on: state.value > 0, valueFor: level};
     }
     if (kind === "hue" && hueParts(device).length === 1) {
         const onOff = booleanState(device, "onOff");
-        if (onOff) return {capabilityId: onOff.capabilityId, namespace: HUE_NAMESPACE, property: "onOff", on: onOff.value, valueFor: (on) => on};
+        if (onOff) return {capabilityId: onOff.capabilityId, namespace: CORE_NAMESPACE, property: "onOff", on: onOff.value, valueFor: (on) => on};
         const brightness = numberState(device, "brightness");
-        return brightness && {capabilityId: brightness.capabilityId, namespace: HUE_NAMESPACE, property: "brightness", on: brightness.value > 0, valueFor: level};
+        return brightness && {capabilityId: brightness.capabilityId, namespace: CORE_NAMESPACE, property: "brightness", on: brightness.value > 0, valueFor: level};
     }
     return undefined;
+};
+
+/** The lamp of a garage door. */
+export const garageLightCommand = (device: Device): SwitchCommand | undefined => {
+    const light = booleanState(device, "lightState");
+    return light && {capabilityId: light.capabilityId, namespace: CORE_NAMESPACE, property: "lightState", on: light.value, valueFor: (on) => on};
 };
 
 /** A state the user made up, like "on holiday". It is no thing in a room, but scenarios can ask for it. */
@@ -201,6 +237,6 @@ export const userStateCommand = (device: Device): SwitchCommand | undefined => {
 
 /** The siren of a smoke detector can be switched, too. It is no light, so it is not in `switchCommand`. */
 export const sirenCommand = (device: Device): SwitchCommand | undefined => {
-    const siren = kindOf(device) === "smoke" ? booleanState(device, "onState") : undefined;
+    const siren = kindOf(device) === "smoke" && device.type !== "BT-WSD" ? booleanState(device, "onState") : undefined;
     return siren && {capabilityId: siren.capabilityId, namespace: device.product, property: "onState", on: siren.value, valueFor: (on) => on};
 };

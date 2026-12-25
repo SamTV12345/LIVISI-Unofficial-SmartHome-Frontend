@@ -1,5 +1,5 @@
 import {useTranslation} from "react-i18next";
-import {booleanState, climateOf, isOn, kindOf, userStateCommand} from "@/features/devices/deviceModel";
+import {booleanState, climateOf, isOn, kindOf, problemOf, textState, userStateCommand} from "@/features/devices/deviceModel";
 import type {Area} from "@/features/home/homeModel";
 import {formatDegrees} from "@/lib/format";
 import type {Device} from "@/models/Device";
@@ -15,7 +15,8 @@ export const useAreaSummary = (area: Area, devices: Device[]): string => {
 
     switch (area) {
         case "climate": {
-            const temperatures = devices.flatMap((device) => climateOf(device).temperature ?? []);
+            // A weather station or a boiler says nothing about how warm the rooms are.
+            const temperatures = devices.filter((device) => kindOf(device) === "climate").flatMap((device) => climateOf(device).temperature ?? []);
             const heating = devices.filter((device) => climateOf(device).heating).length;
             if (temperatures.length === 0) return t("ui_new.area_summary.devices", {count: devices.length});
             const [coldest, warmest] = [Math.min(...temperatures), Math.max(...temperatures)].map((value) => formatDegrees(value, i18n.language));
@@ -23,13 +24,13 @@ export const useAreaSummary = (area: Area, devices: Device[]): string => {
             return `${range}, ${t("ui_new.home.heating", {count: heating})}`;
         }
         case "doors": {
-            const contacts = devices.filter((device) => kindOf(device) === "contact");
-            const open = contacts.filter((device) => booleanState(device, "isOpen")?.value);
+            const contacts = devices.filter((device) => ["contact", "garage"].includes(kindOf(device)));
+            const open = contacts.filter((device) => kindOf(device) === "garage" ? textState(device, "doorState")?.value !== "closed" : booleanState(device, "isOpen")?.value);
             if (contacts.length === 0) return t("ui_new.area_summary.devices", {count: devices.length});
             return open.length === 0 ? t("ui_new.home.all_closed") : t("ui_new.home.open", {names: names(open), count: open.length});
         }
         case "security":
-            return devices.some((device) => booleanState(device, "isSmokeAlarm")?.value)
+            return devices.some((device) => problemOf(device) === "smoke")
                 ? t("ui_new.problem.smoke")
                 : devices.some((device) => kindOf(device) === "smoke") ? t("ui_new.smoke_detector.no_smoke") : t("ui_new.area_summary.devices", {count: devices.length});
         case "states": {

@@ -36,7 +36,11 @@ pub enum FieldValue {
     BooleanValue(bool),
     IntegerValue(i32),
     FloatValue(f32),
+    /// Before `Struct`, which would take the items of a list for its fields.
+    List(Vec<Value>),
     Struct(Details),
+    /// Whatever else a driver reports; without it, one such value would spoil the whole answer.
+    Other(Value),
 }
 
 /// A rule as the controller sent it. The gateway does not look inside triggers, constraints and

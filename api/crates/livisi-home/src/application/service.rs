@@ -14,9 +14,11 @@ use crate::domain::action::{ActionPost, ActionPostResponse};
 use crate::domain::capability::{CapabilityResponse, CapabilityStateResponse, CapabilityTempData};
 use crate::domain::device::{DeviceResponse, DeviceStateResponse};
 use crate::domain::email::{EmailAPI, EmailResponse};
+use crate::domain::energy::{EnergyPoint, EnergyQuery};
 use crate::domain::events::{ConfigRefreshed, HomeEvent};
 use crate::domain::hash::HashResponse;
 use crate::domain::home_setup::HomeSetupResponse;
+use crate::domain::image::CameraImage;
 use crate::domain::interaction::InteractionResponse;
 use crate::domain::livisi_response_type::LivisResponseType;
 use crate::domain::local_token::LocalTokenResponse;
@@ -244,6 +246,27 @@ impl HomeService {
 
     pub async fn trigger_interaction(&self, id: String) -> ControllerResult<Value> {
         self.controller.trigger_interaction(id).await
+    }
+
+    pub async fn energy_history(&self, query: &EnergyQuery) -> ControllerResult<Vec<EnergyPoint>> {
+        self.controller.energy_history(query).await
+    }
+
+    pub async fn images(
+        &self,
+        camera: &str,
+        page: u32,
+        page_size: u32,
+    ) -> ControllerResult<Vec<CameraImage>> {
+        self.controller.images(camera, page, page_size).await
+    }
+
+    pub async fn image(&self, id: &str) -> ControllerResult<CameraImage> {
+        self.controller.image(id).await
+    }
+
+    pub async fn delete_image(&self, id: &str) -> ControllerResult<()> {
+        self.controller.delete_image(id).await
     }
 
     pub async fn email_settings(&self) -> ControllerResult<EmailAPI> {
@@ -617,6 +640,18 @@ mod tests {
             &self,
             _action: ActionPost,
         ) -> ControllerResult<LivisResponseType<ActionPostResponse>> {
+            unimplemented!()
+        }
+        async fn energy_history(&self, _: &EnergyQuery) -> ControllerResult<Vec<EnergyPoint>> {
+            unimplemented!()
+        }
+        async fn images(&self, _: &str, _: u32, _: u32) -> ControllerResult<Vec<CameraImage>> {
+            unimplemented!()
+        }
+        async fn image(&self, _: &str) -> ControllerResult<CameraImage> {
+            unimplemented!()
+        }
+        async fn delete_image(&self, _: &str) -> ControllerResult<()> {
             unimplemented!()
         }
         async fn email_settings(&self) -> ControllerResult<EmailAPI> {

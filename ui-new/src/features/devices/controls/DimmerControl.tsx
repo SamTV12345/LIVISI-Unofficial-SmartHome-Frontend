@@ -2,18 +2,17 @@ import {useTranslation} from "react-i18next";
 import {LevelSlider} from "@/features/devices/controls/LevelSlider";
 import {SwitchControl} from "@/features/devices/controls/SwitchControl";
 import {useCapabilitySetting} from "@/features/devices/controls/useCapabilitySetting";
-import {numberState} from "@/features/devices/deviceModel";
+import {namespaceOf, numberState} from "@/features/devices/deviceModel";
 import {formatPercent} from "@/lib/format";
 import type {Device} from "@/models/Device";
 
 export const DimmerControl = ({device}: {device: Device}) => {
     const {t} = useTranslation();
     const level = numberState(device, "dimLevel");
-    // ponytail: same CoSIP actuator family as the switch, so device.product ("CosipDevices.RWE") is the namespace. Adjust here if a real ISD2 rejects it.
     const {value, setValue} = useCapabilitySetting({
         failedText: t("ui_new.dimmer.save_failed"),
         capabilityId: level?.capabilityId,
-        namespace: device.product,
+        namespace: namespaceOf(device),
         property: "dimLevel",
         serverValue: level?.value,
         transform: Math.round

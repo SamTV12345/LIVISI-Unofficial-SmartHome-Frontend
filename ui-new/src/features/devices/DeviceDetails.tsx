@@ -58,7 +58,7 @@ export const DeviceDetails = ({device, corner}: DeviceDetailsProps) => {
         </p>}
         <DeviceControls device={device}/>
         <dl className="divide-y border-t">
-            {factsOf(device, t, i18n.language).map((fact) => <div key={fact.label} className="flex justify-between gap-4 py-3">
+            {factsOf(device, t, i18n.language).map((fact, index) => <div key={`${fact.label}-${index}`} className="flex justify-between gap-4 py-3">
                 <dt className="text-ink-soft">{fact.label}</dt>
                 <dd className="text-right font-semibold tabular-nums">{fact.value}</dd>
             </div>)}

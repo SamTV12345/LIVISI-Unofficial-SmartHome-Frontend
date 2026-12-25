@@ -1,6 +1,6 @@
 import {useOptimistic, useTransition} from "react";
-import {Check} from "lucide-react";
 import {useTranslation} from "react-i18next";
+import {ModeChoice} from "@/features/devices/controls/ModeChoice";
 import {patchCapabilityState} from "@/app/allThings";
 import {actionRequest, useAction} from "@/lib/api/openapiClient";
 import {CAPABILITY_PREFIX} from "@/lib/FieldConstants";
@@ -35,19 +35,11 @@ export const HeatingMode = ({device}: {device: Device}) => {
         }
     });
 
-    return <fieldset disabled={pending}>
-        <legend className="mb-1 font-semibold">{t("ui_new.heating_mode.title")}</legend>
-        <div className="divide-y border-y">
-            {MODES.map((value) => (
-                <label key={value} className="flex min-h-13 cursor-pointer items-center justify-between gap-3 py-2 has-focus-visible:outline-2 has-focus-visible:outline-brand-text">
-                    <span>
-                        <span className="block font-medium">{t(`ui_new.heating_mode.${value}`)}</span>
-                        <span className="block text-sm text-ink-soft">{t(`ui_new.heating_mode.${value}_hint`)}</span>
-                    </span>
-                    <input type="radio" name={`mode-${device.id}`} className="sr-only" checked={mode === value} onChange={() => choose(value)}/>
-                    {mode === value && <Check size={22} aria-hidden className="shrink-0 text-on-text"/>}
-                </label>
-            ))}
-        </div>
-    </fieldset>;
+    return <ModeChoice
+        title={t("ui_new.heating_mode.title")}
+        modes={MODES.map((value) => ({value, label: t(`ui_new.heating_mode.${value}`), hint: t(`ui_new.heating_mode.${value}_hint`)}))}
+        value={mode}
+        disabled={pending}
+        onChoose={choose}
+    />;
 };
