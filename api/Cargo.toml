@@ -42,7 +42,7 @@ livisi-shc = { path = "crates/livisi-shc" }
 livisi-shc-mode = { path = "crates/livisi-shc-mode" }
 livisi-snapshots = { path = "crates/livisi-snapshots" }
 livisi-radio = { path = "crates/livisi-radio" }
-getrandom = "0.3"
+getrandom = "0.4"
 livisi-restore = { path = "crates/livisi-restore" }
 reqwest = { version = "0.13.4", features = ["json"] }
 async-trait = "0.1"
