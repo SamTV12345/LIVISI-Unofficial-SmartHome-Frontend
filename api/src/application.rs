@@ -40,6 +40,7 @@ use crate::event_bus::{
 use crate::exposure::{ChangeBus, ShcHomeAccess};
 use crate::receiver::Receiver;
 use crate::restore::{ControllerDiscovery, ControllerTarget, SnapshotBlueprints, spawn_finds};
+use crate::scenario_messages::ScenarioMessages;
 use crate::shc_protocol::DeviceProtocol;
 use crate::web::auth::{AuthRuntime, Lookup, build_auth_runtime_from, process_env};
 use crate::web::device_keys::DeviceKeyStore;
@@ -56,6 +57,7 @@ pub(crate) struct AppState {
     pub bus: Arc<EventBus>,
     pub sentry: Arc<SentryService>,
     pub notifications: Arc<NotificationService>,
+    pub scenario_messages: ScenarioMessages,
     pub live: LiveFeed,
     pub exposure: Arc<ExposureService>,
     /// Brings devices back onto a new controller from the saved configuration.
@@ -356,10 +358,12 @@ impl Application {
 
         spawn_daily_refresh(args.restore, home.clone(), published.clone());
 
+        let home_of_messages = home.clone();
         let state = AppState {
             home,
             bus,
             sentry,
+            scenario_messages: ScenarioMessages::new(home_of_messages, notifications.clone()),
             notifications,
             live,
             exposure,

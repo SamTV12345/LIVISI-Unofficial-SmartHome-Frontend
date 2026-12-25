@@ -204,3 +204,68 @@ async fn messages_are_kept_across_a_restart_and_checked() {
     );
     assert_eq!(again.delete(WINDOW).await.0, 204);
 }
+
+#[tokio::test]
+async fn the_message_of_a_scenario_has_a_state_that_nobody_sees_and_goes_with_the_scenario() {
+    let gateway = Gateway::start().await;
+    let (status, signal) = gateway.post("/notifications/signals", json!({})).await;
+    assert_eq!(status, 201, "{signal}");
+    let device = signal["device"].as_str().unwrap();
+    let capability = signal["capability"].as_str().unwrap();
+    let all = assert_ok(gateway.get("/api/all").await);
+    assert!(!all["devices"].to_string().contains(device));
+    assert!(!all["capabilities"].to_string().contains(device));
+    let devices = assert_ok(gateway.get("/device").await);
+    assert!(
+        devices.to_string().contains(device),
+        "the controller has it"
+    );
+
+    let mut own = message(capability);
+    own["scenario"] = json!("s");
+    let path = format!("/notifications/messages/{device}");
+    assert_eq!(gateway.put(&path, own).await.0, 204);
+
+    // Its scenario is not saved yet, so saving another one leaves it alone.
+    let scenarios = assert_ok(gateway.get("/interaction").await);
+    let other = scenarios[0].clone();
+    let other_path = format!("/interaction/{}", other["id"].as_str().unwrap());
+    assert_ok(gateway.put(&other_path, other).await);
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    let kept = assert_ok(gateway.get("/notifications").await);
+    assert_eq!(kept["messages"][0]["id"], device);
+
+    // After a restart nobody knows that it was new.
+    let again = Gateway::start_with(Options {
+        schema: Some(gateway.schema.clone()),
+        mock: Some(gateway.stop().await.0),
+        ..Options::default()
+    })
+    .await;
+    let scenario = json!({
+        "id": "s", "name": "Alarm", "created": "2026-12-25T12:00:00Z", "modified": "2026-12-25T12:00:00Z", "freezeTime": 0,
+        "rules": [{"id": "r", "triggers": [], "constraints": [], "actions": [{
+            "type": "SwitchWithOffTimer", "namespace": "VariableActuator.RWE", "target": format!("/capability/{capability}"),
+            "params": {"targetState": {"type": "Constant", "value": true}, "switchOffTimer": {"type": "Constant", "value": 10}}
+        }]}]
+    });
+    let created = assert_ok(again.post("/interaction", scenario).await);
+    let other = assert_ok(again.get("/interaction").await)[0].clone();
+    let other_path = format!("/interaction/{}", other["id"].as_str().unwrap());
+    assert_ok(again.put(&other_path, other).await);
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    let kept = assert_ok(again.get("/notifications").await);
+    assert_eq!(
+        kept["messages"][0]["id"], device,
+        "the scenario still uses it"
+    );
+
+    let scenario = format!("/interaction/{}", created["id"].as_str().unwrap());
+    assert!(again.delete(&scenario).await.0 < 300);
+    let left = again
+        .eventually("/notifications", |kept| kept["messages"] == json!([]))
+        .await;
+    assert_eq!(left["messages"], json!([]));
+    let gone = |devices: &Value| !devices.to_string().contains(device);
+    assert!(gone(&again.eventually("/device", gone).await));
+}

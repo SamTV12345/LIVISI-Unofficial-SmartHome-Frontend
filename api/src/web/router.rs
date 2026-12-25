@@ -11,7 +11,8 @@ use crate::web::device_keys::{export_device_keys, get_device_keys, put_device_ke
 use crate::web::handlers::*;
 use crate::web::health::{liveness_probe, readiness_probe};
 use crate::web::notifications::{
-    delete_message, forget_push, get_notifications, put_message, put_sms, register_push, send_test,
+    create_signal, delete_message, forget_push, get_notifications, put_message, put_sms,
+    register_push, send_test,
 };
 use crate::web::plugin_texts::get_message_templates;
 use crate::web::receiver::{get_receiver, pair_device};
@@ -37,6 +38,7 @@ pub fn build(state: AppState) -> Router {
             "/notifications/messages/{id}",
             put(put_message).delete(delete_message),
         )
+        .route("/notifications/signals", post(create_signal))
         .route("/notifications/sms", put(put_sms))
         .route("/notifications/push", post(register_push))
         .route("/notifications/push/{device}", delete(forget_push))

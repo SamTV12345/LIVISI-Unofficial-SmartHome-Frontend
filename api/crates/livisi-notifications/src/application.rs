@@ -349,6 +349,7 @@ mod tests {
                 property: "isOpen".into(),
                 test: Test::Equal { value: json!(true) },
             },
+            scenario: None,
             push: true,
             sms: true,
             pause_seconds: 300,

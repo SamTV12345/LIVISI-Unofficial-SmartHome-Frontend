@@ -8,6 +8,11 @@ import {invalidateAllThings, useAllThings} from "@/app/allThings";
 import {buildCapabilityCatalog} from "@/features/automation/capabilityCatalog";
 import {buildNewInteraction, isScenarioNameValid} from "@/features/automation/newScenario";
 import {climateRooms, roomsForWindowReduction} from "@/features/automation/roomPlans";
+import {buildInteractionRulesFromDrafts} from "@/features/automation/ruleDraftBuilding";
+import {createRuleDraftsFromInteraction} from "@/features/automation/ruleDraftParsing";
+import {newRuleMessage} from "@/features/automation/ruleMessages";
+import {useReceivers} from "@/features/automation/RuleMessageEditor";
+import {prepareMessages, storeMessages} from "@/features/automation/useScenarioMessages";
 import {newPlan} from "@/features/automation/plans";
 import {isTemplateAvailable, ROOM_TEMPLATES, SCENARIO_TEMPLATES, type ScenarioTemplate} from "@/features/automation/scenarioTemplates";
 import {cn} from "@/lib/utils";
@@ -27,6 +32,7 @@ export const NewScenario = () => {
     const roomsFor = (id: ScenarioTemplate) => id === "windowReduction" ? roomsForWindowReduction(climates, things.interactions) : climates;
     const available = (id: ScenarioTemplate) => isTemplateAvailable(id, catalog) && (!ROOM_TEMPLATES.includes(id) || roomsFor(id).length > 0)
         && ((id !== "presence" && id !== "mould") || newPlan(id, things) !== undefined);
+    const receivers = useReceivers();
     const create = apiQueryClient.useMutation("post", "/interaction", {meta: {failed: t("ui_new.automation.new_failed")}});
 
     // The state is what was typed when it failed, so that nobody has to type it again.
@@ -35,9 +41,17 @@ export const NewScenario = () => {
         const room = climates.find((entry) => entry.id === form.get("room"));
         if (!isScenarioNameValid(draft.name)) return undefined;
         try {
-            const created = await create.mutateAsync({body: buildNewInteraction(draft.name, catalog, new Date(), template, room, things)});
+            const body = buildNewInteraction(draft.name, catalog, new Date(), template, room, things);
+            // An alarm should reach whoever is not at home, if there is a way.
+            const alarm = template === "alarm" && (receivers.push || receivers.sms)
+                ? await prepareMessages(createRuleDraftsFromInteraction(body).map((rule, index) => index === 0
+                    ? {...rule, message: {...newRuleMessage(receivers.push ? {push: true, sms: false} : {push: false, sms: true}), text: t("ui_new.automation.alarm_message")}}
+                    : rule), body.id)
+                : undefined;
+            const created = await create.mutateAsync({body: alarm ? {...body, rules: buildInteractionRulesFromDrafts(alarm, catalog)} : body});
             void invalidateAllThings();
             const id = (created as {id?: string} | undefined)?.id;
+            if (id && alarm) await storeMessages(alarm, id, draft.name);
             if (id) void navigate(`/automation/${id}`);
             return undefined;
         } catch {

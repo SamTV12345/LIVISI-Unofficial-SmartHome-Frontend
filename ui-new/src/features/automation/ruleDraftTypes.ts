@@ -155,12 +155,26 @@ type RuleActionNotify = {
     params: Record<string, unknown>
 };
 
+/** Nothing but the message. */
+type RuleActionNone = {kind: "none"};
+
+/** A message that the gateway sends when the rule runs. */
+export type RuleMessage = {
+    /** Both are missing until the scenario is saved for the first time. */
+    id?: string,
+    capability?: string,
+    text: string,
+    push: boolean,
+    sms: boolean,
+    enabled: boolean
+};
+
 type RuleActionUnknown = {
     kind: "unknown",
     rawActions: InteractionAction[]
 };
 
-export type RuleActionDraft = RuleActionSwitchTimer | RuleActionOnState | RuleActionSetpoint | RuleActionLevel | RuleActionShutter | RuleActionNotify | RuleActionUnknown;
+export type RuleActionDraft = RuleActionSwitchTimer | RuleActionOnState | RuleActionSetpoint | RuleActionLevel | RuleActionShutter | RuleActionNotify | RuleActionNone | RuleActionUnknown;
 
 export type AutomationRuleDraft = {
     id?: string,
@@ -171,6 +185,7 @@ export type AutomationRuleDraft = {
     tags?: Record<string, string>,
     trigger: RuleTriggerDraft,
     action: RuleActionDraft,
+    message?: RuleMessage,
     /** A rule can have several of each. The first one is edited, the others can be taken out. */
     moreTriggers?: unknown[],
     moreActions?: InteractionAction[],

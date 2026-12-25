@@ -27,7 +27,7 @@ use crate::web::sorting::{
 
 /// Maps a failed upstream Livisi request to a 502 Bad Gateway instead of
 /// panicking the request handler.
-fn upstream_error(err: ControllerError) -> Response {
+pub(super) fn upstream_error(err: ControllerError) -> Response {
     log::error!("Upstream Livisi request failed: {}", err);
     (StatusCode::BAD_GATEWAY, Json(reason(&err))).into_response()
 }
@@ -415,7 +415,12 @@ pub(crate) async fn update_interaction_by_id(
     Json(body): Json<Value>,
 ) -> Response {
     match state.home.update_interaction(id, body).await {
-        Ok(response) => (StatusCode::OK, Json(response)).into_response(),
+        Ok(response) => {
+            // The scenario may have been the last one to use a message.
+            let messages = state.scenario_messages.clone();
+            tokio::spawn(async move { messages.tidy_up().await });
+            (StatusCode::OK, Json(response)).into_response()
+        }
         Err(err) => upstream_error(err),
     }
 }
@@ -435,7 +440,12 @@ pub(crate) async fn delete_interaction_by_id(
     Path(id): Path<String>,
 ) -> Response {
     match state.home.delete_interaction(id).await {
-        Ok(response) => (StatusCode::OK, Json(response)).into_response(),
+        Ok(response) => {
+            // The scenario may have been the last one to use a message.
+            let messages = state.scenario_messages.clone();
+            tokio::spawn(async move { messages.tidy_up().await });
+            (StatusCode::OK, Json(response)).into_response()
+        }
         Err(err) => upstream_error(err),
     }
 }
@@ -482,7 +492,8 @@ pub(crate) async fn trigger_interaction(
 }
 
 pub(crate) async fn get_all_api(State(state): State<AppState>) -> Response {
-    let all = state.home.read(sorted_data_value);
+    let mut all = state.home.read(sorted_data_value);
+    state.scenario_messages.hide(&mut all);
     Json(all).into_response()
 }
 

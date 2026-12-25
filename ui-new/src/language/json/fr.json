@@ -87,7 +87,9 @@
       "template_vacationHeating": "Baisser le chauffage en vacances (14 °C)",
       "template_alarm": "Alarme avec sirène",
       "template_presence": "Simuler une présence",
-      "template_mould": "Protection contre les moisissures"
+      "template_mould": "Protection contre les moisissures",
+      "message_failed": "Le message n'a pas pu être configuré. Le scénario n'a pas été enregistré.",
+      "alarm_message": "Alarme ! Quelqu'un est dans la maison alors que personne ne devrait y être."
     },
     "common": {
       "active": "Actif",
@@ -721,7 +723,12 @@
       "when_motion_dark": "détecte un mouvement dans l'obscurité",
       "brightness_below": "Luminosité inférieure à (%)",
       "state_delay": "Seulement après",
-      "notify_cloud": "Cette action passait par le cloud désormais arrêté et n'arrive plus. C'est votre passerelle qui envoie les messages :"
+      "notify_cloud": "Cette action passait par le cloud désormais arrêté et n'arrive plus. Choisissez plutôt « Envoyer seulement un message ». La configuration se fait ici :",
+      "action_message": "Envoyer seulement un message",
+      "message_also": "Envoyer aussi un message",
+      "message_text": "Texte du message",
+      "message_no_push": "Aucun appareil n'a encore activé les notifications push :",
+      "message_no_sms": "Il manque encore un fournisseur ou un numéro pour les SMS :"
     },
     "services": {
       "available_services_description": "Services disponibles sur cette centrale.",
@@ -1425,7 +1432,7 @@
     "notifications": {
       "title": "Notifications",
       "messages": "Quand vous êtes prévenu",
-      "messages_text": "Votre passerelle envoie un message dès que quelque chose change. Pour qu'un scénario vous prévienne, faites-lui activer un état personnel et choisissez cet état comme déclencheur ici.",
+      "messages_text": "Votre passerelle envoie un message dès que quelque chose change. Les messages des scénarios figurent aussi ici ; vous les modifiez dans le scénario.",
       "message_add": "Nouveau message",
       "message_remove": "Supprimer le message",
       "message_name": "Titre",
@@ -1465,7 +1472,8 @@
       "sms_test": "Envoyer un SMS de test",
       "test_text": "Ceci est un test. Les notifications fonctionnent.",
       "test_sent": "Le message de test est en route.",
-      "test_failed": "Le message de test n'a pas pu être envoyé."
+      "test_failed": "Le message de test n'a pas pu être envoyé.",
+      "open_scenario": "Ouvrir le scénario {{name}}"
     }
   }
 }

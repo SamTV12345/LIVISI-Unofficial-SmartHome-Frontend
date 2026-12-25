@@ -1365,6 +1365,27 @@
         }
       }
     },
+    "/notifications/signals": {
+      "post": {
+        "tags": [],
+        "operationId": "create_signal_doc",
+        "responses": {
+          "201": {
+            "description": "A state for a message of a scenario",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignalDoc"
+                }
+              }
+            }
+          },
+          "424": {
+            "description": "The controller did not set it up in time"
+          }
+        }
+      }
+    },
     "/notifications/sms": {
       "put": {
         "tags": [],
@@ -2401,6 +2422,13 @@
           "push": {
             "type": "boolean"
           },
+          "scenario": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Id of the scenario that sends the message, if it belongs to one."
+          },
           "sms": {
             "type": "boolean"
           },
@@ -3181,6 +3209,22 @@
               "null"
             ],
             "description": "\"core\" (controller, time-limited) or \"cosip\" (CoSip add-in, explicit level)."
+          }
+        }
+      },
+      "SignalDoc": {
+        "type": "object",
+        "description": "The state that a scenario switches on to send a message; `device` is also the id of the message.",
+        "required": [
+          "device",
+          "capability"
+        ],
+        "properties": {
+          "capability": {
+            "type": "string"
+          },
+          "device": {
+            "type": "string"
           }
         }
       },

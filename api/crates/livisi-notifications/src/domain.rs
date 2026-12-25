@@ -96,6 +96,9 @@ pub struct Message {
     pub text: String,
     pub enabled: bool,
     pub trigger: Trigger,
+    /// The scenario that sends the message, if it belongs to one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scenario: Option<String>,
     pub push: bool,
     pub sms: bool,
     /// How long the message stays quiet after it was sent.
@@ -310,6 +313,7 @@ mod tests {
             text: "Zu warm".into(),
             enabled: true,
             trigger: trigger(test),
+            scenario: None,
             push: true,
             sms: false,
             pause_seconds: 60,

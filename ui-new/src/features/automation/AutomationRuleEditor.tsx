@@ -6,6 +6,7 @@ import {createDefaultRuleDraft, stateTrigger, switchActionKind, switchTriggerKin
 import {asNumber, asRecord, asString, DAY_MASK_OPTIONS, getDayMaskLabel, normalizeCapabilityId} from "@/features/automation/ruleDraftSupport";
 import {stateInfoOf} from "@/features/automation/ruleStates";
 import {optionLabel, RuleStateTest, useStateLabel} from "@/features/automation/RuleStateTest";
+import {RuleMessageEditor} from "@/features/automation/RuleMessageEditor";
 import {RuleConditions} from "@/features/automation/RuleConditions";
 import {DurationField} from "@/features/automation/DurationField";
 import {constant, readConstant} from "@/features/automation/ruleFunctions";
@@ -104,7 +105,7 @@ export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRule
         <div className="space-y-4">
             {drafts.map((draft, ruleIndex) => {
                 const triggerSourceValue = draft.trigger.kind !== "unknown" ? draft.trigger.source : "";
-                const actionTargetValue = draft.action.kind !== "unknown" ? draft.action.target : "";
+                const actionTargetValue = "target" in draft.action ? draft.action.target : "";
                 const sourceOptions = withCurrent(sourceOptionsForTrigger(draft.trigger.kind, catalog), triggerSourceValue, catalog);
                 const targetOptions = withCurrent(targetOptionsForAction(draft.action.kind, catalog), actionTargetValue, catalog);
                 const stateInfo = draft.trigger.kind === "state" ? stateInfoOf(catalog.byId.get(draft.trigger.source)) : undefined;
@@ -382,7 +383,7 @@ export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRule
                                                 className={selectClassName}
                                                 value={draft.action.kind}
                                                 onChange={(event) => {
-                                                    const nextKind = event.target.value as "switchTimer" | "onState" | "level" | "setpoint" | "shutter" | "notify";
+                                                    const nextKind = event.target.value as "switchTimer" | "onState" | "level" | "setpoint" | "shutter" | "notify" | "none";
                                                     onChange(updateRule(drafts, ruleIndex, switchActionKind(draft, nextKind, catalog)));
                                                 }}
                                             >
@@ -393,17 +394,18 @@ export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRule
                                                 {(catalog.shutterTargets.length > 0 || draft.action.kind === "shutter") && (
                                                     <option value="shutter">{t("ui_new.rule_editor.action_shutter")}</option>
                                                 )}
-                                                <option value="notify">{t("ui_new.rule_editor.action_notify")}</option>
+                                                <option value="none">{t("ui_new.rule_editor.action_message")}</option>
+                                                {draft.action.kind === "notify" && <option value="notify">{t("ui_new.rule_editor.action_notify")}</option>}
                                             </select>
                                         </label>
 
-                                        <label className="flex flex-col gap-1 text-sm text-ink-soft">
+                                        {draft.action.kind !== "none" && <label className="flex flex-col gap-1 text-sm text-ink-soft">
                                             {t("ui_new.rule_editor.target_label")}
                                             <select
                                                 className={selectClassName}
                                                 value={actionTargetValue}
                                                 onChange={(event) => {
-                                                    if (draft.action.kind === "unknown") return;
+                                                    if (draft.action.kind === "unknown" || draft.action.kind === "none") return;
                                                     const selected = catalog.byId.get(event.target.value);
                                                     const nextNamespace = selected?.namespace ?? draft.action.namespace;
 
@@ -476,7 +478,7 @@ export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRule
                                                     <option key={option.id} value={option.id}>{optionLabel(option)}</option>
                                                 ))}
                                             </select>
-                                        </label>
+                                        </label>}
                                     </div>
 
                                     {draft.action.kind === "onState" && (
@@ -640,6 +642,8 @@ export const AutomationRuleEditor = ({drafts, catalog, onChange}: AutomationRule
                                             ))}
                                         </div>
                                     )}
+                                    <RuleMessageEditor message={draft.message} only={draft.action.kind === "none"}
+                                                       onChange={(message) => onChange(updateRule(drafts, ruleIndex, {...draft, message}))}/>
                                     <Further title={t("ui_new.rule_editor.more_actions")} entries={draft.moreActions ?? []} link="target" catalog={catalog}
                                              onChange={(moreActions) => onChange(updateRule(drafts, ruleIndex, {...draft, moreActions}))}/>
                                 </div>

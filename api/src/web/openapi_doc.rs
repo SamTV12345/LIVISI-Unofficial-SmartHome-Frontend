@@ -926,9 +926,18 @@ pub struct MessageDoc {
     pub text: String,
     pub enabled: bool,
     pub trigger: MessageTriggerDoc,
+    /// Id of the scenario that sends the message, if it belongs to one.
+    pub scenario: Option<String>,
     pub push: bool,
     pub sms: bool,
     pub pause_seconds: u32,
+}
+
+/// The state that a scenario switches on to send a message; `device` is also the id of the message.
+#[derive(Serialize, Deserialize, ToSchema)]
+pub struct SignalDoc {
+    pub device: String,
+    pub capability: String,
 }
 
 #[derive(Serialize, Deserialize, ToSchema)]
@@ -1014,6 +1023,13 @@ fn delete_message_rule_doc() {}
     responses((status = 204, description = "Done"), (status = 400, description = "Not acceptable"))
 )]
 fn put_sms_doc() {}
+
+#[utoipa::path(
+    post,
+    path = "/notifications/signals",
+    responses((status = 201, description = "A state for a message of a scenario", body = SignalDoc), (status = 424, description = "The controller did not set it up in time"))
+)]
+fn create_signal_doc() {}
 
 #[utoipa::path(
     post,
@@ -1174,6 +1190,7 @@ fn get_local_tokens_doc() {}
         put_message_rule_doc,
         delete_message_rule_doc,
         put_sms_doc,
+        create_signal_doc,
         register_push_doc,
         forget_push_doc,
         send_test_message_doc,
@@ -1190,6 +1207,7 @@ fn get_local_tokens_doc() {}
             MessageTriggerDoc,
             MessageDoc,
             PushDeviceDoc,
+            SignalDoc,
             PushDoc,
             SmsDoc,
             NotificationsDoc,

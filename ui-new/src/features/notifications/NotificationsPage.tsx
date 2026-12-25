@@ -1,6 +1,7 @@
 import {Suspense, useState} from "react";
-import {BellRing, Pencil, Plus} from "lucide-react";
+import {BellRing, Pencil, Plus, Workflow} from "lucide-react";
 import {useTranslation} from "react-i18next";
+import {Link} from "react-router-dom";
 import {useAllThings} from "@/app/allThings";
 import {PageSkeleton} from "@/app/layout/PageSkeleton";
 import {ModernSection} from "@/components/ui/ModernSurface";
@@ -25,10 +26,13 @@ const MessageRow = ({message, onEdit}: {message: Message, onEdit: () => void}) =
             <span className="block font-semibold wrap-break-word">{message.name}</span>
             <span className="block text-sm wrap-break-word text-ink-soft">{message.text}</span>
         </span>
-        <button type="button" aria-label={t("ui_new.user_states.edit", {name: message.name})} onClick={onEdit}
+        {message.scenario ? <Link to={`/automation/${message.scenario}`} aria-label={t("ui_new.notifications.open_scenario", {name: message.name})}
+                                  className="grid size-11 shrink-0 place-items-center rounded-xl text-ink-soft hover:bg-surface-soft">
+            <Workflow size={18}/>
+        </Link> : <button type="button" aria-label={t("ui_new.user_states.edit", {name: message.name})} onClick={onEdit}
                 className="grid size-11 shrink-0 place-items-center rounded-xl text-ink-soft hover:bg-surface-soft">
             <Pencil size={18}/>
-        </button>
+        </button>}
         <Switch label={message.name} checked={message.enabled} disabled={save.isPending}
                 onChange={(enabled) => save.mutate({params: {path: {id: message.id}}, body: {...message, enabled}})}/>
     </div>;

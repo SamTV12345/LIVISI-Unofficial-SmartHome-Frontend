@@ -87,7 +87,9 @@
       "template_vacationHeating": "Turn the heating down on holiday (14 °C)",
       "template_alarm": "Alarm with siren",
       "template_presence": "Simulate presence",
-      "template_mould": "Mould protection"
+      "template_mould": "Mould protection",
+      "message_failed": "The message could not be set up. The scenario was not saved.",
+      "alarm_message": "Alarm! Somebody is in the house although nobody should be."
     },
     "common": {
       "active": "Active",
@@ -728,7 +730,12 @@
       "when_motion_dark": "detects motion while it is dark",
       "brightness_below": "Brightness below (%)",
       "state_delay": "Only after",
-      "notify_cloud": "This action went through the cloud that was shut down and no longer arrives. Your gateway sends messages now:"
+      "notify_cloud": "This action went through the cloud that was shut down and no longer arrives. Choose \"Only send a message\" instead. It is set up here:",
+      "action_message": "Only send a message",
+      "message_also": "Send a message as well",
+      "message_text": "Text of the message",
+      "message_no_push": "No device has push notifications switched on yet:",
+      "message_no_sms": "A provider or phone number for text messages is still missing:"
     },
     "services": {
       "available_services_description": "Available services on this controller.",
@@ -1425,7 +1432,7 @@
     "notifications": {
       "title": "Notifications",
       "messages": "When you are told",
-      "messages_text": "Your gateway sends a message as soon as something changes. For a scenario to tell you something, let it switch on a state of your own and choose that state as the trigger here.",
+      "messages_text": "Your gateway sends a message as soon as something changes. Messages from scenarios are listed here too; you change them in the scenario.",
       "message_add": "New message",
       "message_remove": "Delete message",
       "message_name": "Headline",
@@ -1465,7 +1472,8 @@
       "sms_test": "Send a test text message",
       "test_text": "This is a test. Notifications work.",
       "test_sent": "The test message is on its way.",
-      "test_failed": "The test message could not be sent."
+      "test_failed": "The test message could not be sent.",
+      "open_scenario": "Open scenario {{name}}"
     }
   }
 }

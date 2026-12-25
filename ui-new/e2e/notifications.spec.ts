@@ -110,6 +110,56 @@ test("a state that a scenario switches on arrives on the phone as push and as SM
     await report(false);
 });
 
+test("a scenario switches something on and sends a message as well", async ({page, request, context}) => {
+    await context.grantPermissions(["notifications"]);
+    await openPage(page);
+    await page.getByRole("button", {name: "Switch on for this device"}).click();
+    await expect(page.getByRole("button", {name: "Send a test notification"})).toBeVisible();
+
+    await page.goto("/ui/automation");
+    await page.getByRole("button", {name: /New scenario/}).click();
+    await page.getByRole("textbox", {name: "Name", exact: true}).fill("Doorbell");
+    await page.getByRole("button", {name: "Create scenario"}).click();
+    await expect(page).toHaveURL(/automation\/.+/);
+    const scenario = page.url().split("/").pop()!;
+    await page.getByRole("checkbox", {name: "Send a message as well"}).check();
+    const save = page.getByRole("button", {name: "Save"});
+    await save.click();
+    await expect(page.getByText(/Die Nachricht ist leer/).first()).toBeVisible();
+    await page.getByRole("textbox", {name: "Text of the message"}).fill("Somebody rang");
+    await save.click();
+    await expect(page.getByText(/saved/i).first()).toBeVisible();
+
+    const api = mock(request);
+    type Saved = {rules: {actions: {type: string, target: string, params: Record<string, {value: unknown}>}[]}[]};
+    const stored = async () => await (await request.get(`/interaction/${scenario}`)).json() as Saved;
+    const [first, message] = (await stored()).rules[0].actions;
+    expect(first.type).not.toBe(undefined);
+    expect(message).toMatchObject({type: "SwitchWithOffTimer", namespace: "VariableActuator.RWE", params: {targetState: {value: true}, switchOffTimer: {value: 10}}});
+    // Its state is nothing that the user has to know about.
+    const all = JSON.stringify((await (await request.get("/api/all")).json()).devices);
+    expect(all).not.toContain(message.target);
+
+    // The controller runs the scenario.
+    await api.event({type: "StateChanged", namespace: "VariableActuator.RWE", source: message.target, timestamp: new Date().toISOString(), properties: {value: true}});
+    await expect.poll(() => got.length).toBe(1);
+    expect(JSON.parse(decrypt(got[0].body))).toEqual({title: "Doorbell", text: "Somebody rang"});
+
+    await page.reload();
+    const text = page.getByRole("textbox", {name: "Text of the message"});
+    await expect(text).toHaveValue("Somebody rang");
+    await text.fill("Ding dong");
+    await page.getByRole("combobox", {name: "Action"}).selectOption({label: "Only send a message"});
+    await save.click();
+    await expect.poll(async () => (await stored()).rules[0].actions.map(({target}) => target)).toEqual([message.target]);
+    await page.goto("/ui/settings/notifications");
+    await expect(page.getByText("Ding dong")).toBeVisible();
+    await page.getByRole("link", {name: "Open scenario Doorbell"}).click();
+    await expect(page.getByRole("combobox", {name: "Action"})).toHaveValue("none");
+    await api.expectNoViolations();
+    await request.delete(`/interaction/${scenario}`);
+});
+
 test("the app shows a push message even though the gateway only sends it to the browser", async ({page, context, baseURL}) => {
     await context.grantPermissions(["notifications"]);
     await openPage(page);

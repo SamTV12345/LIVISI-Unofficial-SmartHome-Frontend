@@ -564,6 +564,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/notifications/signals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["create_signal_doc"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/notifications/sms": {
         parameters: {
             query?: never;
@@ -992,6 +1008,8 @@ export interface components {
             /** Format: int32 */
             pause_seconds: number;
             push: boolean;
+            /** @description Id of the scenario that sends the message, if it belongs to one. */
+            scenario?: string | null;
             sms: boolean;
             text: string;
             trigger: components["schemas"]["MessageTriggerDoc"];
@@ -1205,6 +1223,11 @@ export interface components {
             module?: string | null;
             /** @description "core" (controller, time-limited) or "cosip" (CoSip add-in, explicit level). */
             target?: string | null;
+        };
+        /** @description The state that a scenario switches on to send a message; `device` is also the id of the message. */
+        SignalDoc: {
+            capability: string;
+            device: string;
         };
         SmsDoc: {
             has_api_key: boolean;
@@ -2507,6 +2530,33 @@ export interface operations {
             };
             /** @description There is no such entry */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    create_signal_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A state for a message of a scenario */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignalDoc"];
+                };
+            };
+            /** @description The controller did not set it up in time */
+            424: {
                 headers: {
                     [name: string]: unknown;
                 };

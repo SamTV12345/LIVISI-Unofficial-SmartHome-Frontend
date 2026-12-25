@@ -10,6 +10,7 @@ use serde::Deserialize;
 use serde_json::json;
 
 use crate::application::AppState;
+use crate::web::handlers::upstream_error;
 
 /// Neither the key for SMS nor the addresses of the devices leave the gateway.
 pub(crate) async fn get_notifications(State(state): State<AppState>) -> Response {
@@ -42,6 +43,21 @@ pub(crate) async fn put_message(
 ) -> Response {
     message.id = id;
     done(state.notifications.put_message(message).await)
+}
+
+/// Makes the state that a scenario switches on to send a message.
+pub(crate) async fn create_signal(State(state): State<AppState>) -> Response {
+    match state.scenario_messages.create().await {
+        Ok(Some(signal)) => (
+            StatusCode::CREATED,
+            Json(json!({"device": signal.device, "capability": signal.capability})),
+        )
+            .into_response(),
+        Ok(None) => failure(NotificationError::Failed(
+            "The controller did not set up the message in time.".into(),
+        )),
+        Err(error) => upstream_error(error),
+    }
 }
 
 pub(crate) async fn delete_message(

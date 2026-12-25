@@ -35,6 +35,10 @@ import {DurationField} from "@/features/automation/DurationField";
 import {DeleteScenario} from "@/features/automation/DeleteScenario";
 // The form starts anew with what was saved, so a message inside of it would be gone at once.
 import {toast} from "@/lib/useToast";
+import {showFailure} from "@/lib/api/failure";
+import type {Message} from "@/features/notifications/messages";
+import {useNotifications} from "@/features/notifications/useNotifications";
+import {prepareMessages, storeMessages} from "@/features/automation/useScenarioMessages";
 import {CopyScenario} from "@/features/automation/CopyScenario";
 
 const toDateTimeInput = (isoDateTime?: string): string => {
@@ -72,7 +76,7 @@ const PLAN_TITLES: Record<Plan["kind"], string> = {
 };
 
 /** The editor drafts start from the stored interaction and start again when it changes. */
-const ScenarioDetailForm = ({interaction, interactionId}: {interaction: Interaction; interactionId: string}) => {
+const ScenarioDetailForm = ({interaction, interactionId, messages}: {interaction: Interaction; interactionId: string; messages: Message[]}) => {
     const {t} = useTranslation();
     const allThings = useAllThings();
     const automationState = useMemo(() => readAutomationState(interaction, allThings), [allThings, interaction]);
@@ -89,11 +93,12 @@ const ScenarioDetailForm = ({interaction, interactionId}: {interaction: Interact
     const [validFrom, setValidFrom] = useState(toDateTimeInput(interaction.validFrom));
     const [validTo, setValidTo] = useState(toDateTimeInput(interaction.validTo));
     const [heatingSchedules, setHeatingSchedules] = useState<HeatingDaySchedule[]>(() => parseHeatingDaySchedules(interaction));
-    const [ruleDrafts, setRuleDrafts] = useState<AutomationRuleDraft[]>(() => createRuleDraftsFromInteraction(interaction));
+    const [ruleDrafts, setRuleDrafts] = useState<AutomationRuleDraft[]>(() => createRuleDraftsFromInteraction(interaction, messages));
     const [freezeTime, setFreezeTime] = useState(interaction.freezeTime ?? 0);
     const saveMutation = apiQueryClient.useMutation("put", "/interaction/{id}", {meta: {failed: t("ui_new.automation.save_failed")}});
     const triggerMutation = apiQueryClient.useMutation("post", "/interaction/{id}/trigger", {meta: {failed: t("ui_new.automation.trigger_failed")}});
-    const savePending = saveMutation.isPending;
+    const [preparing, setPreparing] = useState(false);
+    const savePending = saveMutation.isPending || preparing;
     const triggerPending = triggerMutation.isPending;
     const [error, setError] = useState<string | undefined>(undefined);
     const heatingValidation = useMemo(() => validateHeatingSchedules(heatingSchedules), [heatingSchedules]);
@@ -116,7 +121,7 @@ const ScenarioDetailForm = ({interaction, interactionId}: {interaction: Interact
         return device?.locationData?.config?.name ?? device?.config?.name;
     }, [allThings.devices, heatingAutomation, heatingSchedules]);
 
-    const onSave = useCallback(() => {
+    const onSave = useCallback(async () => {
         if (!interaction || savePending) return;
 
         if (heatingAutomation) {
@@ -175,9 +180,22 @@ const ScenarioDetailForm = ({interaction, interactionId}: {interaction: Interact
         if (plan) {
             nextInteractionBase = {...nextInteractionBase, ...planParts(plan, allThings, nextInteractionBase)};
         } else if (!heatingAutomation) {
+            let drafts: AutomationRuleDraft[];
+            setPreparing(true);
+            try {
+                drafts = await prepareMessages(ruleDrafts, interactionId, allThings.interactions as Interaction[] | undefined);
+                // Kept, so that a second try does not ask for new states again.
+                setRuleDrafts(drafts);
+                await storeMessages(drafts, interactionId, nextInteractionBase.name || t("ui_new.automation.edit_title"));
+            } catch (problem) {
+                showFailure(t("ui_new.automation.message_failed"), problem);
+                return;
+            } finally {
+                setPreparing(false);
+            }
             nextInteractionBase = {
                 ...nextInteractionBase,
-                rules: buildInteractionRulesFromDrafts(ruleDrafts, capabilityCatalog)
+                rules: buildInteractionRulesFromDrafts(drafts, capabilityCatalog)
             };
         }
 
@@ -391,9 +409,10 @@ const ScenarioDetailContent = ({interactionId}: {interactionId: string}) => {
         params: {path: {id: interactionId}}
     });
     const allThings = useAllThings();
+    const {messages} = useNotifications();
     const interaction = data as Interaction;
     const stateKey = `${JSON.stringify(interaction)}|${readAutomationState(interaction, allThings)}`;
-    return <ScenarioDetailForm key={stateKey} interaction={interaction} interactionId={interactionId}/>;
+    return <ScenarioDetailForm key={stateKey} interaction={interaction} interactionId={interactionId} messages={messages}/>;
 };
 
 export const ScenarioDetailScreen = () => {

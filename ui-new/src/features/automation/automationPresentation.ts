@@ -436,6 +436,7 @@ const summarizeActionChips = (action: InteractionAction, lookup?: AutomationPres
         return [labelFromTag];
     }
 
+    if (toRecord(action.tags)?.gatewayMessage !== undefined) return ["Nachricht senden"];
     const actionTypeRaw = readStringValue(action.type);
     const actionType = actionTypeRaw ? (ACTION_TYPE_LABELS[actionTypeRaw] ?? humanizeIdentifier(actionTypeRaw)) : undefined;
     const actionTarget = readStringValue(action.target);

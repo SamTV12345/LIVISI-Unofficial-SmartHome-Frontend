@@ -6,7 +6,11 @@ The scenarios of the original app sent push messages and SMS through a cloud tha
 
 A message hangs on one value of one device, for example "window is opened" or "temperature gets above 25 °C". It is sent when the value gets there, not while it stays there, and then pauses for the time you choose.
 
-To let a scenario send a message, create a state of your own under `States`, let the scenario switch it on, and choose that state as the trigger.
+## Messages of a scenario
+
+In a rule, tick `Send a message as well`, or choose the action `Only send a message`.
+
+The controller cannot send anything itself. Every such message therefore has a state of its own on the controller, which the UI does not show. The rule switches it on for ten seconds, and the gateway sends the message when it sees that. If the gateway is not running at that moment, the message is lost. State and message are removed with the scenario, or when the rule no longer uses them. The same message is sent at most once a minute.
 
 ## Push
 

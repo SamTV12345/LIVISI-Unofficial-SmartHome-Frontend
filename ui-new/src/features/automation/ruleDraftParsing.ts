@@ -1,3 +1,5 @@
+import {splitMessage} from "@/features/automation/ruleMessages";
+import type {components} from "@/lib/api/schema";
 import type {Interaction, InteractionRule} from "@/models/Interaction";
 import {
     clampLevel,
@@ -201,9 +203,13 @@ const parseActionDraft = (rule: InteractionRule): RuleActionDraft => {
     return {kind: "unknown", rawActions: actions};
 };
 
-const parseRuleDraft = (rule: InteractionRule): AutomationRuleDraft => {
+type Message = components["schemas"]["MessageDoc"];
+
+const parseRuleDraft = (whole: InteractionRule, messages: Message[]): AutomationRuleDraft => {
+    const {message, others} = splitMessage(whole.actions ?? [], messages);
+    const rule = message ? {...whole, actions: others} : whole;
     const trigger = parseTriggerDraft(rule);
-    const action = parseActionDraft(rule);
+    const action: RuleActionDraft = message && others.length === 0 ? {kind: "none"} : parseActionDraft(rule);
     const editable = trigger.kind !== "unknown" && action.kind !== "unknown";
 
     return {
@@ -214,13 +220,14 @@ const parseRuleDraft = (rule: InteractionRule): AutomationRuleDraft => {
         trigger,
         action,
         editable,
+        message: editable ? message : undefined,
         moreTriggers: (rule.triggers ?? []).slice(1),
         moreActions: (rule.actions ?? []).slice(1),
-        rawRule: editable ? undefined : rule,
+        rawRule: editable ? undefined : whole,
         original: {rule, trigger, action}
     };
 };
 
-export const createRuleDraftsFromInteraction = (interaction: Interaction): AutomationRuleDraft[] => {
-    return (interaction.rules ?? []).map((rule) => parseRuleDraft(rule));
+export const createRuleDraftsFromInteraction = (interaction: Interaction, messages: Message[] = []): AutomationRuleDraft[] => {
+    return (interaction.rules ?? []).map((rule) => parseRuleDraft(rule, messages));
 };

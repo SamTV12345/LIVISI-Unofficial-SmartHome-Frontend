@@ -1938,7 +1938,9 @@
       "template_vacationHeating": "Heizung absenken im Urlaub (14 °C)",
       "template_alarm": "Alarmkette mit Sirene",
       "template_presence": "Anwesenheit simulieren",
-      "template_mould": "Schimmelschutz"
+      "template_mould": "Schimmelschutz",
+      "message_failed": "Die Nachricht konnte nicht eingerichtet werden. Das Szenario wurde nicht gespeichert.",
+      "alarm_message": "Alarm! Jemand ist im Haus, obwohl niemand da sein sollte."
     },
     "common": {
       "active": "Aktiv",
@@ -2623,7 +2625,12 @@
       "when_motion_dark": "erkennt eine Bewegung, wenn es dunkel ist",
       "brightness_below": "Helligkeit unter (%)",
       "state_delay": "Erst nach",
-      "notify_cloud": "Diese Aktion lief über die abgeschaltete Cloud und kommt nicht mehr an. Nachrichten schickt jetzt dein Gateway:"
+      "notify_cloud": "Diese Aktion lief über die abgeschaltete Cloud und kommt nicht mehr an. Wähle stattdessen „Nur Nachricht senden“. Eingerichtet wird das hier:",
+      "action_message": "Nur Nachricht senden",
+      "message_also": "Dazu eine Nachricht senden",
+      "message_text": "Text der Nachricht",
+      "message_no_push": "Push ist noch auf keinem Gerät eingeschaltet:",
+      "message_no_sms": "Für SMS fehlen noch Anbieter oder Telefonnummer:"
     },
     "services": {
       "available_services_description": "Verfügbare Dienste dieser Zentrale.",
@@ -3276,7 +3283,7 @@
     "notifications": {
       "title": "Benachrichtigungen",
       "messages": "Wann du Bescheid bekommst",
-      "messages_text": "Dein Gateway schickt eine Nachricht, sobald sich etwas ändert. Damit ein Szenario Bescheid gibt, lass es einen eigenen Zustand einschalten und wähle den hier als Auslöser.",
+      "messages_text": "Dein Gateway schickt eine Nachricht, sobald sich etwas ändert. Nachrichten aus Szenarien stehen auch hier; ändern kannst du sie im Szenario.",
       "message_add": "Neue Nachricht",
       "message_remove": "Nachricht löschen",
       "message_name": "Überschrift",
@@ -3316,7 +3323,8 @@
       "sms_test": "Test-SMS senden",
       "test_text": "Das ist ein Test. Benachrichtigungen funktionieren.",
       "test_sent": "Die Test-Nachricht ist unterwegs.",
-      "test_failed": "Die Test-Nachricht konnte nicht gesendet werden."
+      "test_failed": "Die Test-Nachricht konnte nicht gesendet werden.",
+      "open_scenario": "Szenario {{name}} öffnen"
     }
   }
 }
