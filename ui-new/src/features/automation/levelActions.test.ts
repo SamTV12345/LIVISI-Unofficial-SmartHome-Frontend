@@ -47,7 +47,7 @@ describe("light level actions", () => {
         const [rebuilt] = buildInteractionRulesFromDrafts([draft], catalog);
         expect(rebuilt.actions).toEqual([{
             type: "SetState", namespace: "Hue.Philips", target: "/capability/hue-t",
-            params: {colorTemperature: {desc: "/desc/function/Constant", type: "Constant", value: 2700}}
+            params: {colorTemperature: {type: "Constant", value: 2700}}
         }]);
     });
 

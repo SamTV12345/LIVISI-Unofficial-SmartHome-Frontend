@@ -21,7 +21,7 @@ async fn read_routes_that_proxy_the_shc_answer_with_its_data() {
     assert!(!device_states.as_array().unwrap().is_empty());
 
     let capability_states = assert_ok(gateway.get("/capability/states").await);
-    assert_eq!(capability_states.as_array().unwrap().len(), 35);
+    assert_eq!(capability_states.as_array().unwrap().len(), 36);
 
     let messages = assert_ok(gateway.get("/message").await);
     assert_eq!(messages.as_array().unwrap().len(), 6);

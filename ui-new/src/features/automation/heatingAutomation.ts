@@ -1,4 +1,5 @@
 import {Interaction, InteractionAction, InteractionRule} from "@/models/Interaction";
+import {newActionId} from "@/lib/api/controllerAction";
 
 const MINUTES_PER_DAY = 24 * 60;
 const DEFAULT_BASE_TEMPERATURE = 20;
@@ -242,7 +243,9 @@ export const isHeatingAutomation = (interaction: Interaction): boolean => {
     if (interaction.tags?.scenarioTemplateId === "HeatingRoom") {
         return true;
     }
-    return (interaction.rules ?? []).some((rule) => isHeatingRule(rule));
+    // The heating editor writes nothing but its plan, so a scenario that does anything else must not end up there.
+    const rules = interaction.rules ?? [];
+    return rules.length > 0 && rules.every((rule) => isHeatingRule(rule) && !rule.constraints?.length && rule.triggers?.length === 1 && rule.actions?.length === 1);
 };
 
 export const parseHeatingDaySchedules = (interaction: Interaction): HeatingDaySchedule[] => {
@@ -359,8 +362,8 @@ export const applyHeatingSchedulesToInteraction = (interaction: Interaction, sch
             };
 
             nextRules.push({
-                id: existingRule?.id,
-                conditionEvaluationDelay: existingRule?.conditionEvaluationDelay,
+                ...existingRule,
+                id: existingRule?.id ?? newActionId(),
                 constraints: existingRule?.constraints ?? [],
                 tags: existingRule?.tags ?? {},
                 triggers: [triggerRecord],

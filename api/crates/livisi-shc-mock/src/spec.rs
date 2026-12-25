@@ -33,8 +33,15 @@ fn documents() -> &'static HashMap<&'static str, Document> {
                     .chars()
                     .filter(|c| matches!(c, '\n' | '\t') || !c.is_control())
                     .collect();
-                let root: Value = serde_yaml::from_str(&clean)
+                let mut root: Value = serde_yaml::from_str(&clean)
                     .unwrap_or_else(|err| panic!("spec/{name}.yaml is not valid YAML: {err}"));
+                // The reference wants text only, but the original app sends the days and the shift
+                // of a time trigger as numbers.
+                if let Some(properties) =
+                    root.pointer_mut("/components/schemas/customTrigger/properties/properties")
+                {
+                    properties["additionalProperties"] = json!(true);
+                }
                 (*name, Document { root })
             })
             .collect()

@@ -9,6 +9,8 @@ import {
     type RuleActionDraft,
     type RuleTriggerDraft
 } from "@/features/automation/ruleDraftTypes";
+import {readEventProperty, readFunction, readNumber, readTestValue} from "@/features/automation/ruleFunctions";
+import type {StateTest} from "@/features/automation/ruleStates";
 import {
     asNumber,
     asRecord,
@@ -39,6 +41,29 @@ const extractButtonIndex = (trigger: Record<string, unknown>): number => {
     }
 
     return 1;
+};
+
+/** The original app compares with "Between" as two conditions, above one value and below the other. */
+const parseStateTest = (conditions: unknown[]): {property?: string, test: StateTest} | undefined => {
+    if (conditions.length === 0) return {test: {operator: "Changed"}};
+    const parts = conditions.map((condition) => {
+        const comparison = readFunction(condition);
+        const property = readEventProperty(comparison?.params.leftOp);
+        return comparison && property ? {type: comparison.type, property, rightOp: comparison.params.rightOp} : undefined;
+    });
+    const [first, second] = parts;
+    if (!first) return undefined;
+
+    if (parts.length === 2 && second?.property === first.property) {
+        const min = readNumber(parts.find((part) => part?.type === "Greater")?.rightOp);
+        const max = readNumber(parts.find((part) => part?.type === "Less")?.rightOp);
+        return min === undefined || max === undefined ? undefined : {property: first.property, test: {operator: "Between", min, max}};
+    }
+    if (parts.length !== 1) return undefined;
+    const value = readTestValue(first.rightOp);
+    if (first.type === "Equal" && value !== undefined) return {property: first.property, test: {operator: "Equal", value}};
+    if ((first.type === "Greater" || first.type === "Less") && typeof value === "number") return {property: first.property, test: {operator: first.type, value}};
+    return undefined;
 };
 
 const parseTriggerDraft = (rule: InteractionRule): RuleTriggerDraft => {
@@ -98,6 +123,12 @@ const parseTriggerDraft = (rule: InteractionRule): RuleTriggerDraft => {
         };
     }
 
+    if (eventType === "StateChanged" || eventType === "MotionDetected") {
+        const source = asString(firstTrigger.source);
+        const parsed = parseStateTest(Array.isArray(firstTrigger.conditions) ? firstTrigger.conditions : []);
+        if (source && parsed) return {kind: "state", source: normalizeCapabilityId(source), eventType, ...parsed};
+    }
+
     return {kind: "unknown", rawTriggers: triggers};
 };
 
@@ -141,6 +172,19 @@ const parseActionDraft = (rule: InteractionRule): RuleActionDraft => {
     }
 
     if (actionType === "SetState") {
+        const temperature = asNumber(asRecord(params.setpointTemperature ?? params.pointTemperature)?.value);
+        if (temperature !== undefined) return {kind: "setpoint", target: targetId, namespace, temperature};
+    }
+
+    // The user's own states are set by an action of their own.
+    if (actionType === "SwitchWithOffTimer" && Object.keys(params).join() === "targetState") {
+        const value = asRecord(params.targetState)?.value;
+        if (typeof value === "boolean") return {kind: "onState", target: targetId, namespace, value};
+    }
+
+    if (actionType === "SendNotification") return {kind: "notify", target: targetId, namespace, params};
+
+    if (actionType === "SetState") {
         for (const property of LEVEL_PROPERTIES) {
             const level = asNumber(asRecord(params[property])?.value);
             if (level !== undefined) {
@@ -159,13 +203,14 @@ const parseRuleDraft = (rule: InteractionRule): AutomationRuleDraft => {
 
     return {
         id: rule.id,
-        conditionEvaluationDelay: rule.conditionEvaluationDelay,
+        delaySeconds: rule.conditionsEvaluationDelay ?? rule.conditionEvaluationDelay,
         constraints: Array.isArray(rule.constraints) ? rule.constraints : [],
         tags: rule.tags ?? {},
         trigger,
         action,
         editable,
-        rawRule: editable ? undefined : rule
+        rawRule: editable ? undefined : rule,
+        original: {rule, trigger, action}
     };
 };
 

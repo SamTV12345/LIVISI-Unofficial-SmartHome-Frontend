@@ -1,11 +1,15 @@
-import type {AutomationRuleDraft, CapabilityCatalog, RuleActionDraft, RuleActionLevel, RuleTriggerDraft} from "@/features/automation/ruleDraftTypes";
+import type {AutomationRuleDraft, CapabilityCatalog, RuleActionDraft, RuleActionLevel, RuleTriggerDraft, RuleTriggerState} from "@/features/automation/ruleDraftTypes";
 import {LEVEL_RANGES, SUN_NAMESPACE, SUN_OFFSET} from "@/features/automation/ruleDraftTypes";
+import {defaultTest, stateInfoOf, testProblem} from "@/features/automation/ruleStates";
+import {constant, readConstant} from "@/features/automation/ruleFunctions";
+import {readCondition} from "@/features/automation/ruleConditions";
 import {DEFAULT_DAY_MASK, DEFAULT_RECURRENCE} from "@/features/automation/ruleDraftSupport";
 
 const defaultSourceForTrigger = (kind: RuleTriggerDraft["kind"], catalog: CapabilityCatalog): string => {
     if (kind === "button") return catalog.buttonSources[0]?.id ?? catalog.options[0]?.id ?? "";
     if (kind === "weekly") return catalog.calendarSources[0]?.id ?? catalog.options[0]?.id ?? "";
     if (kind === "sun") return catalog.sunSources[0]?.id ?? "";
+    if (kind === "state") return catalog.stateSources[0]?.id ?? "";
     return catalog.options[0]?.id ?? "";
 };
 
@@ -41,9 +45,18 @@ export const createDefaultRuleDraft = (catalog: CapabilityCatalog): AutomationRu
     };
 };
 
-export const switchTriggerKind = (draft: AutomationRuleDraft, kind: "button" | "weekly" | "sun", catalog: CapabilityCatalog): AutomationRuleDraft => {
+/** Starting point for a sensor: what it is mostly used for, a window that is opened or a value that is exceeded. */
+export const stateTrigger = (catalog: CapabilityCatalog, source: string): RuleTriggerState => {
+    const info = stateInfoOf(catalog.byId.get(source));
+    if (!info || info.kind === "event") return {kind: "state", source, eventType: info?.eventType ?? "StateChanged", test: {operator: "Changed"}};
+    return {kind: "state", source, eventType: "StateChanged", property: info.property, test: defaultTest(info)};
+};
+
+export const switchTriggerKind = (draft: AutomationRuleDraft, kind: "button" | "weekly" | "sun" | "state", catalog: CapabilityCatalog): AutomationRuleDraft => {
     const source = defaultSourceForTrigger(kind, catalog);
-    const trigger: RuleTriggerDraft = kind === "sun"
+    const trigger: RuleTriggerDraft = kind === "state"
+        ? stateTrigger(catalog, source)
+        : kind === "sun"
         ? {kind, source, namespace: SUN_NAMESPACE, event: "Sunset", offsetMinutes: 0}
         : kind === "button"
         ? {
@@ -69,6 +82,14 @@ export const switchTriggerKind = (draft: AutomationRuleDraft, kind: "button" | "
     };
 };
 
+/** The limit the original app starts with, so that a chattering sensor does not flood the mailbox. */
+const MESSAGE_LIMIT = {count: 100, interval: "Month"};
+
+const hasText = (value: unknown): boolean => {
+    const text = readConstant(value);
+    return typeof text === "string" && text.trim().length > 0;
+};
+
 /** Starting point for a light: full brightness of whatever the chosen light can take. */
 export const levelDraft = (catalog: CapabilityCatalog, target: string, namespace: string): RuleActionLevel => {
     const property = catalog.byId.get(target)?.levelProperty ?? "dimLevel";
@@ -88,7 +109,7 @@ export const switchActionKind = (draft: AutomationRuleDraft, kind: "switchTimer"
                     ? {kind, target, namespace, temperature: 20}
                     : kind === "level"
                         ? levelDraft(catalog, target, namespace)
-                        : {kind, target, namespace, params: {}};
+                        : {kind, target, namespace, params: {sendLimitCount: constant(MESSAGE_LIMIT.count), sendLimitInterval: constant(MESSAGE_LIMIT.interval)}};
 
     return {
         ...draft,
@@ -97,6 +118,8 @@ export const switchActionKind = (draft: AutomationRuleDraft, kind: "switchTimer"
         action
     };
 };
+
+const TEST_PROBLEMS = {number: "Es fehlt eine Zahl.", range: "Der erste Wert muss kleiner sein als der zweite."};
 
 const validTime = (value: string): boolean => /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
 
@@ -116,6 +139,17 @@ export const validateAutomationRuleDrafts = (drafts: AutomationRuleDraft[]): str
         if (draft.trigger.kind === "sun") {
             if (!draft.trigger.source) return `Regel ${index + 1}: Kein Sonnenstand-Dienst vorhanden.`;
             if (draft.trigger.offsetMinutes < SUN_OFFSET.min || draft.trigger.offsetMinutes > SUN_OFFSET.max) return `Regel ${index + 1}: Versatz ausserhalb ${SUN_OFFSET.min} bis ${SUN_OFFSET.max} Minuten.`;
+        }
+        if (draft.trigger.kind === "state") {
+            if (!draft.trigger.source) return `Regel ${index + 1}: Kein Sensor gewählt.`;
+            const problem = testProblem(draft.trigger.test);
+            if (problem) return `Regel ${index + 1}: ${TEST_PROBLEMS[problem]}`;
+        }
+        for (const constraint of draft.constraints ?? []) {
+            const condition = readCondition(constraint);
+            if (condition?.kind === "time" && condition.from === condition.to) return `Regel ${index + 1}: Der Zeitraum ist leer.`;
+            const problem = condition?.kind === "state" ? testProblem(condition.test) : undefined;
+            if (problem) return `Regel ${index + 1}: ${TEST_PROBLEMS[problem]}`;
         }
         if (draft.trigger.kind === "weekly") {
             if (!draft.trigger.source) return `Regel ${index + 1}: Kein Zeit-Auslöser gewählt.`;
@@ -140,6 +174,8 @@ export const validateAutomationRuleDrafts = (drafts: AutomationRuleDraft[]): str
         }
         if (draft.action.kind === "notify") {
             if (!draft.action.target) return `Regel ${index + 1}: Kein Benachrichtigungsziel gewählt.`;
+            if (!hasText(draft.action.params.notificationBody)) return `Regel ${index + 1}: Die Nachricht ist leer.`;
+            if (!hasText(draft.action.params.customRecipients) && !hasText(draft.action.params.recipientAccountNames)) return `Regel ${index + 1}: Es fehlt ein Empfänger.`;
         }
     }
 

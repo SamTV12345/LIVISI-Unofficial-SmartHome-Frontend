@@ -11,13 +11,13 @@ const source = (): Interaction => ({
 });
 
 describe("copyScenario", () => {
-    it("starts without ids, switched off and hidden from the home screen", () => {
+    it("starts with ids of its own, switched off and hidden from the home screen", () => {
         const copy = buildScenarioCopy(source(), "(Kopie)", new Date("2026-12-16T20:00:00Z"));
-        expect(copy).toMatchObject({id: "", name: "Abend (Kopie)", freezeTime: 30, validFrom: "2000-12-16T20:00:00.000Z", validTo: "2000-12-16T20:00:00.000Z"});
+        expect(copy).toMatchObject({created: "2026-12-16T20:00:00.000Z", name: "Abend (Kopie)", freezeTime: 30, validFrom: "2000-12-16T20:00:00.000Z", validTo: "2000-12-16T20:00:00.000Z"});
         expect(copy.tags).toEqual({description: "d", homeScreenVisible: "false"});
-        expect(copy).not.toHaveProperty("created");
-        expect(copy.rules[0]).not.toHaveProperty("id");
-        expect(copy.rules[0].actions?.[0]).not.toHaveProperty("id");
+        const ids = [copy.id, copy.rules[0].id, copy.rules[0].actions?.[0].id];
+        for (const id of ids) expect(id).toMatch(/^[0-9a-f]{32}$/);
+        expect(new Set(ids).size).toBe(3);
     });
 
     it("keeps everything else of the rules", () => {

@@ -9,6 +9,9 @@ export type InteractionAction = {
 
 export type InteractionRule = {
     id?: string,
+    /** Seconds the controller waits before it looks at the constraints and acts. The original app writes this name … */
+    conditionsEvaluationDelay?: number,
+    /** … the API reference this one. */
     conditionEvaluationDelay?: number,
     triggers?: unknown[],
     constraints?: unknown[],

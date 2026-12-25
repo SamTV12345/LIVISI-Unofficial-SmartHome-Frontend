@@ -14,9 +14,9 @@ const things = {
 } as unknown as AllThingsResponse;
 
 describe("newScenario", () => {
-    it("starts switched off, without id and with a name that is trimmed", () => {
+    it("starts switched off, with an id and dates of its own and with a name that is trimmed", () => {
         const interaction = buildNewInteraction("  Abend ", buildCapabilityCatalog(things), new Date("2026-12-16T20:00:00Z"));
-        expect(interaction).toMatchObject({id: "", name: "Abend", validFrom: "2000-12-16T20:00:00.000Z", validTo: "2000-12-16T20:00:00.000Z"});
+        expect(interaction).toMatchObject({id: expect.stringMatching(/^[0-9a-f]{32}$/), created: "2026-12-16T20:00:00.000Z", modified: "2026-12-16T20:00:00.000Z", name: "Abend", validFrom: "2000-12-16T20:00:00.000Z", validTo: "2000-12-16T20:00:00.000Z"});
         expect(interaction.tags).toEqual({description: "", homeScreenVisible: "false"});
     });
 

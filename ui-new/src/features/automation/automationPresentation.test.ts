@@ -127,7 +127,7 @@ describe("summarizeRule", () => {
             constraints: [{eventType: "StateChanged", source: "/capability/lamp-1"}],
             actions: []
         }, lookup);
-        expect(preview.whenChips).toEqual(["Statusänderung", "Lampe"]);
+        expect(preview.whenChips).toEqual(["Statusänderung", "Lampe", "Bedingung"]);
         expect(preview.triggerCount).toBe(2);
     });
 

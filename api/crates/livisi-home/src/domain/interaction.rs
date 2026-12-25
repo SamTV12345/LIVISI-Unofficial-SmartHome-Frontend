@@ -4,55 +4,6 @@ use serde_json::Value;
 use std::collections::HashMap;
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
-pub enum InteractionType {
-    Add,
-    Subtract,
-    Multiply,
-    Divide,
-    Modulo,
-    Equal,
-    NotEqual,
-    Smaller,
-    Greater,
-    SmallerOrEqual,
-    GreaterOrEqual,
-    And,
-    Or,
-    Min,
-    Max,
-    Pow,
-    Exp,
-    Log,
-    Abs,
-    Round,
-    GetEntityStateProperty,
-    GetEventProperty,
-    BitwiseAnd,
-    BitwiseOr,
-    BitwiseXOR,
-    BitwiseNot,
-    BitwiseLeftShift,
-    BitwiseRightShift,
-    GetMinute,
-    GetHour,
-    GetDayOfWeek,
-    GetDayOfMonth,
-    GetWeekdayOfMonth,
-    GetMonth,
-    GetYear,
-    GetDayOfCentury,
-    GetWeekOfCentury,
-    GetMonthOfCentury,
-    GetCurrentDateTime,
-    Average,
-    InBetween,
-    GetMinuteOfDay,
-    GetMinutesSinceLastChange,
-    MemberInArea,
-    MemberNotInArea,
-}
-
-#[derive(Serialize, Deserialize, Debug, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct InteractionResponse {
     pub id: String,
@@ -88,20 +39,13 @@ pub enum FieldValue {
     Struct(Details),
 }
 
+/// A rule as the controller sent it. The gateway does not look inside triggers, constraints and
+/// actions: they are nested functions of any depth, and whatever is lost here is lost for good as
+/// soon as somebody saves the scenario.
 #[derive(Serialize, Deserialize, Debug, Clone)]
-#[serde(rename_all = "camelCase")]
 pub struct InteractionRule {
-    id: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    condition_evaluation_delay: Option<i32>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    triggers: Option<Vec<Triggers>>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    constraints: Option<Vec<ValueItem>>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    actions: Option<Vec<InteractionAction>>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    tags: Option<HashMap<String, String>>,
+    #[serde(flatten)]
+    fields: serde_json::Map<String, Value>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -111,43 +55,43 @@ pub struct ValueItem {
     pub value: Option<FieldValue>,
 }
 
-#[derive(Serialize, Deserialize, Debug, Clone)]
-#[serde(rename_all = "camelCase")]
-pub struct InteractionAction {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    id: Option<String>,
-    r#type: String,
-    namespace: String,
-    target: String,
-    params: Value,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    tags: Option<HashMap<String, String>>,
-}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
 
-#[derive(Serialize, Deserialize, Debug, Clone)]
-#[serde(rename_all = "camelCase")]
-pub struct Triggers {
-    r#type: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    event_type: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    subtype: Option<String>,
-    source: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    namespace: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    properties: Option<HashMap<String, FieldValue>>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    conditions: Option<Vec<InteractionCondition>>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    tags: Option<HashMap<String, String>>,
-}
-
-#[derive(Serialize, Deserialize, Debug, Clone)]
-#[serde(rename_all = "camelCase")]
-pub struct InteractionCondition {
-    r#type: InteractionType,
-    params: Value, // Fix me
-    #[serde(skip_serializing_if = "Option::is_none")]
-    tags: Option<HashMap<String, String>>,
+    #[test]
+    fn a_rule_keeps_its_conditions_its_delay_and_what_the_gateway_does_not_know() {
+        let state = |property: &str| {
+            json!({
+                "type": "GetEntityStateProperty",
+                "params": {
+                    "entityId": {"type": "Constant", "value": "/capability/window"},
+                    "targetPropertyName": {"type": "Constant", "value": property}
+                }
+            })
+        };
+        let interaction = json!({
+            "id": "i", "created": "2026-01-01T00:00:00Z", "modified": "2026-01-01T00:00:00Z",
+            "freezeTime": 60,
+            "rules": [{
+                "id": "r",
+                "conditionsEvaluationDelay": 120,
+                "triggers": [{
+                    "type": "Event", "eventType": "StateChanged", "source": "/capability/temp",
+                    "conditions": [{"type": "Less", "params": {
+                        "leftOp": {"type": "GetEventProperty", "params": {"eventPropertyName": {"type": "Constant", "value": "temperature"}}},
+                        "rightOp": {"type": "Constant", "value": 17.3}
+                    }}]
+                }],
+                "constraints": [{"type": "Equal", "params": {
+                    "leftOp": state("isOpen"), "rightOp": {"type": "Constant", "value": false}
+                }, "tags": {"groupedUid": "g"}}],
+                "actions": [{"type": "Toggle", "target": "/capability/lamp", "somethingNew": [1, 2]}],
+                "tags": {"templateRuleId": "1"}
+            }]
+        });
+        let parsed: InteractionResponse = serde_json::from_value(interaction.clone()).unwrap();
+        assert_eq!(serde_json::to_value(parsed).unwrap(), interaction);
+    }
 }

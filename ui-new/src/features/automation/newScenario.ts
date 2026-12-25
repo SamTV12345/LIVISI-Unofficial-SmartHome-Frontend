@@ -1,6 +1,8 @@
 import type {Interaction} from "@/models/Interaction";
+import {newActionId} from "@/lib/api/controllerAction";
 import {buildInteractionRulesFromDrafts} from "@/features/automation/ruleDraftBuilding";
 import type {CapabilityCatalog} from "@/features/automation/ruleDraftTypes";
+import {heatingPlanFor, windowReductionFor, type RoomPlace} from "@/features/automation/roomPlans";
 import {buildTemplateDrafts, type ScenarioTemplate} from "@/features/automation/scenarioTemplates";
 
 /** The controller treats a scenario whose validity window lies in the year 2000 as switched off. */
@@ -10,21 +12,27 @@ export const disabledTimestamp = (now: Date = new Date()): string => {
     return disabled.toISOString();
 };
 
+/** What every new scenario brings along: id and dates are given by the app, not by the controller, and it starts switched off. */
+export const newScenarioFrame = (now: Date): Pick<Interaction, "id" | "created" | "modified" | "validFrom" | "validTo"> => {
+    const [today, disabled] = [now.toISOString(), disabledTimestamp(now)];
+    return {id: newActionId(), created: today, modified: today, validFrom: disabled, validTo: disabled};
+};
+
 export const isScenarioNameValid = (name: string): boolean => name.trim().length > 0;
 
 /**
  * A new scenario starts switched off with the rules of a template (one empty rule for "blank") that the user then edits, so nothing runs
- * before it has been looked at. The controller assigns the id.
+ * before it has been looked at.
  */
-export const buildNewInteraction = (name: string, catalog: CapabilityCatalog, now: Date = new Date(), template: ScenarioTemplate = "blank"): Omit<Interaction, "created" | "modified"> => {
-    const disabled = disabledTimestamp(now);
+export const buildNewInteraction = (name: string, catalog: CapabilityCatalog, now: Date = new Date(), template: ScenarioTemplate = "blank", room?: RoomPlace): Interaction => {
+    const {rules, tags} = room && template === "windowReduction" ? windowReductionFor(room)
+        : room && template === "heatingPlan" ? heatingPlanFor(room, catalog.calendarSources[0]?.id)
+        : {rules: buildInteractionRulesFromDrafts(buildTemplateDrafts(template, catalog), catalog), tags: {}};
     return {
-        id: "",
+        ...newScenarioFrame(now),
         name: name.trim(),
         freezeTime: 0,
-        rules: buildInteractionRulesFromDrafts(buildTemplateDrafts(template, catalog), catalog),
-        tags: {description: "", homeScreenVisible: "false"},
-        validFrom: disabled,
-        validTo: disabled
+        rules,
+        tags: {...tags, description: "", homeScreenVisible: "false"}
     };
 };

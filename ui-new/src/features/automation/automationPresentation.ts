@@ -1,6 +1,8 @@
 import {Interaction, InteractionAction, InteractionRule} from "@/models/Interaction";
 import {AllThingsResponse} from "@/models/AllThings";
 import {Device} from "@/models/Device";
+import {minutesToTimeInput} from "@/features/automation/heatingAutomation";
+import {readCondition} from "@/features/automation/ruleConditions";
 
 export type AutomationRulePreview = {
     whenChips: string[],
@@ -41,7 +43,8 @@ const CATEGORY_LABELS: Record<string, string> = {
 
 const EVENT_TYPE_LABELS: Record<string, string> = {
     ButtonPressed: "Tastendruck",
-    StateChanged: "Statusänderung"
+    StateChanged: "Statusänderung",
+    MotionDetected: "Bewegung"
 };
 
 const ACTION_TYPE_LABELS: Record<string, string> = {
@@ -414,6 +417,14 @@ const summarizeTriggerChips = (trigger: unknown, lookup?: AutomationPresentation
     return ["Auslöser"];
 };
 
+/** "Only if …" in a few words. */
+const summarizeConditionChips = (constraint: unknown, lookup?: AutomationPresentationLookup): string[] => {
+    const condition = readCondition(constraint);
+    if (condition?.kind === "time") return [`${minutesToTimeInput(condition.from)}–${minutesToTimeInput(condition.to)}`];
+    const source = condition && formatSourceLabel(condition.source, lookup);
+    return source ? ["Nur wenn", source] : ["Bedingung"];
+};
+
 const summarizeActionChips = (action: InteractionAction, lookup?: AutomationPresentationLookup): string[] => {
     const tags = action.tags ?? {};
     const labelFromTag = readField(tags, ["name", "label", "description"]);
@@ -482,7 +493,7 @@ export const summarizeRule = (rule: InteractionRule, lookup?: AutomationPresenta
 
     const whenChips = [
         ...triggerEntries.flatMap((trigger) => summarizeTriggerChips(trigger, lookup)),
-        ...constraintEntries.flatMap((constraint) => summarizeTriggerChips(constraint, lookup))
+        ...constraintEntries.flatMap((constraint) => summarizeConditionChips(constraint, lookup))
     ];
     const thenChips = actionEntries.flatMap((action) => summarizeActionChips(action, lookup));
 

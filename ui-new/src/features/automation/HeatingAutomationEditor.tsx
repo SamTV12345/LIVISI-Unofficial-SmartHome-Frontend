@@ -10,6 +10,9 @@ import {
     normalizeHeatingPeriods,
     timeInputToMinutes
 } from "@/features/automation/heatingAutomation";
+import {DAY_SPLITS, daySplitOf, splitDays, type DaySplit} from "@/features/automation/roomPlans";
+import {FIELD} from "@/components/ui/TextInput";
+import {cn} from "@/lib/utils";
 import {useTranslation} from "react-i18next";
 
 type HeatingAutomationEditorProps = {
@@ -43,6 +46,7 @@ const updateSchedulePeriods = (
 
 export const HeatingAutomationEditor = ({schedules, roomName, onChange}: HeatingAutomationEditorProps) => {
     const {t} = useTranslation();
+    const split = daySplitOf(schedules);
     if (schedules.length === 0) {
         return (
             <div className="rounded-xl border border-dashed border-line-strong bg-surface-soft p-4 text-sm text-ink-soft">
@@ -53,6 +57,13 @@ export const HeatingAutomationEditor = ({schedules, roomName, onChange}: Heating
 
     return (
         <div className="space-y-4">
+            <label className="flex max-w-sm flex-col gap-1 text-sm text-ink-soft">
+                {t("ui_new.heating_editor.days")}
+                <select className={cn(FIELD, "text-base")} value={split ?? ""} onChange={(event) => onChange(splitDays(schedules, event.target.value as DaySplit))}>
+                    {!split && <option value="" disabled>{t("ui_new.heating_editor.days_own")}</option>}
+                    {(Object.keys(DAY_SPLITS) as DaySplit[]).map((id) => <option key={id} value={id}>{t(`ui_new.heating_editor.days_${id}`)}</option>)}
+                </select>
+            </label>
             {schedules.map((schedule, scheduleIndex) => {
                 const periods = normalizeHeatingPeriods(schedule.periods);
                 const timelineSegments = buildHeatingTimelineSegments(schedule.baseTemperature, periods);
