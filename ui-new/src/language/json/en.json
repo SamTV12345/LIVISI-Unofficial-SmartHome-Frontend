@@ -82,8 +82,12 @@
       "freeze_time_hint": "For this long after a run the scenario does not react to any trigger.",
       "template_heatingPlan": "Heating plan for a room",
       "template_windowReduction": "Window reduction",
-      "template_motionLight": "Light on motion (2 minutes)",
-      "template_shutters": "Shutters up in the morning (07:00), down in the evening"
+      "template_motionLight": "Light on motion (3 minutes)",
+      "template_shutters": "Shutters up in the morning (07:00), down in the evening",
+      "template_vacationHeating": "Turn the heating down on holiday (14 °C)",
+      "template_alarm": "Alarm with siren",
+      "template_presence": "Simulate presence",
+      "template_mould": "Mould protection"
     },
     "common": {
       "active": "Active",
@@ -711,16 +715,19 @@
       "unit_s": "seconds",
       "unit_min": "minutes",
       "unit_h": "hours",
-      "more_triggers_one": "The rule has one more trigger. It is kept.",
-      "more_triggers_other": "The rule has {{count}} more triggers. They are kept.",
-      "more_actions_one": "The rule has one more action. It is kept.",
-      "more_actions_other": "The rule has {{count}} more actions. They are kept.",
       "action_setpoint": "Set temperature",
       "action_notify": "Send a message",
       "notify_notificationBody": "Message",
       "notify_customRecipients": "Recipient",
       "action_shutter": "Move roller shutter",
-      "shutter_level": "Position (100 % is open)"
+      "shutter_level": "Position (100 % is open)",
+      "more_triggers": "Further triggers",
+      "more_actions": "Further actions",
+      "remove_further": "Remove {{name}}",
+      "unknown_device": "Unknown device",
+      "when_motion_dark": "detects motion while it is dark",
+      "brightness_below": "Brightness below (%)",
+      "state_delay": "Only after"
     },
     "services": {
       "available_services_description": "Available services on this controller.",
@@ -1303,7 +1310,16 @@
       "title": "States",
       "subtitle": "Notes of your own, such as “holiday”, that scenarios can go by.",
       "none": "No states of your own yet.",
-      "all_values": "All values of all devices"
+      "all_values": "All values of all devices",
+      "new": "New state",
+      "name": "Name",
+      "create": "Create state",
+      "create_failed": "The state could not be created.",
+      "edit": "Edit {{name}}",
+      "remove": "Delete state",
+      "remove_confirm": "Scenarios that use this state will no longer work.",
+      "rename_failed": "The name could not be changed.",
+      "remove_failed": "The state could not be deleted."
     },
     "heating_mode": {
       "title": "Mode",
@@ -1376,6 +1392,32 @@
       "title": "Record activity",
       "hint": "The controller then keeps what the device does. The histories are made from it.",
       "failed": "The recording could not be changed."
+    },
+    "presence": {
+      "title": "Simulate presence",
+      "explanation": "The lights go on at random times within these spans and off again after a random while.",
+      "lights": "Lights",
+      "times": "Times",
+      "morning": "In the morning",
+      "evening": "In the evening",
+      "min_on": "On for at least",
+      "max_on": "On for at most",
+      "count": "How often per span",
+      "no_lights": "Please choose at least one light.",
+      "no_span": "Please switch on at least one span.",
+      "span_order": "A span has to end after it has begun.",
+      "overlap": "The two spans overlap.",
+      "on_order": "The shortest time has to be above zero and must not be longer than the longest."
+    },
+    "mould": {
+      "title": "Mould protection",
+      "explanation": "The controller compares how much water is in the air inside and outside. As long as airing dries the room, it switches on.",
+      "inside": "Room",
+      "outside": "Sensor outside",
+      "target": "What is switched on",
+      "target_hint": "A fan or a state of your own. Other scenarios can react to the state, for example with a message.",
+      "gone": "Device no longer there",
+      "nothing_chosen": "Please choose a room, a sensor and a device."
     }
   }
 }

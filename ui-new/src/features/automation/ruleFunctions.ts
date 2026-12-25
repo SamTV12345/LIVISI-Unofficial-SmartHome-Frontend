@@ -5,6 +5,9 @@ export type RuleFunction = {type: string, params: Record<string, unknown>};
 
 export const constant = (value: unknown) => ({type: "Constant", value});
 
+/** The devices of the original radio system count a switch-off time in tenths of a second, the others in seconds. */
+export const timerUnits = (namespace: string | undefined): number => namespace?.startsWith("CosipDevices.") ? 10 : 1;
+
 export const fn = (type: string, params: Record<string, unknown>): RuleFunction => ({type, params});
 
 export const compare = (type: string, leftOp: unknown, rightOp: unknown): RuleFunction => fn(type, {leftOp, rightOp});

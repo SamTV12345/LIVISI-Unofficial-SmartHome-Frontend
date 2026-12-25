@@ -82,8 +82,12 @@
       "freeze_time_hint": "Pendant ce temps, le scénario ne réagit à aucun déclencheur après une exécution.",
       "template_heatingPlan": "Programme de chauffage pour une pièce",
       "template_windowReduction": "Réduction fenêtre ouverte",
-      "template_motionLight": "Lumière sur mouvement (2 minutes)",
-      "template_shutters": "Volets levés le matin (07:00), baissés le soir"
+      "template_motionLight": "Lumière sur mouvement (3 minutes)",
+      "template_shutters": "Volets levés le matin (07:00), baissés le soir",
+      "template_vacationHeating": "Baisser le chauffage en vacances (14 °C)",
+      "template_alarm": "Alarme avec sirène",
+      "template_presence": "Simuler une présence",
+      "template_mould": "Protection contre les moisissures"
     },
     "common": {
       "active": "Actif",
@@ -704,16 +708,19 @@
       "unit_s": "secondes",
       "unit_min": "minutes",
       "unit_h": "heures",
-      "more_triggers_one": "La règle a encore un autre déclencheur. Il est conservé.",
-      "more_triggers_other": "La règle a encore {{count}} autres déclencheurs. Ils sont conservés.",
-      "more_actions_one": "La règle a encore une autre action. Elle est conservée.",
-      "more_actions_other": "La règle a encore {{count}} autres actions. Elles sont conservées.",
       "action_setpoint": "Régler la température",
       "action_notify": "Envoyer un message",
       "notify_notificationBody": "Message",
       "notify_customRecipients": "Destinataire",
       "action_shutter": "Déplacer le volet roulant",
-      "shutter_level": "Position (100 % = ouvert)"
+      "shutter_level": "Position (100 % = ouvert)",
+      "more_triggers": "Autres déclencheurs",
+      "more_actions": "Autres actions",
+      "remove_further": "Supprimer {{name}}",
+      "unknown_device": "Appareil inconnu",
+      "when_motion_dark": "détecte un mouvement dans l'obscurité",
+      "brightness_below": "Luminosité inférieure à (%)",
+      "state_delay": "Seulement après"
     },
     "services": {
       "available_services_description": "Services disponibles sur cette centrale.",
@@ -1303,7 +1310,16 @@
       "title": "États",
       "subtitle": "Vos propres repères, comme « vacances », utilisables par les scénarios.",
       "none": "Aucun état personnel.",
-      "all_values": "Toutes les valeurs de tous les appareils"
+      "all_values": "Toutes les valeurs de tous les appareils",
+      "new": "Nouvel état",
+      "name": "Nom",
+      "create": "Créer l'état",
+      "create_failed": "L'état n'a pas pu être créé.",
+      "edit": "Modifier {{name}}",
+      "remove": "Supprimer l'état",
+      "remove_confirm": "Les scénarios qui utilisent cet état ne fonctionneront plus.",
+      "rename_failed": "Le nom n'a pas pu être modifié.",
+      "remove_failed": "L'état n'a pas pu être supprimé."
     },
     "heating_mode": {
       "title": "Mode",
@@ -1376,6 +1392,32 @@
       "title": "Enregistrer l'activité",
       "hint": "La centrale garde alors ce que fait l'appareil. Les historiques en sont issus.",
       "failed": "L'enregistrement n'a pas pu être modifié."
+    },
+    "presence": {
+      "title": "Simuler une présence",
+      "explanation": "Les lumières s'allument à des moments aléatoires de ces plages et s'éteignent après une durée aléatoire.",
+      "lights": "Lumières",
+      "times": "Horaires",
+      "morning": "Le matin",
+      "evening": "Le soir",
+      "min_on": "Allumée au moins",
+      "max_on": "Allumée au plus",
+      "count": "Nombre de fois par plage",
+      "no_lights": "Veuillez choisir au moins une lumière.",
+      "no_span": "Veuillez activer au moins une plage.",
+      "span_order": "Une plage doit se terminer après son début.",
+      "overlap": "Les deux plages se chevauchent.",
+      "on_order": "La durée minimale doit être supérieure à zéro et ne pas dépasser la durée maximale."
+    },
+    "mould": {
+      "title": "Protection contre les moisissures",
+      "explanation": "La centrale compare la quantité d'eau dans l'air intérieur et extérieur. Tant qu'aérer assèche la pièce, elle allume.",
+      "inside": "Pièce",
+      "outside": "Capteur extérieur",
+      "target": "Ce qui est allumé",
+      "target_hint": "Un ventilateur ou un état personnel. D'autres scénarios peuvent réagir à cet état, par exemple par un message.",
+      "gone": "Appareil introuvable",
+      "nothing_chosen": "Veuillez choisir une pièce, un capteur et un appareil."
     }
   }
 }

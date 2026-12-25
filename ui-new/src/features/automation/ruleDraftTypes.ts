@@ -8,6 +8,10 @@ export type CapabilityOption = {
     deviceName?: string,
     capabilityName?: string,
     room?: string,
+    /** What the user says the device is, e.g. a front door. */
+    use?: {type?: string, typeCategory?: string},
+    /** Set for the two states the controller brings along: "HomeAway" and "Vacation". */
+    internalState?: string,
     namespace?: string,
     /** The setting of a light this capability can take: dimming level, brightness or colour temperature. */
     levelProperty?: LevelProperty
@@ -114,7 +118,9 @@ type RuleActionOnState = {
     kind: "onState",
     target: string,
     namespace: string,
-    value: boolean
+    value: boolean,
+    /** What else is set for one of the user's own states, like a delay. */
+    params?: Record<string, unknown>
 };
 
 type RuleActionSetpoint = {
@@ -165,6 +171,9 @@ export type AutomationRuleDraft = {
     tags?: Record<string, string>,
     trigger: RuleTriggerDraft,
     action: RuleActionDraft,
+    /** A rule can have several of each. The first one is edited, the others can be taken out. */
+    moreTriggers?: unknown[],
+    moreActions?: InteractionAction[],
     editable: boolean,
     rawRule?: InteractionRule,
     /** What was read. Everything that is not changed goes back exactly like this. */

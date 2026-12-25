@@ -103,6 +103,8 @@ export const buildCapabilityCatalog = (allThings?: AllThingsResponse): Capabilit
                 deviceName,
                 capabilityName,
                 room: device?.locationData?.config?.name,
+                use: device?.tags,
+                internalState: (device?.tags as {internalStateId?: string} | undefined)?.internalStateId,
                 namespace: device?.product ?? "core.RWE",
                 levelProperty: levelPropertyById.get(record.id)
             } satisfies CapabilityOption;

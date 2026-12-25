@@ -65,12 +65,12 @@ describe("scenario templates", () => {
             return buildCapabilityCatalog(things as unknown as AllThingsResponse);
         };
 
-        it("switches the light on for two minutes when somebody moves", () => {
+        it("switches the light on for three minutes when somebody moves in the dark", () => {
             expect(isTemplateAvailable("motionLight", buildCapabilityCatalog(thingsWith([])))).toBe(false);
             const catalog = buildCapabilityCatalog(thingsWith([move]));
             expect(isTemplateAvailable("motionLight", catalog)).toBe(true);
             expect(buildTemplateDrafts("motionLight", catalog)).toMatchObject([
-                {trigger: {kind: "state", source: "move", eventType: "MotionDetected"}, action: {kind: "switchTimer", target: "sw", delaySeconds: 120}}
+                {trigger: {kind: "state", source: "move", eventType: "MotionDetected", property: "luminance", test: {operator: "Less", value: 50}}, action: {kind: "switchTimer", target: "sw", delaySeconds: 180}}
             ]);
         });
 

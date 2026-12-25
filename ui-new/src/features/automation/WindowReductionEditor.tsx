@@ -5,7 +5,8 @@ import {climateRooms, type WindowReduction} from "@/features/automation/roomPlan
 type Entry = {id: string, name: string};
 type ChecksProps = {legend: string, entries: Entry[], chosen: string[], onChange: (chosen: string[]) => void};
 
-const Checks = ({legend, entries, chosen, onChange}: ChecksProps) =>
+/** Several of a list. */
+export const Checks = ({legend, entries, chosen, onChange}: ChecksProps) =>
     <fieldset>
         <legend className="text-xl font-semibold tracking-tight">{legend}</legend>
         <div className="mt-3 divide-y overflow-hidden rounded-xl border">

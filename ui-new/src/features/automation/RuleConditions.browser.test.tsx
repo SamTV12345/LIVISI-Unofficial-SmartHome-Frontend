@@ -38,7 +38,7 @@ beforeEach(async () => {
 afterEach(() => { root.unmount(); document.body.innerHTML = ""; });
 
 it("says what it cannot show and keeps it while something else is changed", async () => {
-    await expect.element(page.getByText(/one more trigger/)).toBeVisible();
+    await expect.element(page.getByRole("list", {name: "Further triggers"})).toBeVisible();
     await expect.element(page.getByText(/cannot be edited here/)).toBeVisible();
     await page.getByRole("combobox", {name: "State"}).selectOptions("is closed");
     await page.getByRole("button", {name: "Check a state"}).click();
@@ -47,6 +47,12 @@ it("says what it cannot show and keeps it while something else is changed", asyn
     expect(rule.triggers).toHaveLength(2);
     expect(rule.triggers?.[1]).toEqual(trigger("/capability/other"));
     expect(rule.constraints?.[0]).toEqual(odd);
+});
+
+it("takes out a further trigger", async () => {
+    await page.getByRole("button", {name: "Remove Unknown device"}).click();
+    await expect.element(page.getByRole("list", {name: "Further triggers"})).not.toBeInTheDocument();
+    expect(built()[0].triggers).toEqual([trigger("/capability/win")]);
 });
 
 it("takes a condition out again", async () => {

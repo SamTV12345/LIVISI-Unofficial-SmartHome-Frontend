@@ -671,8 +671,29 @@ fn route(
                 return livisi_error(400, 1004, "no body");
             };
             conforms(inner, what, "device", "device", &device);
+            let mut stored = device.clone();
+            // The controller sets up what a state of the user's own can do by itself.
+            if device["type"] == "VariableActuator" {
+                let capability = format!("{:032x}", 0xca00 + inner.created);
+                inner.created += 1;
+                stored["capabilities"] = json!([format!("/capability/{capability}")]);
+                if let Some(capabilities) = inner.store.capabilities.as_array_mut() {
+                    capabilities.push(json!({
+                        "id": capability,
+                        "type": "BooleanStateActuator",
+                        "device": format!("/device/{}", id_of(&device).unwrap_or_default()),
+                        "config": {"activityLogActive": true, "name": "Boolean State Actuator"}
+                    }));
+                }
+                if let Some(states) = inner.store.capability_states.as_array_mut() {
+                    states.push(json!({
+                        "id": capability,
+                        "state": {"value": {"value": false, "lastChanged": "1970-01-01T00:00:00Z"}}
+                    }));
+                }
+            }
             if let Some(devices) = inner.store.devices.as_array_mut() {
-                devices.push(device.clone());
+                devices.push(stored);
             }
             json_response(200, device)
         }
