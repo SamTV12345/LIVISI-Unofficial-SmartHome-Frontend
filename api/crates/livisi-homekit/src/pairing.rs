@@ -584,7 +584,7 @@ impl PairVerify {
             return error_response(states::M2, errors::UNKNOWN);
         };
 
-        let accessory_secret = EphemeralSecret::random_from_rng(OsRng);
+        let accessory_secret = EphemeralSecret::random();
         let accessory_public_key = X25519PublicKey::from(&accessory_secret);
         let shared_secret =
             accessory_secret.diffie_hellman(&X25519PublicKey::from(client_public_key));
@@ -992,7 +992,7 @@ mod tests {
             admin(controller_key.verifying_key().to_bytes()),
         );
 
-        let controller_secret = EphemeralSecret::random_from_rng(OsRng);
+        let controller_secret = EphemeralSecret::random();
         let controller_public = X25519PublicKey::from(&controller_secret);
 
         let mut accessory_session = PairVerify::new();
@@ -1079,7 +1079,7 @@ mod tests {
         let identity = setup_identity();
         let store = InMemoryPairingStore::default(); // nobody paired
 
-        let controller_secret = EphemeralSecret::random_from_rng(OsRng);
+        let controller_secret = EphemeralSecret::random();
         let controller_public = X25519PublicKey::from(&controller_secret);
         let controller_key = SigningKey::generate(&mut OsRng);
 
