@@ -71,6 +71,18 @@ jobs:
         run: |
           cargo build --verbose
           cargo test --workspace --verbose
+      # The browser against the real gateway with its embedded UI and the mock controller (ui-new/e2e).
+      - name: End-to-end tests
+        working-directory: ui-new
+        env:
+          E2E_DATABASE_URL_BASE: postgres://postgres:postgres@127.0.0.1:55002
+        run: |
+          (cd ../api && cargo build -p api -p livisi-shc-mock)
+          for database in e2e_main e2e_basic; do
+            psql "$E2E_DATABASE_URL_BASE/postgres" -c "CREATE DATABASE $database"
+          done
+          pnpm exec playwright install --with-deps chromium
+          pnpm run test:e2e
 
   web:
     name: web
@@ -94,6 +106,11 @@ jobs:
       - name: Build
         working-directory: ui-new
         run: pnpm run build
+      - name: Test
+        working-directory: ui-new
+        run: |
+          pnpm exec playwright install --with-deps chromium
+          pnpm run test
 
   mobile:
     name: mobile
