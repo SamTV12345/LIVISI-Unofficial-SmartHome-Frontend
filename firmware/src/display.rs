@@ -14,6 +14,7 @@ use embedded_graphics::text::{Baseline, Text, TextStyleBuilder};
 use esp_hal::Blocking;
 use esp_hal::i2c::master::I2c;
 use log::warn;
+use ssd1306::mode::DisplayConfig;
 use ssd1306::rotation::DisplayRotation;
 use ssd1306::size::DisplaySize128x64;
 use ssd1306::{I2CDisplayInterface, Ssd1306};
