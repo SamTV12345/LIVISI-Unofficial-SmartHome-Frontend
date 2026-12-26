@@ -108,6 +108,7 @@ fn keep(packet: Packet) {
         packet.dbm,
         frame::packets(&packet.raw).len()
     );
+    crate::display::heard(packet.dbm);
     if PACKETS.is_full() && PACKETS.try_receive().is_ok() {
         LOST.fetch_add(1, Ordering::Relaxed);
     }

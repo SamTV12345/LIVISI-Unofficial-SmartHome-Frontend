@@ -13,6 +13,7 @@ embassy-futures = "0.1"
 embassy-net = { version = "0.9.1", features = ["dhcpv4", "dns", "medium-ethernet", "tcp"] }
 embassy-sync = "0.8"
 embassy-time = "0.5.0"
+embedded-graphics = "0.8.1"
 embedded-hal-bus = "0.3"
 embedded-io-async = "0.7.0"
 esp-alloc = { version = "0.11.0", features = ["esp32s3"] }
@@ -28,6 +29,7 @@ log = "0.4.27"
 postcard = { version = "1.1", default-features = false, features = ["alloc", "use-crc"] }
 crc = "3"
 serde = { version = "1", default-features = false, features = ["derive", "alloc"] }
+ssd1306 = "0.10.0"
 static_cell = "2.1.1"
 
 [profile.dev]

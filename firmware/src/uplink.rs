@@ -60,7 +60,9 @@ pub async fn stay_in_wifi(mut wifi: WifiController<'static>, settings: Settings)
         match wifi.connect_async().await {
             Ok(_) => {
                 info!("In the Wi-Fi.");
+                crate::display::wifi(true);
                 let reason = wifi.wait_for_disconnect_async().await;
+                crate::display::wifi(false);
                 warn!("The Wi-Fi is gone: {reason:?}");
             }
             Err(error) => warn!("Could not get into the Wi-Fi: {error:?}"),
@@ -88,6 +90,7 @@ pub async fn hand_over(stack: Stack<'static>, settings: Settings) {
         let mut socket = TcpSocket::new(stack, &mut incoming, &mut outgoing);
         socket.set_timeout(Some(PATIENCE));
         let Err(reason) = talk(stack, &mut socket, &settings).await;
+        crate::display::gateway(false);
         warn!("No connection to the gateway: {reason}");
         socket.abort();
         Timer::after(TRY_AGAIN).await;
@@ -112,6 +115,7 @@ async fn talk(
         .map_err(|error| alloc::format!("{address}:{port} does not answer ({error:?})"))?;
     let link = enter(socket, settings).await?;
     info!("Connected to the gateway.");
+    crate::display::gateway(true);
 
     // The board now also listens on the connection: the gateway can send a command
     // to put a frame on air (inclusion). Reading and writing run as two loops on the

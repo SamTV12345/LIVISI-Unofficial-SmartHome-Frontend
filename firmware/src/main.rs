@@ -6,6 +6,7 @@
 extern crate alloc;
 
 mod console;
+mod display;
 mod receiver;
 mod settings;
 mod uplink;
@@ -17,6 +18,7 @@ use esp_backtrace as _;
 use esp_hal::clock::CpuClock;
 use esp_hal::delay::Delay;
 use esp_hal::gpio::{Input, InputConfig, Level, Output, OutputConfig};
+use esp_hal::i2c::master::{Config as I2cConfig, I2c};
 use esp_hal::rng::Rng;
 use esp_hal::spi::master::{Config as SpiConfig, Spi};
 use esp_hal::time::Rate;
@@ -78,7 +80,24 @@ async fn main(spawner: Spawner) -> ! {
         seed,
     );
 
+    // The OLED on the Heltec V3 is powered through Vext (GPIO36, low turns it on) and sits on I2C
+    // (SDA GPIO17, SCL GPIO18) with its reset on GPIO21. Keep the two pins owned so they hold.
+    let _oled_power = Output::new(board.GPIO36, Level::Low, OutputConfig::default());
+    let mut oled_reset = Output::new(board.GPIO21, Level::Low, OutputConfig::default());
+    let wait = Delay::new();
+    wait.delay_millis(20);
+    oled_reset.set_high();
+    wait.delay_millis(20);
+    let display = I2c::new(
+        board.I2C0,
+        I2cConfig::default().with_frequency(Rate::from_khz(400)),
+    )
+    .expect("the I2C speed is possible")
+    .with_sda(board.GPIO17)
+    .with_scl(board.GPIO18);
+
     spawner.spawn(receiver::hear(chip).expect("it is started once"));
+    spawner.spawn(display::show(display, stack).expect("it is started once"));
     spawner.spawn(uplink::run_network(network).expect("it is started once"));
     spawner.spawn(uplink::stay_in_wifi(wifi, settings.clone()).expect("it is started once"));
     spawner.spawn(uplink::hand_over(stack, settings).expect("it is started once"));
