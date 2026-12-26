@@ -66,10 +66,15 @@ pub async fn show(i2c: I2c<'static, Blocking>, stack: Stack<'static>) {
     }
 }
 
+/// `"up"` or `"--"` for a connection flag.
+fn up_down(up: bool) -> &'static str {
+    if up { "up" } else { "--" }
+}
+
 /// Six short lines, each at most 21 characters wide (128 px / the 6-px font).
 fn screen(stack: &Stack<'static>) -> alloc::string::String {
-    let wifi = if WIFI_UP.load(Ordering::Relaxed) { "up" } else { "--" };
-    let gateway = if GATEWAY_UP.load(Ordering::Relaxed) { "up" } else { "--" };
+    let wifi = up_down(WIFI_UP.load(Ordering::Relaxed));
+    let gateway = up_down(GATEWAY_UP.load(Ordering::Relaxed));
     let ip = match stack.config_v4() {
         Some(config) => alloc::format!("{}", config.address.address()),
         None => alloc::string::String::from("--"),
