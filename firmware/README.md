@@ -13,6 +13,14 @@ What is heard is still encrypted. The gateway shows it under `Settings -> Radio 
 
 After that it only needs power. Type `setup` and Enter in the terminal to change the settings.
 
+## The display
+
+The board's small OLED shows the state at a glance instead of staying black: the firmware
+version, whether the board is in the Wi-Fi and its IP, whether it reaches the gateway, how many
+packets it has heard (and lost), the strength of the last packet, and the uptime. It only reads
+this status; it never changes what the board does. The screen is the Heltec V3's built-in SSD1306
+(I2C on SDA GPIO17 / SCL GPIO18, reset GPIO21, powered through Vext on GPIO36).
+
 ## What is kept where
 
 The password of the Wi-Fi and the key are only in the flash of the board, not in the program and not in this repository. The flash is not encrypted: whoever has the board in hand can read them.
