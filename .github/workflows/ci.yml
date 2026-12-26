@@ -170,9 +170,19 @@ jobs:
         uses: taiki-e/install-action@v2
         with:
           tool: espflash
+      # Full flash image (bootloader + partition table + app, padded to 8 MB): flash at 0x0.
+      # Fresh/blank board — this erases everything, the nvs settings partition included.
       - run: espflash save-image --chip esp32s3 --flash-size 8mb --merge firmware/target/xtensa-esp32s3-none-elf/release/livisi-receiver livisi-receiver.bin
-      - name: Upload
+      # App-only image: flash at 0x10000. An update that leaves the nvs partition — and therefore
+      # the saved Wi-Fi/gateway settings — untouched.
+      - run: espflash save-image --chip esp32s3 firmware/target/xtensa-esp32s3-none-elf/release/livisi-receiver livisi-receiver-app.bin
+      - name: Upload full flash image (flash at 0x0, erases settings)
         uses: actions/upload-artifact@v4
         with:
           name: livisi-receiver
           path: livisi-receiver.bin
+      - name: Upload app-only image (flash at 0x10000, keeps settings)
+        uses: actions/upload-artifact@v4
+        with:
+          name: livisi-receiver-app
+          path: livisi-receiver-app.bin
