@@ -14,7 +14,9 @@ use embassy_sync::mutex::Mutex;
 use embassy_time::{Duration, Instant, Ticker, Timer};
 use embedded_io_async::{Read, Write};
 use esp_hal::rng::Rng;
-use esp_radio::wifi::sta::StationConfig;
+use esp_hal::time::Duration as ScanTime;
+use esp_radio::wifi::scan::{ScanConfig, ScanTypeConfig};
+use esp_radio::wifi::sta::{ScanMethod, StationConfig};
 use esp_radio::wifi::{AuthenticationMethodConfig, Config, Interface, WifiController};
 use livisi_radio::link::{Command, Knock, Link, Message, announced, framed};
 use log::{info, warn};
@@ -26,6 +28,9 @@ const TRY_AGAIN: Duration = Duration::from_secs(5);
 const SAY_ALIVE: Duration = Duration::from_secs(10);
 /// When the gateway does not confirm for so long, the connection is dead.
 const PATIENCE: Duration = Duration::from_secs(20);
+/// In steps of 0.25 dBm. The library starts with 20 (5 dBm), too quiet for an access point that is
+/// a floor away. Above about 65 some boards fail to authenticate.
+const WIFI_POWER: i8 = 60;
 
 fn entropy(bytes: &mut [u8]) {
     Rng::new().read(bytes);
@@ -56,6 +61,9 @@ pub async fn stay_in_wifi(mut wifi: WifiController<'static>, settings: Settings)
         warn!("The Wi-Fi does not take the settings: {error:?}");
         return;
     }
+    if let Err(error) = wifi.set_max_tx_power(WIFI_POWER) {
+        warn!("The Wi-Fi stays at its low power: {error:?}");
+    }
     loop {
         match wifi.connect_async().await {
             Ok(_) => {
@@ -65,9 +73,35 @@ pub async fn stay_in_wifi(mut wifi: WifiController<'static>, settings: Settings)
                 crate::display::wifi(false);
                 warn!("The Wi-Fi is gone: {reason:?}");
             }
-            Err(error) => warn!("Could not get into the Wi-Fi: {error:?}"),
+            Err(error) => {
+                warn!("Could not get into the Wi-Fi: {error:?}");
+                look_around(&mut wifi).await;
+            }
         }
         Timer::after(TRY_AGAIN).await;
+    }
+}
+
+/// Says which networks the board hears: it tells a wrong name, a wrong band and a weak signal
+/// apart. It stays longer on each channel than the search before connecting does.
+async fn look_around(wifi: &mut WifiController<'static>) {
+    let search = ScanConfig::default()
+        .with_scan_type(ScanTypeConfig::Active {
+            min: ScanTime::from_millis(100),
+            max: ScanTime::from_millis(300),
+        })
+        .with_max(15);
+    match wifi.scan_async(&search).await {
+        Ok(networks) if networks.is_empty() => warn!("The board hears no Wi-Fi at all."),
+        Ok(networks) => {
+            for network in networks {
+                info!(
+                    "Hears {:?} on channel {}, {} dBm, {:?}",
+                    network.ssid, network.channel, network.signal_strength, network.auth_method
+                );
+            }
+        }
+        Err(error) => warn!("Could not look for networks: {error:?}"),
     }
 }
 
@@ -78,7 +112,10 @@ fn wifi_config(settings: Settings) -> Result<Config, &'static str> {
         .with_ssid(name.map_err(|_| "The name of the Wi-Fi is not possible.")?)
         .with_authentication(AuthenticationMethodConfig::Wpa2Personal(
             password.map_err(|_| "The password of the Wi-Fi is not possible.")?,
-        ));
+        ))
+        // All channels, and then the strongest: the quick search takes the first access point with
+        // the name, however weak it is.
+        .with_scan_method(ScanMethod::AllChannels);
     Ok(Config::Station(station))
 }
 
