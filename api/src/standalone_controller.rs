@@ -24,7 +24,7 @@ use livisi_home::domain::image::CameraImage;
 use livisi_home::domain::interaction::InteractionResponse;
 use livisi_home::domain::livisi_response_type::LivisResponseType;
 use livisi_home::domain::local_token::LocalTokenResponse;
-use livisi_home::domain::location::LocationResponse;
+use livisi_home::domain::location::{LocationConfig, LocationResponse};
 use livisi_home::domain::message::{MessageRead, MessageResponse};
 use livisi_home::domain::relationship::RelationshipResponse;
 use livisi_home::domain::status::StatusResponse;
@@ -36,7 +36,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use crate::shc_protocol::DeviceProtocol;
-use crate::shc_store::{DeviceMeta, ShcStore};
+use crate::shc_store::{DeviceMeta, ShcStore, StoredLocation};
 
 /// Backs the home with the gateway's own paired devices instead of an SHC.
 pub(crate) struct StandaloneController {
@@ -89,6 +89,19 @@ fn name_and_location(body: &Value) -> (Option<&str>, Option<&str>) {
         .and_then(Value::as_str);
     let location = body.get("location").and_then(Value::as_str);
     (name, location)
+}
+
+/// A stored room as the API shape the UI expects.
+fn to_location(stored: StoredLocation) -> LocationResponse {
+    LocationResponse {
+        config: LocationConfig {
+            name: stored.name,
+            r#type: stored.kind,
+        },
+        id: stored.id,
+        tags: None,
+        devices: None,
+    }
 }
 
 #[async_trait]
@@ -192,30 +205,66 @@ impl Controller for StandaloneController {
     }
 
     async fn locations(&self) -> ControllerResult<Vec<LocationResponse>> {
-        Ok(Vec::new())
+        let stored = self
+            .store
+            .locations()
+            .await
+            .map_err(ControllerError::from)?;
+        Ok(stored.into_iter().map(to_location).collect())
     }
 
-    async fn location(&self, _id: String) -> ControllerResult<LocationResponse> {
-        Err(unsupported("Locations"))
+    async fn location(&self, id: String) -> ControllerResult<LocationResponse> {
+        let stored = self
+            .store
+            .locations()
+            .await
+            .map_err(ControllerError::from)?;
+        stored
+            .into_iter()
+            .find(|room| room.id == id)
+            .map(to_location)
+            .ok_or_else(|| ControllerError::from("No such room".to_string()))
     }
 
     async fn create_location(
         &self,
-        _location: LocationResponse,
+        location: LocationResponse,
     ) -> ControllerResult<LocationResponse> {
-        Err(unsupported("Creating a location"))
+        self.store
+            .save_location(&location.id, &location.config.name, &location.config.r#type)
+            .await
+            .map_err(ControllerError::from)?;
+        Ok(location)
     }
 
     async fn update_location(
         &self,
-        _id: String,
-        _location: LocationResponse,
+        id: String,
+        location: LocationResponse,
     ) -> ControllerResult<LocationResponse> {
-        Err(unsupported("Changing a location"))
+        self.store
+            .save_location(&id, &location.config.name, &location.config.r#type)
+            .await
+            .map_err(ControllerError::from)?;
+        Ok(LocationResponse { id, ..location })
     }
 
-    async fn delete_location(&self, _id: String) -> ControllerResult<LocationResponse> {
-        Err(unsupported("Deleting a location"))
+    async fn delete_location(&self, id: String) -> ControllerResult<LocationResponse> {
+        let stored = self
+            .store
+            .locations()
+            .await
+            .map_err(ControllerError::from)?;
+        let removed = stored
+            .into_iter()
+            .find(|room| room.id == id)
+            .map(to_location)
+            .ok_or_else(|| ControllerError::from("No such room".to_string()))?;
+        self.store
+            .remove_location(&id)
+            .await
+            .map_err(ControllerError::from)?;
+        Ok(removed)
     }
 
     async fn capabilities(&self) -> ControllerResult<CapabilityResponse> {
@@ -382,13 +431,15 @@ mod tests {
     struct FakeStore {
         pairings: Vec<(String, Pairing)>,
         meta: Mutex<HashMap<String, DeviceMeta>>,
+        locations: Mutex<Vec<StoredLocation>>,
     }
 
-    /// A store holding the given pairings and no device metadata yet.
+    /// A store holding the given pairings and no device metadata or rooms yet.
     fn store(pairings: Vec<(String, Pairing)>) -> Arc<FakeStore> {
         Arc::new(FakeStore {
             pairings,
             meta: Mutex::new(HashMap::new()),
+            locations: Mutex::new(Vec::new()),
         })
     }
 
@@ -467,6 +518,26 @@ mod tests {
                 .iter()
                 .map(|(address, meta)| (address.clone(), meta.clone()))
                 .collect())
+        }
+        async fn save_location(&self, id: &str, name: &str, kind: &str) -> Result<(), String> {
+            let mut rooms = self.locations.lock().expect("lock");
+            rooms.retain(|room| room.id != id);
+            rooms.push(StoredLocation {
+                id: id.to_string(),
+                name: name.to_string(),
+                kind: kind.to_string(),
+            });
+            Ok(())
+        }
+        async fn locations(&self) -> Result<Vec<StoredLocation>, String> {
+            Ok(self.locations.lock().expect("lock").clone())
+        }
+        async fn remove_location(&self, id: &str) -> Result<(), String> {
+            self.locations
+                .lock()
+                .expect("lock")
+                .retain(|room| room.id != id);
+            Ok(())
         }
     }
 
@@ -606,5 +677,34 @@ mod tests {
             Some("Stehlampe")
         );
         assert_eq!(device.location.as_deref(), Some("/location/room-1"));
+    }
+
+    #[tokio::test]
+    async fn rooms_can_be_created_listed_and_deleted() {
+        // The add-device flow needs to create a room; standalone has no SHC to own one.
+        let controller = StandaloneController::new(store(Vec::new()), None);
+        controller
+            .create_location(LocationResponse {
+                config: LocationConfig {
+                    name: "Schlafzimmer".to_string(),
+                    r#type: "Bedroom".to_string(),
+                },
+                id: "room-1".to_string(),
+                tags: None,
+                devices: None,
+            })
+            .await
+            .expect("the room is created");
+
+        let rooms = controller.locations().await.expect("rooms");
+        assert_eq!(rooms.len(), 1);
+        assert_eq!(rooms[0].id, "room-1");
+        assert_eq!(rooms[0].config.name, "Schlafzimmer");
+
+        controller
+            .delete_location("room-1".to_string())
+            .await
+            .expect("the room is deleted");
+        assert!(controller.locations().await.expect("rooms").is_empty());
     }
 }

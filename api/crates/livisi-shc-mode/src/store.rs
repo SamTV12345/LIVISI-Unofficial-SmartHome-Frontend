@@ -25,6 +25,17 @@ pub struct DeviceMeta {
     pub location: Option<String>,
 }
 
+/// A room the user created. Standalone keeps these itself, since there is no SHC to own them.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StoredLocation {
+    /// The id the UI assigned, e.g. a 32-hex string.
+    pub id: String,
+    /// The room's name, e.g. "Schlafzimmer".
+    pub name: String,
+    /// The room type, e.g. "Bedroom".
+    pub kind: String,
+}
+
 /// The gateway's own network key, the device keys the user supplied, and the
 /// devices the gateway has paired. Errors are returned as a message, as the rest
 /// of the storage layer does.
@@ -76,5 +87,21 @@ pub trait ShcStore: Send + Sync {
     /// standalone controller merges these into the device list. The default is empty.
     async fn device_meta(&self) -> Result<Vec<(String, DeviceMeta)>, String> {
         Ok(Vec::new())
+    }
+
+    /// Create or update a room (by its id). The default does nothing, for adapters that keep no
+    /// rooms (standalone keeps them; proxy's rooms belong to the SHC).
+    async fn save_location(&self, _id: &str, _name: &str, _kind: &str) -> Result<(), String> {
+        Ok(())
+    }
+
+    /// Every room on file. The default is empty.
+    async fn locations(&self) -> Result<Vec<StoredLocation>, String> {
+        Ok(Vec::new())
+    }
+
+    /// Remove a room by its id. The default does nothing.
+    async fn remove_location(&self, _id: &str) -> Result<(), String> {
+        Ok(())
     }
 }

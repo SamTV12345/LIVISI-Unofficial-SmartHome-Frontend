@@ -151,11 +151,23 @@ pub(crate) async fn get_location_by_id(
     upstream(state.home.location(id).await)
 }
 
+/// Standalone owns its rooms, so after one changes the home must be refreshed for `/api/all` to
+/// show it — in proxy mode the SHC's websocket does that. No-op outside standalone.
+async fn refresh_rooms_in_standalone(state: &AppState) {
+    if state.mode == crate::application::Mode::Standalone {
+        state.home.refresh_locations().await;
+    }
+}
+
 pub(crate) async fn create_location(
     State(state): State<AppState>,
     Json(location_data): Json<LocationResponse>,
 ) -> Response {
-    upstream(state.home.create_location(location_data).await)
+    let result = state.home.create_location(location_data).await;
+    if result.is_ok() {
+        refresh_rooms_in_standalone(&state).await;
+    }
+    upstream(result)
 }
 
 pub(crate) async fn update_location(
@@ -163,14 +175,22 @@ pub(crate) async fn update_location(
     Path(id): Path<String>,
     Json(location_data): Json<LocationResponse>,
 ) -> Response {
-    upstream(state.home.update_location(id, location_data).await)
+    let result = state.home.update_location(id, location_data).await;
+    if result.is_ok() {
+        refresh_rooms_in_standalone(&state).await;
+    }
+    upstream(result)
 }
 
 pub(crate) async fn delete_location(
     State(state): State<AppState>,
     Path(id): Path<String>,
 ) -> Response {
-    upstream(state.home.delete_location(id).await)
+    let result = state.home.delete_location(id).await;
+    if result.is_ok() {
+        refresh_rooms_in_standalone(&state).await;
+    }
+    upstream(result)
 }
 
 pub(crate) async fn get_capabilities(State(state): State<AppState>) -> Response {

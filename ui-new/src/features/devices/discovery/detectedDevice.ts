@@ -16,5 +16,8 @@ export const detectedDeviceName = (data: InclusionData, device: DetectedDevice, 
 
 export const detectedDeviceManufacturer = (catalog: CatalogEntry[], device: DetectedDevice, language: CatalogLanguage): string | undefined =>
     textOf(device.config?.companyName)
-        ?? textOf(catalog.find((entry) => productOf(entry) === device.product)?.[language].manufacturer)
+        // Only match a product against the catalog when the device actually reports one. Without it,
+        // `productOf` is undefined for both the device and some catalog entries (e.g. Netatmo), so a
+        // typeless radio device would wrongly borrow that entry's manufacturer.
+        ?? (device.product ? textOf(catalog.find((entry) => productOf(entry) === device.product)?.[language].manufacturer) : undefined)
         ?? device.manufacturer;

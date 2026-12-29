@@ -1,6 +1,6 @@
 use async_trait::async_trait;
 use livisi_infrastructure::Database;
-use livisi_shc_mode::store::{DeviceMeta, Pairing, ShcStore};
+use livisi_shc_mode::store::{DeviceMeta, Pairing, ShcStore, StoredLocation};
 
 /// The Postgres adapter for the SHC engine's [`ShcStore`] port: the gateway's own
 /// network key and the devices it has paired live in their own tables here; the
@@ -30,6 +30,11 @@ impl PostgresShcStore {
                 );
                 alter table shc_paired_devices add column if not exists name text;
                 alter table shc_paired_devices add column if not exists location text;
+                create table if not exists shc_locations (
+                    id text primary key,
+                    name text not null,
+                    location_type text not null
+                );
                 ",
             )
             .await
@@ -229,6 +234,56 @@ impl ShcStore for PostgresShcStore {
             })
             .collect())
     }
+
+    async fn save_location(&self, id: &str, name: &str, kind: &str) -> Result<(), String> {
+        let client = self
+            .database
+            .client()
+            .await
+            .map_err(|err| format!("Could not store the room: {err}"))?;
+        client
+            .execute(
+                "insert into shc_locations (id, name, location_type) values ($1, $2, $3)
+                 on conflict (id) do update set name = excluded.name, location_type = excluded.location_type",
+                &[&id, &name, &kind],
+            )
+            .await
+            .map_err(|err| format!("Could not store the room: {err}"))?;
+        Ok(())
+    }
+
+    async fn locations(&self) -> Result<Vec<StoredLocation>, String> {
+        let client = self
+            .database
+            .client()
+            .await
+            .map_err(|err| format!("Could not read the rooms: {err}"))?;
+        let rows = client
+            .query("select id, name, location_type from shc_locations", &[])
+            .await
+            .map_err(|err| format!("Could not read the rooms: {err}"))?;
+        Ok(rows
+            .into_iter()
+            .map(|row| StoredLocation {
+                id: row.get("id"),
+                name: row.get("name"),
+                kind: row.get("location_type"),
+            })
+            .collect())
+    }
+
+    async fn remove_location(&self, id: &str) -> Result<(), String> {
+        let client = self
+            .database
+            .client()
+            .await
+            .map_err(|err| format!("Could not delete the room: {err}"))?;
+        client
+            .execute("delete from shc_locations where id = $1", &[&id])
+            .await
+            .map_err(|err| format!("Could not delete the room: {err}"))?;
+        Ok(())
+    }
 }
 
 #[cfg(test)]
@@ -360,5 +415,36 @@ mod tests {
                 }
             )]
         );
+    }
+
+    #[tokio::test]
+    async fn rooms_are_created_updated_read_back_and_deleted() {
+        let store = PostgresShcStore::new(fresh().await).await.unwrap();
+        assert!(store.locations().await.unwrap().is_empty());
+
+        store
+            .save_location("room-1", "Schlafzimmer", "Bedroom")
+            .await
+            .unwrap();
+        assert_eq!(
+            store.locations().await.unwrap(),
+            vec![StoredLocation {
+                id: "room-1".to_string(),
+                name: "Schlafzimmer".to_string(),
+                kind: "Bedroom".to_string(),
+            }]
+        );
+
+        // Same id updates in place.
+        store
+            .save_location("room-1", "Gästezimmer", "Guestroom")
+            .await
+            .unwrap();
+        let rooms = store.locations().await.unwrap();
+        assert_eq!(rooms.len(), 1);
+        assert_eq!(rooms[0].name, "Gästezimmer");
+
+        store.remove_location("room-1").await.unwrap();
+        assert!(store.locations().await.unwrap().is_empty());
     }
 }
