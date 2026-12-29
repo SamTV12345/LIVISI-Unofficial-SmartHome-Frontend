@@ -12,11 +12,11 @@ use livisi_postgres::PostgresReceiverKey;
 use livisi_radio::frame;
 use livisi_radio::link::{self, Command, Key, Link, Message};
 
-use crate::shc_protocol::{DeviceProtocol, PacketMeta};
+use crate::shc_protocol::{DeviceProtocol, PacketMeta, ProtocolEvent};
 use serde::Serialize;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
-use tokio::sync::Semaphore;
+use tokio::sync::{Semaphore, mpsc};
 use tokio::time::timeout;
 
 const KEPT_PACKETS: usize = 500;
@@ -37,6 +37,11 @@ struct Shared {
     /// SHC mode: the controller brain that reads the devices' packets. `None`
     /// means SHC mode is off and packets are only recorded, as before.
     protocol: Option<Arc<dyn DeviceProtocol>>,
+    /// Standalone mode: where the engine's events go so they can drive the
+    /// home (a device heard marks it reachable, a decoded state updates it).
+    /// `None` in proxy mode, whose home is the SHC's; then the events are only
+    /// logged, as before.
+    events: Option<mpsc::UnboundedSender<ProtocolEvent>>,
 }
 
 #[derive(Default)]
@@ -100,6 +105,7 @@ impl Receiver {
         port: u16,
         store: &PostgresReceiverKey,
         protocol: Option<Arc<dyn DeviceProtocol>>,
+        events: Option<mpsc::UnboundedSender<ProtocolEvent>>,
     ) -> Result<Self, String> {
         let fresh = Key::generate(entropy).to_text();
         let key = Key::from_text(&store.get_or_store(&fresh).await?)
@@ -113,6 +119,7 @@ impl Receiver {
             key,
             heard: Mutex::default(),
             protocol,
+            events,
         }));
         log::info!("Waiting for a radio receiver on port {port}.");
         tokio::spawn(receiver.clone().let_in(listener));
@@ -260,6 +267,12 @@ impl Receiver {
         let outcome = protocol.on_packet(bytes, &PacketMeta { dbm, at });
         for event in &outcome.events {
             log::debug!("Radio packet {number}: {event:?}");
+            // Hand the event to the home (standalone). Unbounded and
+            // non-blocking so the packet path never waits; the only error is a
+            // consumer that is gone, which we cannot help.
+            if let Some(events) = &self.0.events {
+                let _ = events.send(event.clone());
+            }
         }
         let content = outcome.decoded.unwrap_or_else(|| link::to_hex(bytes));
         (content, outcome.outbound)
@@ -335,4 +348,64 @@ async fn read_part(stream: &mut TcpStream) -> Result<Vec<u8>, String> {
         .await
         .map_err(|err| err.to_string())?;
     Ok(part)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::shc_protocol::PacketOutcome;
+
+    /// A protocol that reports one device-seen for every packet.
+    struct Seen;
+
+    #[async_trait::async_trait]
+    impl DeviceProtocol for Seen {
+        fn on_packet(&self, _packet: &[u8], _meta: &PacketMeta) -> PacketOutcome {
+            PacketOutcome {
+                decoded: Some("seen".to_string()),
+                events: vec![ProtocolEvent::DeviceSeen {
+                    address: "ab12cd".to_string(),
+                }],
+                ..Default::default()
+            }
+        }
+    }
+
+    fn receiver_with(
+        protocol: Option<Arc<dyn DeviceProtocol>>,
+        events: Option<mpsc::UnboundedSender<ProtocolEvent>>,
+    ) -> Receiver {
+        Receiver(Arc::new(Shared {
+            port: 0,
+            key: Key::generate(entropy),
+            heard: Mutex::default(),
+            protocol,
+            events,
+        }))
+    }
+
+    #[test]
+    fn a_decoded_packets_events_reach_the_sink() {
+        let (tx, mut rx) = mpsc::unbounded_channel();
+        let receiver = receiver_with(Some(Arc::new(Seen)), Some(tx));
+
+        let (content, _frames) = receiver.read_packet(&[0x01], Some(-50), Utc::now(), 1);
+
+        assert_eq!(content, "seen");
+        match rx.try_recv() {
+            Ok(ProtocolEvent::DeviceSeen { address }) => assert_eq!(address, "ab12cd"),
+            other => panic!("expected a forwarded DeviceSeen, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn without_a_sink_the_packet_still_reads_and_nothing_is_forwarded() {
+        // Proxy mode has no sink; the engine's events are only logged, and the
+        // packet is still decoded for the receiver view.
+        let receiver = receiver_with(Some(Arc::new(Seen)), None);
+
+        let (content, _frames) = receiver.read_packet(&[0x01], None, Utc::now(), 1);
+
+        assert_eq!(content, "seen");
+    }
 }

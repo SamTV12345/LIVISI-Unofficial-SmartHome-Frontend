@@ -65,6 +65,38 @@ pub struct Home {
 }
 
 impl Home {
+    /// Records that a device was just heard on air. In standalone mode the
+    /// gateway is the controller, so the radio engine's packets are what keep
+    /// the home fresh (in proxy mode the SHC's websocket does that). Hearing a
+    /// device means it is alive, so it is marked reachable and the UI shows it
+    /// as online. Returns whether this changed its reachability (so the caller
+    /// need only act on a real change).
+    ///
+    /// Keyed by the device's address, which is its id in standalone (see the
+    /// gateway's standalone controller). A device heard but not in the home yet
+    /// is ignored; it is picked up on the next refresh. No per-capability value
+    /// is set here: the engine does not yet decode the operation payload into a
+    /// capability and value. When it does, its `StateChanged` carries them and
+    /// they are applied alongside this.
+    pub fn mark_device_heard(&mut self, address: &str) -> bool {
+        let Some(device) = self.devices.get_mut(address) else {
+            return false;
+        };
+        let was_reachable = device
+            .state
+            .as_ref()
+            .and_then(|map| map.get("isReachable"))
+            .and_then(extract_boolean_capability_value)
+            == Some(true);
+        device.state.get_or_insert_with(HashMap::new);
+        upsert_capability_value(
+            &mut device.state,
+            "isReachable",
+            interaction::FieldValue::BooleanValue(true),
+        );
+        !was_reachable
+    }
+
     /// Applies one event of the SHC to the cached state and returns what
     /// happened in domain terms (a door opened, a battery ran low, ...).
     pub fn handle_socket_event(&mut self, socket_event: &mut SocketEvent) -> Vec<HomeEvent> {
@@ -923,6 +955,24 @@ mod tests {
         let value = device.state.as_ref().unwrap().get("isReachable").unwrap();
         assert_eq!(extract_boolean_capability_value(value), Some(false));
         assert_eq!(event.device.as_deref(), Some("device-1"));
+    }
+
+    #[test]
+    fn hearing_a_device_marks_it_reachable_once() {
+        let mut data = wds_device_data();
+
+        // First time heard: reachable flips on, reported as a change.
+        assert!(data.mark_device_heard("device-1"));
+        let device = data.devices.get("device-1").unwrap();
+        let value = device.state.as_ref().unwrap().get("isReachable").unwrap();
+        assert_eq!(extract_boolean_capability_value(value), Some(true));
+
+        // Heard again while already reachable: still true, but no change.
+        assert!(!data.mark_device_heard("device-1"));
+
+        // A device we have not loaded is ignored, not invented.
+        assert!(!data.mark_device_heard("not-a-device"));
+        assert!(!data.devices.contains_key("not-a-device"));
     }
 
     #[test]

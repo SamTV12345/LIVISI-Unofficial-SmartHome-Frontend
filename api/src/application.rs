@@ -338,7 +338,17 @@ impl Application {
                         Arc::new(PostgresShcStore::new(database.clone()).await?);
                     protocol.prepare(store).await;
                 }
-                Some(Receiver::open(port, &key, protocol).await?)
+                // Standalone drives the home from what the engine hears; proxy's
+                // home is the SHC's, so there the events are only logged.
+                let events = match settings.mode {
+                    Mode::Standalone => {
+                        let (sender, receiver) = mpsc::unbounded_channel();
+                        crate::standalone::spawn(receiver, home.clone());
+                        Some(sender)
+                    }
+                    Mode::Proxy => None,
+                };
+                Some(Receiver::open(port, &key, protocol, events).await?)
             }
             None => None,
         };
