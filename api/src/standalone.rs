@@ -30,9 +30,13 @@ pub fn spawn(
     tokio::spawn(async move {
         while let Some(event) = events.recv().await {
             match &event {
-                ProtocolEvent::DevicePaired { address, sgtin } => {
-                    log::info!("Radio device {address} paired ({sgtin})");
-                    announce_found(&live, address, sgtin);
+                ProtocolEvent::DevicePaired {
+                    address,
+                    sgtin,
+                    device_type,
+                } => {
+                    log::info!("Radio device {address} paired ({sgtin}, type {device_type:?})");
+                    announce_found(&live, address, sgtin, device_type);
                 }
                 ProtocolEvent::DeviceSeen { address }
                 | ProtocolEvent::StateChanged { address, .. } => {
@@ -52,13 +56,18 @@ pub fn spawn(
 
 /// Sends the UI a `DeviceFound` for a freshly paired device, the same shape the SHC's websocket
 /// sends, so the add-device flow can show and add it. The device is identified by its radio
-/// address; its SGTIN is the serial number the list shows and the include sends back.
-fn announce_found(live: &LiveFeed, address: &str, sgtin: &str) {
+/// address; its SGTIN is the serial number the list shows and the include sends back; `device_type`
+/// (e.g. "PSS"), when known, lets the wizard show the right product rather than an unknown device.
+fn announce_found(live: &LiveFeed, address: &str, sgtin: &str, device_type: &str) {
+    let mut data = json!({ "id": address, "serialNumber": sgtin });
+    if !device_type.is_empty() {
+        data["type"] = json!(device_type);
+    }
     let event: Result<SocketEvent, _> = serde_json::from_value(json!({
         "type": "DeviceFound",
         "source": format!("/device/{address}"),
         "timestamp": chrono::Utc::now().to_rfc3339(),
-        "data": { "id": address, "serialNumber": sgtin },
+        "data": data,
     }));
     match event {
         Ok(event) => live.send(&event),

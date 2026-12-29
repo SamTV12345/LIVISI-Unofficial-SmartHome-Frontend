@@ -23,6 +23,10 @@ pub struct DeviceMeta {
     pub name: Option<String>,
     /// The location id the device was put in, e.g. "/location/room-1".
     pub location: Option<String>,
+    /// The device's own type, read from its inclusion request (e.g. "PSS"). Set at pairing time,
+    /// so the gateway can list the device typed like the original app rather than as a bare radio
+    /// address. Empty/`None` when the type could not be read.
+    pub device_type: Option<String>,
 }
 
 /// A room the user created. Standalone keeps these itself, since there is no SHC to own them.
@@ -55,13 +59,15 @@ pub trait ShcStore: Send + Sync {
     /// database round-trip on the packet path.
     async fn device_keys(&self) -> Result<Vec<(String, String)>, String>;
 
-    /// Remember that the device at `address` is paired as `sgtin`, with the last
-    /// security sequence seen from it. Replaces any earlier pairing of that address.
+    /// Remember that the device at `address` is paired as `sgtin`, with the last security sequence
+    /// seen from it and the `device_type` it announced (e.g. "PSS"; empty when unknown). Replaces
+    /// any earlier pairing of that address, but keeps a name/room already given to it.
     async fn remember_pairing(
         &self,
         address: &str,
         sgtin: &str,
         security_sequence: [u8; 4],
+        device_type: &str,
     ) -> Result<(), String>;
 
     /// The device paired at `address`, if any.
