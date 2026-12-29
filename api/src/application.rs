@@ -53,6 +53,9 @@ use crate::{bridge_watch, ingest, web};
 /// What the web layer needs, handed to every request.
 #[derive(Clone)]
 pub(crate) struct AppState {
+    /// Whether the gateway fronts an SHC or is the controller itself. The web layer needs it where
+    /// standalone has to stand in for what an SHC's websocket would otherwise do.
+    pub mode: Mode,
     pub home: HomeService,
     pub bus: Arc<EventBus>,
     pub sentry: Arc<SentryService>,
@@ -253,6 +256,7 @@ impl Application {
                 (
                     Arc::new(crate::standalone_controller::StandaloneController::new(
                         store,
+                        protocol.clone(),
                     )),
                     None,
                 )
@@ -325,6 +329,9 @@ impl Application {
             },
             tokio::runtime::Handle::current(),
         );
+        // The UI's live feed. Built here, before the receiver, so standalone mode can hand a paired
+        // device straight to the UI as a found device.
+        let live = LiveFeed::new();
         let receiver = match settings.radio_port {
             Some(port) => {
                 let key = PostgresReceiverKey::new(database.clone()).await?;
@@ -343,7 +350,7 @@ impl Application {
                 let events = match settings.mode {
                     Mode::Standalone => {
                         let (sender, receiver) = mpsc::unbounded_channel();
-                        crate::standalone::spawn(receiver, home.clone());
+                        crate::standalone::spawn(receiver, home.clone(), live.clone());
                         Some(sender)
                     }
                     Mode::Proxy => None,
@@ -374,8 +381,6 @@ impl Application {
         for (protocol, name, _) in bridges {
             bridge_watch::spawn(exposure.clone(), bus.clone(), protocol, name);
         }
-
-        let live = LiveFeed::new();
 
         // Initial state of the home
         if let Some(path) = &args.file {
@@ -417,6 +422,7 @@ impl Application {
 
         let home_of_messages = home.clone();
         let state = AppState {
+            mode: settings.mode,
             home,
             bus,
             sentry,

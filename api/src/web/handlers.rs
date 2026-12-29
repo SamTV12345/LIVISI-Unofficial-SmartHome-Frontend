@@ -450,13 +450,39 @@ pub(crate) async fn delete_interaction_by_id(
     }
 }
 
+/// Standalone has no SHC websocket, so after a device is added or renamed the web layer stands in
+/// for it: it refreshes the home so the device shows with its new name, and tells the UI the
+/// configuration changed so the add-device flow can finish. In proxy mode the SHC does this itself.
+async fn announce_config_change(state: &AppState, id: &str) {
+    if state.mode != crate::application::Mode::Standalone {
+        return;
+    }
+    state.home.refresh_devices_and_locations().await;
+    let event: Result<livisi_home::domain::socket_event::SocketEvent, _> =
+        serde_json::from_value(json!({
+            "type": "ConfigurationChanged",
+            "source": "/device/standalone-controller",
+            "timestamp": chrono::Utc::now().to_rfc3339(),
+            "data": { "devices": [ { "id": id } ] },
+        }));
+    match event {
+        Ok(event) => state.live.send(&event),
+        // The shape is fixed, so this cannot happen; never fail the request over it.
+        Err(err) => log::error!("Could not build the ConfigurationChanged event: {err}"),
+    }
+}
+
 pub(crate) async fn update_device_by_id(
     State(state): State<AppState>,
     Path(id): Path<String>,
     Json(body): Json<Value>,
 ) -> Response {
+    let device_id = id.clone();
     match state.home.update_device(id, body).await {
-        Ok(response) => (StatusCode::OK, Json(response)).into_response(),
+        Ok(response) => {
+            announce_config_change(&state, &device_id).await;
+            (StatusCode::OK, Json(response)).into_response()
+        }
         Err(err) => upstream_error(err),
     }
 }
@@ -465,8 +491,14 @@ pub(crate) async fn create_device(
     State(state): State<AppState>,
     Json(body): Json<Value>,
 ) -> Response {
+    let device_id = body.get("id").and_then(Value::as_str).map(str::to_string);
     match state.home.create_device(body).await {
-        Ok(response) => (StatusCode::OK, Json(response)).into_response(),
+        Ok(response) => {
+            if let Some(id) = &device_id {
+                announce_config_change(&state, id).await;
+            }
+            (StatusCode::OK, Json(response)).into_response()
+        }
         Err(err) => upstream_error(err),
     }
 }

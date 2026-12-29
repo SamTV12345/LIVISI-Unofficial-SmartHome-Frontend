@@ -187,6 +187,45 @@ describe("AddDevicePage", () => {
     await expect.element(page.getByText("device list")).toBeInTheDocument();
   });
 
+  it("reports the controller missing and does not search when none is present", async () => {
+    // Without a controller device (type SHCA) the UI has no central to search through. The
+    // standalone gateway must present itself as that controller; this guards the symptom when it
+    // does not.
+    const withoutController = { ...allThings, devices: { climate: allThings.devices.climate } };
+    worker.use(http.get("/api/all", () => HttpResponse.json(withoutController)));
+
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+    root.render(
+      <TestProviders>
+        <MemoryRouter initialEntries={["/devices/add"]}>
+          <Routes>
+            <Route path="/devices" element={<div>device list</div>} />
+            <Route path="/devices/add" element={<AddDevicePage />} />
+          </Routes>
+        </MemoryRouter>
+      </TestProviders>
+    );
+
+    await expect.element(page.getByText("The controller was not found – searching is not possible.")).toBeInTheDocument();
+    // The search must not start without a controller to run it.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(actions).toEqual([]);
+  });
+
+  it("lists a device found without a type and lets it be added (standalone pairing)", async () => {
+    // The standalone gateway announces a paired device with only an id and serial number, no type —
+    // exactly what an SHC does not require either. It must still be listed and addable.
+    await render();
+    await emit(event("DeviceFound", { data: { id: "3311cf", serialNumber: "SGTIN-A" } }));
+
+    await expect.element(page.getByText("SGTIN-A", { exact: false })).toBeInTheDocument();
+    await userEvent.click(page.getByText("3311cf"));
+    // Selecting it leads into the add flow, starting with the room.
+    await expect.element(page.getByText("Where is your device?")).toBeInTheDocument();
+  });
+
   it("does not offer the controller's internal state variable and shows a reported failure", async () => {
     await render();
     await emit(event("DeviceFound", { data: { id: "var-1", serialNumber: "V1", type: "VariableActuator", product: "VariableActuator.RWE" } }));
