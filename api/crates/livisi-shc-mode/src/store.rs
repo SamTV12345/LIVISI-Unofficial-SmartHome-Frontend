@@ -15,6 +15,16 @@ pub struct Pairing {
     pub security_sequence: [u8; 4],
 }
 
+/// What the user gave a paired device when adding it: a name and the room it is in. Both are
+/// optional, because a device that has paired but not yet been added through the UI has neither.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct DeviceMeta {
+    /// The friendly name the user typed, e.g. "Stehlampe".
+    pub name: Option<String>,
+    /// The location id the device was put in, e.g. "/location/room-1".
+    pub location: Option<String>,
+}
+
 /// The gateway's own network key, the device keys the user supplied, and the
 /// devices the gateway has paired. Errors are returned as a message, as the rest
 /// of the storage layer does.
@@ -49,4 +59,22 @@ pub trait ShcStore: Send + Sync {
     /// Every paired device on file, as `(address, pairing)`. The standalone controller loads
     /// these to list the gateway's own devices without talking to an SHC.
     async fn paired_devices(&self) -> Result<Vec<(String, Pairing)>, String>;
+
+    /// Remember the name and room the user gave the device at `address` when adding it. Replaces
+    /// any earlier name/room of that device. The default does nothing, for adapters that keep no
+    /// device metadata.
+    async fn set_device_meta(
+        &self,
+        _address: &str,
+        _name: Option<&str>,
+        _location: Option<&str>,
+    ) -> Result<(), String> {
+        Ok(())
+    }
+
+    /// The name and room on file for each paired device that has one, as `(address, meta)`. The
+    /// standalone controller merges these into the device list. The default is empty.
+    async fn device_meta(&self) -> Result<Vec<(String, DeviceMeta)>, String> {
+        Ok(Vec::new())
+    }
 }

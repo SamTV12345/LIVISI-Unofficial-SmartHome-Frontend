@@ -1,6 +1,6 @@
 use async_trait::async_trait;
 use livisi_infrastructure::Database;
-use livisi_shc_mode::store::{Pairing, ShcStore};
+use livisi_shc_mode::store::{DeviceMeta, Pairing, ShcStore};
 
 /// The Postgres adapter for the SHC engine's [`ShcStore`] port: the gateway's own
 /// network key and the devices it has paired live in their own tables here; the
@@ -28,6 +28,8 @@ impl PostgresShcStore {
                     security_sequence bytea not null,
                     paired_at timestamptz not null default now()
                 );
+                alter table shc_paired_devices add column if not exists name text;
+                alter table shc_paired_devices add column if not exists location text;
                 ",
             )
             .await
@@ -178,6 +180,55 @@ impl ShcStore for PostgresShcStore {
             })
             .collect()
     }
+
+    async fn set_device_meta(
+        &self,
+        address: &str,
+        name: Option<&str>,
+        location: Option<&str>,
+    ) -> Result<(), String> {
+        let client = self
+            .database
+            .client()
+            .await
+            .map_err(|err| format!("Could not store the device metadata: {err}"))?;
+        client
+            .execute(
+                "update shc_paired_devices set name = $2, location = $3 where address = $1",
+                &[&address, &name, &location],
+            )
+            .await
+            .map_err(|err| format!("Could not store the device metadata: {err}"))?;
+        Ok(())
+    }
+
+    async fn device_meta(&self) -> Result<Vec<(String, DeviceMeta)>, String> {
+        let client = self
+            .database
+            .client()
+            .await
+            .map_err(|err| format!("Could not read the device metadata: {err}"))?;
+        let rows = client
+            .query(
+                "select address, name, location from shc_paired_devices
+                 where name is not null or location is not null",
+                &[],
+            )
+            .await
+            .map_err(|err| format!("Could not read the device metadata: {err}"))?;
+        Ok(rows
+            .into_iter()
+            .map(|row| {
+                (
+                    row.get("address"),
+                    DeviceMeta {
+                        name: row.get("name"),
+                        location: row.get("location"),
+                    },
+                )
+            })
+            .collect())
+    }
 }
 
 #[cfg(test)]
@@ -282,6 +333,32 @@ mod tests {
                 sgtin: "sgtin-B".to_string(),
                 security_sequence: [0, 0, 0, 9],
             })
+        );
+    }
+
+    #[tokio::test]
+    async fn a_devices_name_and_room_are_stored_and_read_back() {
+        let store = PostgresShcStore::new(fresh().await).await.unwrap();
+        store
+            .remember_pairing("16a947", "sgtin-A", [0, 0, 0, 1])
+            .await
+            .unwrap();
+        // A freshly paired device that has not been added yet has no metadata.
+        assert!(store.device_meta().await.unwrap().is_empty());
+
+        store
+            .set_device_meta("16a947", Some("Stehlampe"), Some("/location/room-1"))
+            .await
+            .unwrap();
+        assert_eq!(
+            store.device_meta().await.unwrap(),
+            vec![(
+                "16a947".to_string(),
+                DeviceMeta {
+                    name: Some("Stehlampe".to_string()),
+                    location: Some("/location/room-1".to_string()),
+                }
+            )]
         );
     }
 }

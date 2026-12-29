@@ -34,6 +34,10 @@ pub struct PacketMeta {
 pub enum ProtocolEvent {
     /// A device made itself known by its address (e.g. during inclusion).
     DeviceSeen { address: String },
+    /// A device finished pairing: it is now ours, at this address, with this SGTIN. The gateway
+    /// surfaces it to the UI as a found device, the same way an SHC would, so it can be named and
+    /// added. Raised once per pairing, unlike `DeviceSeen`, which repeats for every packet heard.
+    DevicePaired { address: String, sgtin: String },
     /// A device reported a new state, decoded to a capability and value.
     StateChanged {
         address: String,
