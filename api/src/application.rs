@@ -15,7 +15,7 @@ use axum::extract::connect_info::IntoMakeServiceWithConnectInfo;
 use livisi_events::{EventBus, EventBusConfig, ProcessorHandle};
 use livisi_exposure::application::{ExposureService, ProtocolStore};
 use livisi_exposure::domain::Protocol;
-use livisi_home::application::{HomeEvents, HomeService, HomeState};
+use livisi_home::application::{Controller, HomeEvents, HomeService, HomeState};
 use livisi_home::domain::Home;
 use livisi_infrastructure::Database;
 use livisi_notifications::application::NotificationService;
@@ -93,8 +93,19 @@ impl ConfigStore for HomeConfig {
 
 /// Everything the gateway reads from its environment. Tests build it by hand,
 /// so they do not share (and race on) the process environment.
+/// Which kind of controller the gateway is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Mode {
+    /// Front a real SHC (`BASE_URL`): its devices, states and settings are the source of truth.
+    Proxy,
+    /// Be the controller itself: the home is the gateway's own radio-paired devices, no SHC.
+    Standalone,
+}
+
 pub(crate) struct Settings {
-    /// The SHC, e.g. `http://10.0.0.43:8080`.
+    /// Whether the gateway fronts an SHC (`Proxy`) or is the controller itself (`Standalone`).
+    pub mode: Mode,
+    /// The SHC, e.g. `http://10.0.0.43:8080`. Empty in standalone mode.
     pub base_url: String,
     /// Where the local key-value store lives.
     /// The address the web server listens on.
@@ -122,8 +133,25 @@ pub(crate) enum AuthSettings {
 
 impl Settings {
     pub fn from_env() -> Result<Self, String> {
+        let mode = match var("MODE")
+            .unwrap_or_default()
+            .trim()
+            .to_ascii_lowercase()
+            .as_str()
+        {
+            "" | "proxy" => Mode::Proxy,
+            "standalone" => Mode::Standalone,
+            other => return Err(format!("MODE '{other}' must be 'proxy' or 'standalone'")),
+        };
+        // In proxy mode the SHC URL is mandatory; standalone has no SHC to talk to.
+        let base_url = match (var("BASE_URL"), mode) {
+            (Ok(url), _) => url,
+            (Err(_), Mode::Standalone) => String::new(),
+            (Err(_), Mode::Proxy) => return Err("BASE_URL must be set".to_string()),
+        };
         Ok(Self {
-            base_url: var("BASE_URL").map_err(|_| "BASE_URL must be set".to_string())?,
+            mode,
+            base_url,
             listen: var("LISTEN_ADDR").unwrap_or_else(|_| "0.0.0.0:8000".to_string()),
             database_url: None,
             events_port: port_from_env("SHC_EVENTS_PORT")?,
@@ -208,12 +236,28 @@ impl Application {
         let bus = EventBus::new(database.clone(), EventBusConfig::default());
         bus.migrate().await.map_err(|err| err.to_string())?;
 
-        // Adapters
-        let client = match settings.events_port {
-            Some(port) => ShcClient::new(base_url.clone()).with_events_port(port),
-            None => ShcClient::new(base_url.clone()),
+        // Adapters. In proxy mode the home is backed by the SHC; in standalone by the gateway's
+        // own store (the devices it paired over radio), with no SHC to talk to.
+        let (controller, shc_client): (Arc<dyn Controller>, Option<ShcClient>) = match settings.mode
+        {
+            Mode::Proxy => {
+                let client = match settings.events_port {
+                    Some(port) => ShcClient::new(base_url.clone()).with_events_port(port),
+                    None => ShcClient::new(base_url.clone()),
+                };
+                (Arc::new(ShcController::new(client.clone())), Some(client))
+            }
+            Mode::Standalone => {
+                let store: Arc<dyn crate::shc_store::ShcStore> =
+                    Arc::new(PostgresShcStore::new(database.clone()).await?);
+                (
+                    Arc::new(crate::standalone_controller::StandaloneController::new(
+                        store,
+                    )),
+                    None,
+                )
+            }
         };
-        let controller = Arc::new(ShcController::new(client.clone()));
         let published: Arc<dyn HomeEvents> = Arc::new(BusHomeEvents::new(bus.clone()));
 
         // Contexts, each behind its ports
@@ -335,8 +379,11 @@ impl Application {
             home.refresh(published.as_ref()).await;
         }
 
-        // Realtime events of the SHC
-        if args.file.is_none() {
+        // Realtime events of the SHC. Only in proxy mode: standalone has no SHC socket — a
+        // device's state arrives through the radio engine's events instead.
+        if args.file.is_none()
+            && let Some(client) = &shc_client
+        {
             let (events_tx, events_rx) = mpsc::channel(1024);
             ingest::spawn(
                 events_rx,

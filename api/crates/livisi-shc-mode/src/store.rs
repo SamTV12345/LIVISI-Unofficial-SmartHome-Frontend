@@ -45,4 +45,8 @@ pub trait ShcStore: Send + Sync {
 
     /// The device paired at `address`, if any.
     async fn pairing(&self, address: &str) -> Result<Option<Pairing>, String>;
+
+    /// Every paired device on file, as `(address, pairing)`. The standalone controller loads
+    /// these to list the gateway's own devices without talking to an SHC.
+    async fn paired_devices(&self) -> Result<Vec<(String, Pairing)>, String>;
 }

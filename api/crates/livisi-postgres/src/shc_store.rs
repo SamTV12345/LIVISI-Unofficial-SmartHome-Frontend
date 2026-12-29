@@ -148,6 +148,36 @@ impl ShcStore for PostgresShcStore {
         })
         .transpose()
     }
+
+    async fn paired_devices(&self) -> Result<Vec<(String, Pairing)>, String> {
+        let client = self
+            .database
+            .client()
+            .await
+            .map_err(|err| format!("Could not read the pairings: {err}"))?;
+        let rows = client
+            .query(
+                "select address, sgtin, security_sequence from shc_paired_devices",
+                &[],
+            )
+            .await
+            .map_err(|err| format!("Could not read the pairings: {err}"))?;
+        rows.into_iter()
+            .map(|row| {
+                let sequence: Vec<u8> = row.get("security_sequence");
+                let security_sequence = sequence
+                    .try_into()
+                    .map_err(|_| "A stored security sequence is not 4 bytes".to_string())?;
+                Ok((
+                    row.get("address"),
+                    Pairing {
+                        sgtin: row.get("sgtin"),
+                        security_sequence,
+                    },
+                ))
+            })
+            .collect()
+    }
 }
 
 #[cfg(test)]
