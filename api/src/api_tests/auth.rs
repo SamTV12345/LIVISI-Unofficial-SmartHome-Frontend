@@ -222,6 +222,7 @@ async fn bad_auth_settings_stop_the_start_with_a_clear_message() {
         let mock = MockShc::start().await;
         let schema = fresh_schema().await;
         let settings = Settings {
+            mode: crate::application::Mode::Proxy,
             base_url: mock.base_url(),
             listen: "127.0.0.1:0".to_string(),
             database_url: Some(url_in(&schema)),
@@ -419,6 +420,7 @@ mod oidc {
         let mock = MockShc::start().await;
         let schema = fresh_schema().await;
         let settings = Settings {
+            mode: crate::application::Mode::Proxy,
             base_url: mock.base_url(),
             listen: "127.0.0.1:0".to_string(),
             database_url: Some(url_in(&schema)),

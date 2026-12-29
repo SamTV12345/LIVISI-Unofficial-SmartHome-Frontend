@@ -156,6 +156,7 @@ async fn it_refuses_to_start_without_a_database() {
     login_for_the_mock();
     let mock = MockShc::start().await;
     let settings = Settings {
+        mode: crate::application::Mode::Proxy,
         base_url: mock.base_url(),
         listen: "127.0.0.1:0".to_string(),
         database_url: Some("postgres://postgres:postgres@127.0.0.1:1/none".to_string()),

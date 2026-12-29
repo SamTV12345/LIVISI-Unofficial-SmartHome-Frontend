@@ -17,6 +17,7 @@ mod receiver;
 mod restore;
 mod scenario_messages;
 pub mod shc_crypto;
+mod standalone_controller;
 pub use livisi_shc_mode::{protocol as shc_protocol, store as shc_store};
 mod web;
 #[cfg(test)]

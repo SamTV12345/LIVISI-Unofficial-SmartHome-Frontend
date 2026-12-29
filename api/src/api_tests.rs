@@ -110,6 +110,7 @@ impl Gateway {
             None => fresh_schema().await,
         };
         let settings = Settings {
+            mode: crate::application::Mode::Proxy,
             base_url: mock.base_url(),
             listen: "127.0.0.1:0".to_string(),
             database_url: Some(url_in(&schema)),
