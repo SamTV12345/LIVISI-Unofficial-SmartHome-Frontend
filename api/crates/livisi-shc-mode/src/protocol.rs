@@ -37,7 +37,16 @@ pub enum ProtocolEvent {
     /// A device finished pairing: it is now ours, at this address, with this SGTIN. The gateway
     /// surfaces it to the UI as a found device, the same way an SHC would, so it can be named and
     /// added. Raised once per pairing, unlike `DeviceSeen`, which repeats for every packet heard.
-    DevicePaired { address: String, sgtin: String },
+    ///
+    /// `device_type` is the device's own type as it announced it in the inclusion request (e.g.
+    /// `PSS` for a pluggable switch), or empty when it could not be read. With it the gateway lists
+    /// the device the way the original app does — a typed device with a control — instead of a bare
+    /// radio address.
+    DevicePaired {
+        address: String,
+        sgtin: String,
+        device_type: String,
+    },
     /// A device reported a new state, decoded to a capability and value.
     StateChanged {
         address: String,

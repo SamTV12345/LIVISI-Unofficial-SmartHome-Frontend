@@ -30,6 +30,7 @@ impl PostgresShcStore {
                 );
                 alter table shc_paired_devices add column if not exists name text;
                 alter table shc_paired_devices add column if not exists location text;
+                alter table shc_paired_devices add column if not exists device_type text;
                 create table if not exists shc_locations (
                     id text primary key,
                     name text not null,
@@ -106,6 +107,7 @@ impl ShcStore for PostgresShcStore {
         address: &str,
         sgtin: &str,
         security_sequence: [u8; 4],
+        device_type: &str,
     ) -> Result<(), String> {
         let client = self
             .database
@@ -113,17 +115,20 @@ impl ShcStore for PostgresShcStore {
             .await
             .map_err(|err| format!("Could not store the pairing: {err}"))?;
         let sequence: &[u8] = &security_sequence;
+        // An empty type is stored as NULL, so re-pairing without a type never wipes a known one.
+        let device_type = (!device_type.is_empty()).then_some(device_type);
         client
             .execute(
                 "
-                insert into shc_paired_devices (address, sgtin, security_sequence)
-                values ($1, $2, $3)
+                insert into shc_paired_devices (address, sgtin, security_sequence, device_type)
+                values ($1, $2, $3, $4)
                 on conflict (address) do update
                     set sgtin = excluded.sgtin,
                         security_sequence = excluded.security_sequence,
+                        device_type = coalesce(excluded.device_type, shc_paired_devices.device_type),
                         paired_at = now()
                 ",
-                &[&address, &sgtin, &sequence],
+                &[&address, &sgtin, &sequence, &device_type],
             )
             .await
             .map_err(|err| format!("Could not store the pairing: {err}"))?;
@@ -215,8 +220,8 @@ impl ShcStore for PostgresShcStore {
             .map_err(|err| format!("Could not read the device metadata: {err}"))?;
         let rows = client
             .query(
-                "select address, name, location from shc_paired_devices
-                 where name is not null or location is not null",
+                "select address, name, location, device_type from shc_paired_devices
+                 where name is not null or location is not null or device_type is not null",
                 &[],
             )
             .await
@@ -229,6 +234,7 @@ impl ShcStore for PostgresShcStore {
                     DeviceMeta {
                         name: row.get("name"),
                         location: row.get("location"),
+                        device_type: row.get("device_type"),
                     },
                 )
             })
@@ -366,7 +372,7 @@ mod tests {
         assert_eq!(store.pairing("16a947").await.unwrap(), None);
 
         store
-            .remember_pairing("16a947", "sgtin-A", [0, 0, 0, 1])
+            .remember_pairing("16a947", "sgtin-A", [0, 0, 0, 1], "PSS")
             .await
             .unwrap();
         assert_eq!(
@@ -376,10 +382,23 @@ mod tests {
                 security_sequence: [0, 0, 0, 1],
             })
         );
+        // The announced type is kept with the pairing.
+        assert_eq!(
+            store.device_meta().await.unwrap(),
+            vec![(
+                "16a947".to_string(),
+                DeviceMeta {
+                    name: None,
+                    location: None,
+                    device_type: Some("PSS".to_string()),
+                }
+            )]
+        );
 
-        // Re-pairing the same address replaces the sgtin and the sequence.
+        // Re-pairing the same address replaces the sgtin and the sequence, and an empty type on the
+        // repeat keeps the one already known.
         store
-            .remember_pairing("16a947", "sgtin-B", [0, 0, 0, 9])
+            .remember_pairing("16a947", "sgtin-B", [0, 0, 0, 9], "")
             .await
             .unwrap();
         assert_eq!(
@@ -389,16 +408,23 @@ mod tests {
                 security_sequence: [0, 0, 0, 9],
             })
         );
+        assert_eq!(
+            store.device_meta().await.unwrap()[0]
+                .1
+                .device_type
+                .as_deref(),
+            Some("PSS")
+        );
     }
 
     #[tokio::test]
     async fn a_devices_name_and_room_are_stored_and_read_back() {
         let store = PostgresShcStore::new(fresh().await).await.unwrap();
         store
-            .remember_pairing("16a947", "sgtin-A", [0, 0, 0, 1])
+            .remember_pairing("16a947", "sgtin-A", [0, 0, 0, 1], "")
             .await
             .unwrap();
-        // A freshly paired device that has not been added yet has no metadata.
+        // A freshly paired device with no type and not added yet has no metadata.
         assert!(store.device_meta().await.unwrap().is_empty());
 
         store
@@ -412,6 +438,7 @@ mod tests {
                 DeviceMeta {
                     name: Some("Stehlampe".to_string()),
                     location: Some("/location/room-1".to_string()),
+                    device_type: None,
                 }
             )]
         );

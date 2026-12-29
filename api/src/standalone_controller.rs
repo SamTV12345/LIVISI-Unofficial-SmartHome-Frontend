@@ -138,7 +138,12 @@ impl Controller for StandaloneController {
             let named = meta.remove(&address).unwrap_or_default();
             DevicePost {
                 manufacturer: "RWE".to_string(),
-                r#type: "RadioDevice".to_string(),
+                // The device's own type (e.g. "PSS"), so the UI lists it typed like the original
+                // app. Until a device announces its type, it falls back to a bare radio device.
+                r#type: named
+                    .device_type
+                    .filter(|kind| !kind.is_empty())
+                    .unwrap_or_else(|| "RadioDevice".to_string()),
                 serial_number: pairing.sgtin.clone(),
                 location: named.location,
                 config: named.name.map(|name| DeviceConfig {
@@ -483,10 +488,19 @@ mod tests {
         }
         async fn remember_pairing(
             &self,
-            _address: &str,
+            address: &str,
             _sgtin: &str,
             _security_sequence: [u8; 4],
+            device_type: &str,
         ) -> Result<(), String> {
+            if !device_type.is_empty() {
+                self.meta
+                    .lock()
+                    .expect("lock")
+                    .entry(address.to_string())
+                    .or_default()
+                    .device_type = Some(device_type.to_string());
+            }
             Ok(())
         }
         async fn pairing(&self, _address: &str) -> Result<Option<Pairing>, String> {
@@ -501,13 +515,10 @@ mod tests {
             name: Option<&str>,
             location: Option<&str>,
         ) -> Result<(), String> {
-            self.meta.lock().expect("lock").insert(
-                address.to_string(),
-                DeviceMeta {
-                    name: name.map(str::to_string),
-                    location: location.map(str::to_string),
-                },
-            );
+            let mut meta = self.meta.lock().expect("lock");
+            let entry = meta.entry(address.to_string()).or_default();
+            entry.name = name.map(str::to_string);
+            entry.location = location.map(str::to_string);
             Ok(())
         }
         async fn device_meta(&self) -> Result<Vec<(String, DeviceMeta)>, String> {
@@ -677,6 +688,27 @@ mod tests {
             Some("Stehlampe")
         );
         assert_eq!(device.location.as_deref(), Some("/location/room-1"));
+    }
+
+    #[tokio::test]
+    async fn a_paired_device_is_listed_with_its_announced_type() {
+        // The device told us its type at pairing (e.g. a pluggable switch), so the UI can show it
+        // typed like the original app instead of as a bare radio device.
+        let shc = store(vec![(
+            "52f43f".to_string(),
+            pairing("3014f7489c59450000008ea6"),
+        )]);
+        shc.remember_pairing("52f43f", "3014f7489c59450000008ea6", [0, 0, 0, 1], "PSS")
+            .await
+            .unwrap();
+        let controller = StandaloneController::new(shc, None);
+
+        let DeviceResponse(devices) = controller.devices().await.expect("devices");
+        let device = devices
+            .iter()
+            .find(|device| device.id.as_deref() == Some("52f43f"))
+            .expect("the paired device is listed");
+        assert_eq!(device.r#type, "PSS");
     }
 
     #[tokio::test]
