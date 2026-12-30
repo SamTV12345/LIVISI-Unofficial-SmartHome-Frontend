@@ -127,6 +127,8 @@ describe("RestorePage", () => {
 
     await page.getByRole("button", { name: "Start restore" }).click();
     await expect.poll(() => started).toBe(1);
+    // The page takes the answer over into the cache, which must not happen during the next test.
+    await expect.element(page.getByText("Done", { exact: true })).toBeInTheDocument();
   });
 
   it("names the reason when a device failed, and tells about hand-made devices when finished", async () => {
