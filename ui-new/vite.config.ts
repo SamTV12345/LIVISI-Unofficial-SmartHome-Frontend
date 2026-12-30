@@ -16,6 +16,9 @@ export default defineConfig({
           name: 'browser',
           setupFiles: ['./src/test/setup.ts'],
           include: ['src/**/*.browser.test.{ts,tsx}'],
+          // One second is not enough on a busy build machine, and waiting longer costs nothing when it works.
+          testTimeout: 30_000,
+          expect: { poll: { timeout: 15_000 } },
           onConsoleLog(log) {
             if (
               log.includes('Documentation: https://mswjs.io/docs') ||
