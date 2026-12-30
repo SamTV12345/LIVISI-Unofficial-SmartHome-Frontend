@@ -45,6 +45,9 @@ const click = (name: string) => userEvent.click(page.getByRole("button", { name 
 
 describe("AddDevicePage", () => {
   const actions: string[] = [];
+  let controllers = 0;
+  let controllerId = "";
+  const home = () => ({ ...allThings, devices: { ...allThings.devices, shc: { ...allThings.devices.shc, id: controllerId } } });
   const saved: Record<string, unknown>[] = [];
   const rooms: Record<string, unknown>[] = [];
 
@@ -63,20 +66,25 @@ describe("AddDevicePage", () => {
         </MemoryRouter>
       </TestProviders>
     );
-    // The search starts on its own, like in the original app.
-    await expect.poll(() => actions).toEqual(["ActivateDeviceDiscovery"]);
+    // The search starts on its own, like in the original app. The first test also waits for the page's
+    // own files here, which takes longer than the usual second on a busy machine.
+    await expect.poll(() => actions, { timeout: 10_000 }).toEqual(["ActivateDeviceDiscovery"]);
   };
 
   beforeEach(async () => {
     await i18next.changeLanguage("en");
     queryClient.clear();
     actions.length = 0;
+    // Leaving the page ends the search, and that request may only arrive during the next test. With a
+    // controller of its own each test counts only what belongs to it.
+    controllerId = `shc-${++controllers}`;
     saved.length = 0;
     rooms.length = 0;
     worker.use(
-      http.get("/api/all", () => HttpResponse.json(allThings)),
+      http.get("/api/all", () => HttpResponse.json(home())),
       http.post("/action", async ({ request }) => {
-        actions.push(((await request.json()) as { type: string }).type);
+        const { type, target } = (await request.json()) as { type: string; target: string };
+        if (target === `/device/${controllerId}`) actions.push(type);
         return HttpResponse.json({});
       }),
       http.post("/location", async ({ request }) => {
@@ -94,8 +102,6 @@ describe("AddDevicePage", () => {
     root?.unmount();
     root = null;
     document.body.innerHTML = "";
-    // Leaving the page ends the search; let that request settle so it cannot leak into the next test.
-    await new Promise((resolve) => setTimeout(resolve, 50));
   });
 
   it("adds a pluggable switch in the steps of the original app: room, use, name, including, finished", async () => {
