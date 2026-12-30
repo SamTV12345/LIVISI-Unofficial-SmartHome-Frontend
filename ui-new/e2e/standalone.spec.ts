@@ -47,11 +47,13 @@ test("what needs a controller says so instead of sending people to look for one"
 
 test("the place of the home is kept without a controller, and the sun rises there", async ({page}) => {
     await page.goto("/ui/settings/general");
-    await page.getByLabel(/^Location/).fill("49.28,6.80");
+    // Another place than the one an earlier run has left, or there would be nothing to save.
+    const place = await page.getByLabel(/^Location/).inputValue() === "49.28,6.80" ? "49.23,7.00" : "49.28,6.80";
+    await page.getByLabel(/^Location/).fill(place);
     await page.getByRole("button", {name: "Save"}).click();
     await expect(page.getByText("Saved.")).toBeVisible();
     await page.reload();
-    await expect(page.getByLabel(/^Location/)).toHaveValue("49.28,6.80");
+    await expect(page.getByLabel(/^Location/)).toHaveValue(place);
     const sun = page.waitForResponse("**/service/sun-times");
     await page.goto("/ui/services");
     expect((await sun).status()).toBe(200);
