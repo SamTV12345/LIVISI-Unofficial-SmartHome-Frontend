@@ -183,7 +183,7 @@ mod tests {
         let url = std::env::var("LIVISI_TEST_DATABASE_URL").unwrap_or_else(|_| {
             "postgres://postgres:postgres@127.0.0.1:55002/postgres".to_string()
         });
-        let schema = format!("x_{}", uuid_like());
+        let schema = format!("x_{}", crate::unique_name());
         Database::connect(&url)
             .unwrap()
             .client()
@@ -197,15 +197,6 @@ mod tests {
         PostgresExposureStore::new(Database::from_config(config).unwrap())
             .await
             .unwrap()
-    }
-
-    fn uuid_like() -> String {
-        use std::time::{SystemTime, UNIX_EPOCH};
-        let nanos = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .unwrap()
-            .as_nanos();
-        format!("{nanos}_{}", std::process::id())
     }
 
     #[tokio::test]

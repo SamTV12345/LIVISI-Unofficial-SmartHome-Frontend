@@ -370,14 +370,7 @@ mod tests {
         let url = std::env::var("LIVISI_TEST_DATABASE_URL").unwrap_or_else(|_| {
             "postgres://postgres:postgres@127.0.0.1:55002/postgres".to_string()
         });
-        let schema = {
-            use std::time::{SystemTime, UNIX_EPOCH};
-            let nanos = SystemTime::now()
-                .duration_since(UNIX_EPOCH)
-                .unwrap()
-                .as_nanos();
-            format!("x_{nanos}_{}", std::process::id())
-        };
+        let schema = format!("x_{}", crate::unique_name());
         Database::connect(&url)
             .unwrap()
             .client()

@@ -61,6 +61,19 @@ async fn a_device_keeps_what_the_user_gave_it_and_can_be_removed() {
 #[tokio::test]
 async fn every_page_can_be_read() {
     let gateway = standalone().await;
+    // A handler of the ConfigRefreshed event saves the configuration in the background,
+    // and before that there is nothing to restore.
+    gateway
+        .eventually("/events/deliveries?status=done", |deliveries| {
+            deliveries.as_array().is_some_and(|all| {
+                all.iter().any(|delivery| {
+                    delivery["handler"]
+                        .as_str()
+                        .is_some_and(|handler| handler.contains("snapshot"))
+                })
+            })
+        })
+        .await;
     for path in [
         "/status",
         "/users",

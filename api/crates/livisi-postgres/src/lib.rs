@@ -23,3 +23,17 @@ pub use snapshots::PostgresSnapshotRepository;
 pub use unrecognized_events::{
     PostgresUnrecognizedEvents, StoredUnrecognizedEvent, UnrecognizedEventRow,
 };
+
+/// Part of a schema's name that no other test gets, not even one that starts at the same moment.
+#[cfg(test)]
+pub(crate) fn unique_name() -> String {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    use std::time::{SystemTime, UNIX_EPOCH};
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let number = NEXT.fetch_add(1, Ordering::Relaxed);
+    format!("{nanos}_{}_{number}", std::process::id())
+}
