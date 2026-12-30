@@ -1,55 +1,30 @@
-import {FC, PropsWithChildren, useCallback, useEffect, useRef} from "react";
+import {FC, PropsWithChildren, useEffect} from "react";
+import type {UserManager} from "oidc-client-ts";
 import {useAuth} from "react-oidc-context";
-import useOnMount from "@/features/auth/useOnMount";
-import {rememberReturnTo} from "@/features/auth/returnTo";
-import {clearAuthorizationHeader, setAuthorizationHeader, setSilentRenew} from "@/lib/api/authHeaderStore";
+import {renewSession} from "@/features/auth/renewSession";
+import {clearAuthorizationHeader, ensureFreshToken, setAuthorizationHeader, setSilentRenew} from "@/lib/api/authHeaderStore";
 
-export const OIDCRefresher:FC<PropsWithChildren> = ({children})=>{
+const CHECK_EVERY_MS = 60_000;
+/** A little more than the time between two checks, so that none comes too late. */
+const RENEW_BEFORE_MS = 70_000;
+
+export const OIDCRefresher: FC<PropsWithChildren<{manager: UserManager}>> = ({manager, children}) => {
     const auth = useAuth()
-    const refreshInterval = 1000*60
 
-    // A silent renew cannot succeed once the refresh token itself is gone: Keycloak answers the
-    // token endpoint with "Token is not active" (HTTP 400), and react-oidc-context keeps the now
-    // useless user around. Without this the app went on sending the dead access token, got 401 after
-    // 401, and only a hand-cleared sessionStorage recovered. So drop the dead session and start a
-    // fresh sign-in; with a live Keycloak SSO session that bounces straight back without a prompt,
-    // otherwise the login screen appears. The ref keeps a burst of failing requests from each
-    // kicking off its own redirect.
-    const recovering = useRef(false)
-    const recoverFromDeadSession = useCallback(() => {
-        if (recovering.current) {
-            return
-        }
-        recovering.current = true
-        rememberReturnTo(window.location.pathname + window.location.search)
-        clearAuthorizationHeader()
-        void auth.removeUser().finally(() => void auth.signinRedirect())
-    }, [auth])
-
-    useOnMount(()=>{
-        const interval = setInterval(()=> {
-            if (auth.user &&auth.user.expires_in&& auth.user.expires_in<70){
-                auth.signinSilent()
-                    .then(()=>{
-                    })
-                    .catch(() => recoverFromDeadSession())
-            }
-        }, refreshInterval)
-
-        return ()=>clearInterval(interval)
-    })
-
-    // Lets a request that finds the token already stale (the timer above has not ticked yet,
-    // or a renew is already under way) wait for a fresh one instead of being sent and rejected.
-    // When the refresh token is dead the renew cannot help, so recover instead of letting every
-    // request keep failing.
+    // The timer and a request that finds its token stale renew the same way and share a renewal
+    // under way: Keycloak may accept a refresh token only once.
     useEffect(() => {
-        setSilentRenew(() => auth.signinSilent().then(() => {}).catch(() => recoverFromDeadSession()));
-        return () => setSilentRenew(undefined);
-    }, [auth, recoverFromDeadSession]);
+        setSilentRenew(() => renewSession(manager));
+        const interval = setInterval(() => void ensureFreshToken(RENEW_BEFORE_MS), CHECK_EVERY_MS);
+        return () => {
+            clearInterval(interval);
+            setSilentRenew(undefined);
+        };
+    }, [manager]);
 
-    // Beim Rendern setzen, nicht erst im Effect: Die Kinder starten ihre Abfragen in eigenen
+    // Beim Rendern setzen, nicht erst im Effect, auch das Erneuern: Die Kinder starten ihre Abfragen in eigenen
     // Effects, die vor dem Effect dieser Komponente laufen und sonst ohne Kopfzeile abgeschickt würden.
+    setSilentRenew(() => renewSession(manager));
     if (auth.user?.access_token) {
         setAuthorizationHeader('Bearer ' + auth.user.access_token, auth.user.expires_at)
     }

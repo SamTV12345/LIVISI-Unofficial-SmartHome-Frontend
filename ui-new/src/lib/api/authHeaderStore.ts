@@ -51,8 +51,8 @@ export const setSilentRenew = (renew: (() => Promise<void>) | undefined) => {
  * gateway will reject as expired. A renewal already in flight is shared, not repeated, so a
  * burst of requests around the same expiry triggers only one silent renew.
  */
-export const ensureFreshToken = async (): Promise<void> => {
-    if (!silentRenew || expiresAtMs === undefined || Date.now() < expiresAtMs - EXPIRY_MARGIN_MS) {
+export const ensureFreshToken = async (marginMs = EXPIRY_MARGIN_MS): Promise<void> => {
+    if (!silentRenew || expiresAtMs === undefined || Date.now() < expiresAtMs - marginMs) {
         return;
     }
     if (!renewInFlight) {
