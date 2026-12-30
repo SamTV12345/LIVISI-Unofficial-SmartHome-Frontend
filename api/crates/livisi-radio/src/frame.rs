@@ -29,15 +29,22 @@ const START_BITS: usize = 32;
 
 /// The packets of a recording whose checksum is right, and at which bit they start.
 pub fn packets(raw: &[u8]) -> Vec<(usize, Vec<u8>)> {
+    packets_with_sync(raw)
+        .into_iter()
+        .map(|(at, _sync, content)| (at, content))
+        .collect()
+}
+
+/// Like [`packets`], but also reports the 16-bit sync word each packet was heard on.
+pub fn packets_with_sync(raw: &[u8]) -> Vec<(usize, [u8; 2], Vec<u8>)> {
     let mut found = Vec::new();
     let mut at = 0;
     while at + START_BITS < raw.len() * 8 {
         let packet = starts_at(raw, at)
-            .then(|| decode(raw, at + START_BITS))
-            .flatten();
-        if let Some(content) = packet {
+            .and_then(|sync| decode(raw, at + START_BITS).map(|content| (sync, content)));
+        if let Some((sync, content)) = packet {
             let length = START_BITS + (1 + content.len() + CHECKSUM_LEN) * 8;
-            found.push((at, content));
+            found.push((at, sync, content));
             at += length;
         } else {
             at += 1;
@@ -49,15 +56,15 @@ pub fn packets(raw: &[u8]) -> Vec<(usize, Vec<u8>)> {
 /// Whether something in a recording starts like a packet, readable or not. Noise can look like a
 /// preamble.
 pub fn is_packet(raw: &[u8]) -> bool {
-    (0..raw.len() * 8).any(|at| starts_at(raw, at))
+    (0..raw.len() * 8).any(|at| starts_at(raw, at).is_some())
 }
 
-fn starts_at(raw: &[u8], at: usize) -> bool {
+/// The sync word a packet starts with, if one is there: a 16-bit word whose two bytes differ,
+/// repeated once (the preamble repeats itself too).
+fn starts_at(raw: &[u8], at: usize) -> Option<[u8; 2]> {
     let word = |at| Some([byte_at(raw, at)?, byte_at(raw, at + 8)?]);
-    word(at).is_some_and(|start| {
-        // The preamble repeats itself too.
-        start[0] != start[1] && word(at + 16) == Some(start)
-    })
+    let start = word(at)?;
+    (start[0] != start[1] && word(at + 16) == Some(start)).then_some(start)
 }
 
 fn byte_at(raw: &[u8], bit: usize) -> Option<u8> {

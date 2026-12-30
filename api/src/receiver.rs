@@ -260,11 +260,12 @@ impl Receiver {
         dbm: Option<i16>,
         at: DateTime<Utc>,
         number: u64,
+        sync: Option<[u8; 2]>,
     ) -> (String, Vec<Vec<u8>>) {
         let Some(protocol) = &self.0.protocol else {
             return (link::to_hex(bytes), Vec::new());
         };
-        let outcome = protocol.on_packet(bytes, &PacketMeta { dbm, at });
+        let outcome = protocol.on_packet(bytes, &PacketMeta { dbm, at, sync });
         for event in &outcome.events {
             log::debug!("Radio packet {number}: {event:?}");
             // Hand the event to the home (standalone). Unbounded and
@@ -285,20 +286,21 @@ impl Receiver {
             Message::Heard { age_ms, dbm, raw } => {
                 let at = Utc::now() - TimeDelta::milliseconds(age_ms.into());
                 let raw_text = link::to_hex(&raw);
-                let mut packets: Vec<(usize, Option<Vec<u8>>)> = frame::packets(&raw)
-                    .into_iter()
-                    .map(|(bit, content)| (bit, Some(content)))
-                    .collect();
+                let mut packets: Vec<(usize, Option<[u8; 2]>, Option<Vec<u8>>)> =
+                    frame::packets_with_sync(&raw)
+                        .into_iter()
+                        .map(|(bit, sync, content)| (bit, Some(sync), Some(content)))
+                        .collect();
                 if packets.is_empty() {
-                    packets.push((0, None));
+                    packets.push((0, None, None));
                 }
-                for (nth, (bit, bytes)) in packets.into_iter().enumerate() {
+                for (nth, (bit, sync, bytes)) in packets.into_iter().enumerate() {
                     heard.packet_count += 1;
                     let number = heard.packet_count;
                     let at = at + time_on_air(bit);
                     let dbm = (nth == 0).then_some(dbm);
                     let content = bytes.map(|bytes| {
-                        let (content, mut frames) = self.read_packet(&bytes, dbm, at, number);
+                        let (content, mut frames) = self.read_packet(&bytes, dbm, at, number, sync);
                         outbound.append(&mut frames);
                         content
                     });
@@ -389,7 +391,7 @@ mod tests {
         let (tx, mut rx) = mpsc::unbounded_channel();
         let receiver = receiver_with(Some(Arc::new(Seen)), Some(tx));
 
-        let (content, _frames) = receiver.read_packet(&[0x01], Some(-50), Utc::now(), 1);
+        let (content, _frames) = receiver.read_packet(&[0x01], Some(-50), Utc::now(), 1, None);
 
         assert_eq!(content, "seen");
         match rx.try_recv() {
@@ -404,7 +406,7 @@ mod tests {
         // packet is still decoded for the receiver view.
         let receiver = receiver_with(Some(Arc::new(Seen)), None);
 
-        let (content, _frames) = receiver.read_packet(&[0x01], None, Utc::now(), 1);
+        let (content, _frames) = receiver.read_packet(&[0x01], None, Utc::now(), 1, None);
 
         assert_eq!(content, "seen");
     }
