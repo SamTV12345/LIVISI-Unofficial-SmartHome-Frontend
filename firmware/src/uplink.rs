@@ -199,9 +199,12 @@ async fn talk(
             };
             match command {
                 Command::Transmit { raw } => {
-                    if receiver::TO_SEND.try_send(raw).is_err() {
-                        warn!("Dropping a frame to send: the queue is full.");
-                    }
+                    // Wait for room rather than drop. A NetworkAccept goes out as five
+                    // CORESTACK fragments but the send queue holds fewer, so try_send would
+                    // lose the last fragment and the device could never reassemble the
+                    // accept — it would keep sending inclusion requests. Backpressure here
+                    // lets the hearing loop drain the queue between fragments.
+                    receiver::TO_SEND.send(raw).await;
                 }
             }
         }
