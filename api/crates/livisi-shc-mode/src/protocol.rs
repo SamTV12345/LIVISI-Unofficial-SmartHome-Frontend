@@ -22,6 +22,8 @@ pub struct PacketMeta {
     pub dbm: Option<i16>,
     /// When it was heard.
     pub at: DateTime<Utc>,
+    /// The 16-bit sync word the packet was heard on, when known.
+    pub sync: Option<[u8; 2]>,
 }
 
 /// Something the engine made of a packet, for the rest of the gateway to act on.
@@ -123,6 +125,7 @@ mod tests {
         let meta = PacketMeta {
             dbm: Some(-60),
             at: Utc::now(),
+            sync: None,
         };
         let outcome = engine.on_packet(&[0x2a, 0x01], &meta);
         assert_eq!(outcome.decoded.as_deref(), Some("device 0x2a"));
