@@ -1,4 +1,5 @@
 import {useMemo, useState} from "react";
+import {EthernetPort, Wifi} from "lucide-react";
 import {useNavigate} from "react-router-dom";
 import {PageComponent} from "@/components/ui/PageComponent";
 import {PageBox} from "@/components/ui/PageBox";
@@ -27,6 +28,7 @@ export const NetworkPage = ()=>{
         return Object.values(allThings?.devices ?? {}).find((device) => device.type === "SHCA");
     }, [allThings?.devices]);
 
+    const ConnectionIcon = activeConnection === "lan" ? EthernetPort : Wifi;
     const wifiConfigured = isWifiProfilePresent(network);
 
     const connectionLabel = activeConnection === "lan"
@@ -132,11 +134,7 @@ export const NetworkPage = ()=>{
                         <div className="text-xs text-ink-soft">{t("ui_new.network.adapter")}: {network?.inUseAdapter || "-"}</div>
                     </div>
                     <div className="flex justify-center">
-                        <img
-                            className="network-img"
-                            src={activeConnection === "lan" ? "/images/svg_single/connected_wired.svg" : "/images/svg_single/connected_wireless.svg"}
-                            alt={t("ui_new.network.connection_overview_alt")}
-                        />
+                        <ConnectionIcon role="img" aria-label={t("ui_new.network.connection_overview_alt")} size={48}/>
                     </div>
                 </div>
                 <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
