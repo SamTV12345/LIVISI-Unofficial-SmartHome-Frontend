@@ -16,7 +16,7 @@ use serde_json::Value;
 
 use livisi_postgres::PostgresPluginTextsRepository;
 
-use crate::application::AppState;
+use crate::application::{AppState, Mode};
 
 /// The version of the original web app the plugin index is asked for.
 const CORE_VERSION: &str = "3.44.13";
@@ -337,6 +337,11 @@ impl PluginTextStore for PostgresPluginTextsRepository {
 pub(crate) async fn get_message_templates(State(state): State<AppState>) -> Response {
     let base = state.resource_base_url.clone();
     let stored = state.plugin_texts.load().await;
+    if state.mode == Mode::Standalone {
+        // No controller, no plugins; what an earlier one said is still right.
+        let templates = stored.map(|(_, templates)| templates).unwrap_or_default();
+        return Json(MessageTemplatesResponse { templates }).into_response();
+    }
     let hash = match resource_hash(&base).await {
         Ok(hash) => format!("{hash}+{TEXT_FORMAT}"),
         Err(err) => {

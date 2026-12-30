@@ -5,8 +5,7 @@
 //! gateway itself at the front as the controller the UI looks for); the SHC-shaped extras
 //! (messages, interactions, products, e-mail, cameras, …) are empty. A device search, which the UI
 //! sends as an SHC action, is turned into the radio engine's pairing so the same flow works here;
-//! the other actions an SHC would carry out — changing a device, sending a command — are reported
-//! as not available until the radio command (TX) path is built. Device states arrive through the
+//! the other actions an SHC would carry out, like sending a command, are reported as not available until the radio command (TX) path is built. Device states arrive through the
 //! engine's events into `HomeState`, not from here.
 
 use async_trait::async_trait;
@@ -19,7 +18,7 @@ use livisi_home::domain::device::{DeviceConfig, DevicePost, DeviceResponse, Devi
 use livisi_home::domain::email::{EmailAPI, EmailResponse};
 use livisi_home::domain::energy::{EnergyPoint, EnergyQuery};
 use livisi_home::domain::hash::HashResponse;
-use livisi_home::domain::home_setup::HomeSetupResponse;
+use livisi_home::domain::home_setup::{HomeSetupConfig, HomeSetupResponse};
 use livisi_home::domain::image::CameraImage;
 use livisi_home::domain::interaction::InteractionResponse;
 use livisi_home::domain::livisi_response_type::LivisResponseType;
@@ -51,11 +50,27 @@ impl StandaloneController {
     pub(crate) fn new(store: Arc<dyn ShcStore>, protocol: Option<Arc<dyn DeviceProtocol>>) -> Self {
         Self { store, protocol }
     }
+
+    /// Records the name, the room, the category and the picture out of a device body of the UI.
+    async fn keep_details(&self, address: &str, body: &Value) -> ControllerResult<Value> {
+        let (name, location) = name_and_location(body);
+        self.store
+            .set_device_meta(address, name, location)
+            .await
+            .map_err(ControllerError::local)?;
+        if let Some(tags) = body.get("tags").filter(|tags| tags.is_object()) {
+            self.store
+                .set_device_tags(address, &tags.to_string())
+                .await
+                .map_err(ControllerError::local)?;
+        }
+        Ok(serde_json::json!({ "id": address }))
+    }
 }
 
 /// The reason given for everything the gateway cannot (yet) do on its own.
 fn unsupported(what: &str) -> ControllerError {
-    format!("{what} is not available in standalone mode yet").into()
+    ControllerError::unsupported(format!("{what} is not available in standalone mode yet"))
 }
 
 /// The id of the gateway's own controller device. A radio device address is three bytes (six hex
@@ -123,12 +138,12 @@ impl Controller for StandaloneController {
             .store
             .paired_devices()
             .await
-            .map_err(ControllerError::from)?;
+            .map_err(ControllerError::local)?;
         let mut meta: HashMap<String, DeviceMeta> = self
             .store
             .device_meta()
             .await
-            .map_err(ControllerError::from)?
+            .map_err(ControllerError::local)?
             .into_iter()
             .collect();
         // The gateway itself comes first, as the controller the UI looks for, then the devices it
@@ -146,6 +161,7 @@ impl Controller for StandaloneController {
                     .unwrap_or_else(|| "RadioDevice".to_string()),
                 serial_number: pairing.sgtin.clone(),
                 location: named.location,
+                tags: named.tags.and_then(|tags| serde_json::from_str(&tags).ok()),
                 config: named.name.map(|name| DeviceConfig {
                     name: Some(name),
                     ..Default::default()
@@ -182,11 +198,32 @@ impl Controller for StandaloneController {
     }
 
     async fn home_setup(&self) -> ControllerResult<HomeSetupResponse> {
-        Ok(HomeSetupResponse::default())
+        let stored = self
+            .store
+            .home_setup()
+            .await
+            .map_err(ControllerError::local)?;
+        match stored {
+            Some(setup) => serde_json::from_str(&setup)
+                .map_err(|err| ControllerError::local(format!("Unreadable home setup: {err}"))),
+            // The UI only saves a home that has a name.
+            None => Ok(HomeSetupResponse {
+                config: HomeSetupConfig {
+                    name: "SmartHome".to_string(),
+                    ..Default::default()
+                },
+                ..Default::default()
+            }),
+        }
     }
 
-    async fn update_home_setup(&self, _setup: &HomeSetupResponse) -> ControllerResult<()> {
-        Err(unsupported("Changing the home setup"))
+    async fn update_home_setup(&self, setup: &HomeSetupResponse) -> ControllerResult<()> {
+        let setup =
+            serde_json::to_string(setup).map_err(|err| ControllerError::local(err.to_string()))?;
+        self.store
+            .save_home_setup(&setup)
+            .await
+            .map_err(ControllerError::local)
     }
 
     async fn user_storage(&self) -> ControllerResult<UserStorageResponse> {
@@ -214,7 +251,7 @@ impl Controller for StandaloneController {
             .store
             .locations()
             .await
-            .map_err(ControllerError::from)?;
+            .map_err(ControllerError::local)?;
         Ok(stored.into_iter().map(to_location).collect())
     }
 
@@ -223,12 +260,12 @@ impl Controller for StandaloneController {
             .store
             .locations()
             .await
-            .map_err(ControllerError::from)?;
+            .map_err(ControllerError::local)?;
         stored
             .into_iter()
             .find(|room| room.id == id)
             .map(to_location)
-            .ok_or_else(|| ControllerError::from("No such room".to_string()))
+            .ok_or_else(|| ControllerError::local("No such room"))
     }
 
     async fn create_location(
@@ -238,7 +275,7 @@ impl Controller for StandaloneController {
         self.store
             .save_location(&location.id, &location.config.name, &location.config.r#type)
             .await
-            .map_err(ControllerError::from)?;
+            .map_err(ControllerError::local)?;
         Ok(location)
     }
 
@@ -250,7 +287,7 @@ impl Controller for StandaloneController {
         self.store
             .save_location(&id, &location.config.name, &location.config.r#type)
             .await
-            .map_err(ControllerError::from)?;
+            .map_err(ControllerError::local)?;
         Ok(LocationResponse { id, ..location })
     }
 
@@ -259,16 +296,16 @@ impl Controller for StandaloneController {
             .store
             .locations()
             .await
-            .map_err(ControllerError::from)?;
+            .map_err(ControllerError::local)?;
         let removed = stored
             .into_iter()
             .find(|room| room.id == id)
             .map(to_location)
-            .ok_or_else(|| ControllerError::from("No such room".to_string()))?;
+            .ok_or_else(|| ControllerError::local("No such room"))?;
         self.store
             .remove_location(&id)
             .await
-            .map_err(ControllerError::from)?;
+            .map_err(ControllerError::local)?;
         Ok(removed)
     }
 
@@ -320,31 +357,38 @@ impl Controller for StandaloneController {
     }
 
     async fn update_device(&self, id: String, body: Value) -> ControllerResult<Value> {
-        let (name, location) = name_and_location(&body);
-        self.store
-            .set_device_meta(&id, name, location)
-            .await
-            .map_err(ControllerError::from)?;
-        Ok(serde_json::json!({ "id": id }))
+        if id == SELF_CONTROLLER_ID {
+            return Err(unsupported("Changing the controller"));
+        }
+        self.keep_details(&id, &body).await
     }
 
     async fn create_device(&self, body: Value) -> ControllerResult<Value> {
-        // The device was already paired over radio; adding it only records the name and room the
-        // user gave it. The body is the found device sent back, so its id is the radio address.
+        // The device was already paired over radio; adding it only records what the user gave it.
+        // The body is the found device sent back, so its id is the radio address.
         let address = body
             .get("id")
             .and_then(Value::as_str)
-            .ok_or_else(|| ControllerError::from("A device to add needs an id".to_string()))?;
-        let (name, location) = name_and_location(&body);
-        self.store
-            .set_device_meta(address, name, location)
-            .await
-            .map_err(ControllerError::from)?;
-        Ok(serde_json::json!({ "id": address }))
+            .ok_or_else(|| ControllerError::local("A device to add needs an id"))?;
+        self.keep_details(address, &body).await
     }
 
-    async fn delete_device(&self, _id: String) -> ControllerResult<Value> {
-        Err(unsupported("Deleting a device"))
+    async fn delete_device(&self, id: String) -> ControllerResult<Value> {
+        if id == SELF_CONTROLLER_ID {
+            return Err(unsupported("Removing the controller"));
+        }
+        // The device is not told, as there is no way to send yet: it keeps the network key until
+        // it is reset by hand, and only then can it be paired again.
+        let known = self
+            .store
+            .forget_device(&id)
+            .await
+            .map_err(ControllerError::local)?;
+        if known {
+            Ok(serde_json::json!({ "id": id }))
+        } else {
+            Err(ControllerError::local("No such device"))
+        }
     }
 
     async fn trigger_interaction(&self, _id: String) -> ControllerResult<Value> {
@@ -364,11 +408,9 @@ impl Controller for StandaloneController {
             _ => return Err(unsupported("Sending a command to a device")),
         };
         let Some(protocol) = &self.protocol else {
-            return Err(
-                "Pairing needs the radio engine, which this build does not have"
-                    .to_string()
-                    .into(),
-            );
+            return Err(ControllerError::unsupported(
+                "Pairing needs the radio engine, which this build does not have",
+            ));
         };
         if protocol.set_pairing(on).await {
             Ok(LivisResponseType::Ok(ActionPostResponse {
@@ -377,7 +419,7 @@ impl Controller for StandaloneController {
                 ..Default::default()
             }))
         } else {
-            Err("The gateway cannot pair right now".to_string().into())
+            Err(ControllerError::local("The gateway cannot pair right now"))
         }
     }
 
@@ -519,6 +561,11 @@ mod tests {
             let entry = meta.entry(address.to_string()).or_default();
             entry.name = name.map(str::to_string);
             entry.location = location.map(str::to_string);
+            Ok(())
+        }
+        async fn set_device_tags(&self, address: &str, tags: &str) -> Result<(), String> {
+            let mut meta = self.meta.lock().expect("lock");
+            meta.entry(address.to_string()).or_default().tags = Some(tags.to_string());
             Ok(())
         }
         async fn device_meta(&self) -> Result<Vec<(String, DeviceMeta)>, String> {

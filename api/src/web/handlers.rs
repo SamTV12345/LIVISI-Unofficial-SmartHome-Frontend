@@ -8,7 +8,7 @@ use utoipa::OpenApi;
 
 use livisi_exposure::application::ExposureError;
 use livisi_exposure::domain::{Ability, DeviceId, Protocol};
-use livisi_home::application::{ControllerError, SunTimesError};
+use livisi_home::application::{ControllerError, FailureKind, SunTimesError};
 use livisi_home::domain::action::ActionPost;
 use livisi_home::domain::email::EmailAPI;
 use livisi_home::domain::home_setup::HomeSetupResponse;
@@ -25,11 +25,17 @@ use crate::web::sorting::{
     sorted_data_value, sorted_devices_map_value, sorted_interactions, sorted_locations,
 };
 
-/// Maps a failed upstream Livisi request to a 502 Bad Gateway instead of
-/// panicking the request handler.
+/// Maps a failed request to the controller: 502 when that is a real one, which did not answer or
+/// refused. In standalone mode nobody else is asked, so there it is 501 for what the gateway cannot
+/// do and 500 for what went wrong; a 502 would send people to look for a controller there is none of.
 pub(super) fn upstream_error(err: ControllerError) -> Response {
-    log::error!("Upstream Livisi request failed: {}", err);
-    (StatusCode::BAD_GATEWAY, Json(reason(&err))).into_response()
+    let status = match err.kind() {
+        FailureKind::Upstream => StatusCode::BAD_GATEWAY,
+        FailureKind::Local => StatusCode::INTERNAL_SERVER_ERROR,
+        FailureKind::Unsupported => StatusCode::NOT_IMPLEMENTED,
+    };
+    log::error!("The controller did not do it ({status}): {err}");
+    (status, Json(reason(&err))).into_response()
 }
 
 /// Why it did not work: a text for everybody, and what the controller answered as it answered it.
@@ -527,8 +533,11 @@ pub(crate) async fn delete_device_by_id(
     State(state): State<AppState>,
     Path(id): Path<String>,
 ) -> Response {
-    match state.home.delete_device(id).await {
-        Ok(response) => (StatusCode::OK, Json(response)).into_response(),
+    match state.home.delete_device(id.clone()).await {
+        Ok(response) => {
+            announce_config_change(&state, &id).await;
+            (StatusCode::OK, Json(response)).into_response()
+        }
         Err(err) => upstream_error(err),
     }
 }

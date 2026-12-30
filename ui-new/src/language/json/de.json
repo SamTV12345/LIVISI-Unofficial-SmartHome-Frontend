@@ -2904,7 +2904,8 @@
       "code_5001": "Die Einstellungen der Zentrale werden gerade an anderer Stelle geändert. Versuche es gleich noch einmal.",
       "code_5002": "Die Verbindung zur Zentrale ist gestört.",
       "code_5003": "Die Nutzungsbedingungen sind noch nicht bestätigt.",
-      "code_5006": "Die Zentrale ist offline."
+      "code_5006": "Die Zentrale ist offline.",
+      "standalone": "Das kann das Gateway ohne Zentrale noch nicht."
     },
     "factory_reset": {
       "page_title": "Zentrale zurücksetzen",

@@ -1053,7 +1053,8 @@
       "code_5001": "Les paramètres de la centrale sont en cours de modification ailleurs. Réessayez dans un instant.",
       "code_5002": "La connexion à la centrale est perturbée.",
       "code_5003": "Les conditions d'utilisation n'ont pas encore été acceptées.",
-      "code_5006": "La centrale est hors ligne."
+      "code_5006": "La centrale est hors ligne.",
+      "standalone": "La passerelle ne peut pas encore faire cela sans centrale."
     },
     "factory_reset": {
       "page_title": "Réinitialiser la centrale",

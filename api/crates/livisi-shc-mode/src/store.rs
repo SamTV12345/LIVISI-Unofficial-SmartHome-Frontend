@@ -27,6 +27,8 @@ pub struct DeviceMeta {
     /// so the gateway can list the device typed like the original app rather than as a bare radio
     /// address. Empty/`None` when the type could not be read.
     pub device_type: Option<String>,
+    /// What the UI keeps with the device, as JSON: the category it belongs to and its picture.
+    pub tags: Option<String>,
 }
 
 /// A room the user created. Standalone keeps these itself, since there is no SHC to own them.
@@ -89,10 +91,31 @@ pub trait ShcStore: Send + Sync {
         Ok(())
     }
 
+    /// Remember what the UI keeps with the device at `address`, as JSON. The default does nothing,
+    /// for adapters that keep no device metadata.
+    async fn set_device_tags(&self, _address: &str, _tags: &str) -> Result<(), String> {
+        Ok(())
+    }
+
+    /// Forget the device at `address` with everything the user gave it. Whether there was one.
+    async fn forget_device(&self, _address: &str) -> Result<bool, String> {
+        Err("This store cannot forget a device".to_string())
+    }
+
     /// The name and room on file for each paired device that has one, as `(address, meta)`. The
     /// standalone controller merges these into the device list. The default is empty.
     async fn device_meta(&self) -> Result<Vec<(String, DeviceMeta)>, String> {
         Ok(Vec::new())
+    }
+
+    /// What the user told about the home itself, like where it is, as JSON. `None` if nothing yet.
+    async fn home_setup(&self) -> Result<Option<String>, String> {
+        Ok(None)
+    }
+
+    /// Remember what the user told about the home itself, in place of what was there.
+    async fn save_home_setup(&self, _setup: &str) -> Result<(), String> {
+        Err("This store cannot keep the home setup".to_string())
     }
 
     /// Create or update a room (by its id). The default does nothing, for adapters that keep no

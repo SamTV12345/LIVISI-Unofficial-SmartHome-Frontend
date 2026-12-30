@@ -1053,7 +1053,8 @@
       "code_5001": "The settings of the controller are being changed elsewhere. Try again in a moment.",
       "code_5002": "The connection to the controller is disturbed.",
       "code_5003": "The terms of use have not been accepted yet.",
-      "code_5006": "The controller is offline."
+      "code_5006": "The controller is offline.",
+      "standalone": "The gateway cannot do this without a controller yet."
     },
     "factory_reset": {
       "page_title": "Reset controller",

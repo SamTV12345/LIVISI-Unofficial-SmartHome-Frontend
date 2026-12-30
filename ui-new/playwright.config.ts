@@ -9,13 +9,13 @@ import {join, resolve} from "node:path";
  * API reference. Build first: `pnpm build:copy` and `cargo build` in ../api.
  *
  * Needs a Postgres: E2E_DATABASE_URL_BASE (default postgres://postgres:postgres@127.0.0.1:5432),
- * with the databases e2e_main and e2e_basic.
+ * with the databases e2e_main, e2e_basic and e2e_standalone.
  */
 const binaries = resolve(process.env.E2E_BIN_DIR ?? "../api/target/debug");
 const exe = process.platform === "win32" ? ".exe" : "";
 const databases = process.env.E2E_DATABASE_URL_BASE ?? "postgres://postgres:postgres@127.0.0.1:5432";
 
-export const PORTS = {shc: 19080, control: 19081, gateway: 18001, basicGateway: 18002, phone: 19082};
+export const PORTS = {shc: 19080, control: 19081, gateway: 18001, basicGateway: 18002, standaloneGateway: 18003, phone: 19082};
 const shcUrl = `http://127.0.0.1:${PORTS.shc}`;
 
 const gatewayEnv = (listen: number, database: string, extra: Record<string, string>) => ({
@@ -58,6 +58,12 @@ export default defineConfig({
             command: join(binaries, "api" + exe),
             env: gatewayEnv(PORTS.basicGateway, "e2e_basic", {AUTH_MODE: "basic", BASIC_USERNAME: "sam", BASIC_PASSWORD: "geheim"}),
             url: `http://127.0.0.1:${PORTS.basicGateway}/health/ready`,
+            reuseExistingServer: !process.env.CI
+        },
+        {
+            command: join(binaries, "api" + exe),
+            env: gatewayEnv(PORTS.standaloneGateway, "e2e_standalone", {AUTH_MODE: "none", MODE: "standalone"}),
+            url: `http://127.0.0.1:${PORTS.standaloneGateway}/health/ready`,
             reuseExistingServer: !process.env.CI
         }
     ]

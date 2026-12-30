@@ -31,6 +31,9 @@ const textOf = (key: string, values: Record<string, unknown> = {}): string => i1
 /** Nobody answered: the gateway could not reach the controller. */
 const UNREACHABLE = [502, 503, 504];
 
+/** The gateway runs without a controller and cannot do this itself. */
+const NOT_IN_STANDALONE = 501;
+
 /** Why something failed, in the language of the page; `undefined` when nobody knows. */
 export const reasonOf = (error: unknown): string | undefined => {
     const refusal = refusalOf(error);
@@ -42,6 +45,7 @@ export const reasonOf = (error: unknown): string | undefined => {
         return [`${reason} (${textOf("code", {code})})`, ...messages].join("\n");
     }
     if (error instanceof ApiError) {
+        if (error.status === NOT_IN_STANDALONE) return textOf("standalone");
         if (UNREACHABLE.includes(error.status)) return textOf("unreachable");
         // What the gateway itself refuses it explains in a sentence.
         const {error: said} = bodyOf(error);

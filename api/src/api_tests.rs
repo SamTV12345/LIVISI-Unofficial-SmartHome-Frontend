@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 use tokio::task::JoinHandle;
 use uuid::Uuid;
 
-use crate::application::{Application, AuthSettings, BridgeSettings, Settings};
+use crate::application::{Application, AuthSettings, BridgeSettings, Mode, Settings};
 use crate::cli::Args;
 
 const DATABASE: &str = "postgres://postgres:postgres@127.0.0.1:55002/postgres";
@@ -65,6 +65,7 @@ pub(crate) struct Options {
     pub matter: BridgeSettings,
     pub radio_port: Option<u16>,
     pub sms_url: Option<String>,
+    pub mode: Mode,
 }
 
 impl Default for Options {
@@ -80,6 +81,7 @@ impl Default for Options {
             matter: BRIDGE_OFF,
             radio_port: None,
             sms_url: None,
+            mode: Mode::Proxy,
         }
     }
 }
@@ -110,7 +112,7 @@ impl Gateway {
             None => fresh_schema().await,
         };
         let settings = Settings {
-            mode: crate::application::Mode::Proxy,
+            mode: options.mode,
             base_url: mock.base_url(),
             listen: "127.0.0.1:0".to_string(),
             database_url: Some(url_in(&schema)),
@@ -235,6 +237,7 @@ mod realtime;
 mod receiver;
 mod restore;
 mod routes;
+mod standalone;
 mod startup;
 mod ui;
 mod writes;
