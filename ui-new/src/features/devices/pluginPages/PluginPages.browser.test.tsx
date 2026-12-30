@@ -84,8 +84,13 @@ describe("plugin pages", () => {
   const show = (form: PluginForm, refused = false) => {
     const container = document.createElement("div");
     document.body.appendChild(container);
-    root = createRoot(container);
-    root.render(
+    const own = createRoot(container);
+    root = own;
+    // An answer may still come when the test is over; it must not count for the next one.
+    const go = (where: number | "finish") => {
+      if (root === own) went.push(where);
+    };
+    own.render(
       <TestProviders>
         <MemoryRouter>
           <Suspense>
@@ -94,8 +99,8 @@ describe("plugin pages", () => {
               deviceId="new"
               refused={refused}
               onChange={(patch) => patches.push(patch)}
-              onNext={(pages = 1) => went.push(pages)}
-              onFinish={() => went.push("finish")}
+              onNext={(pages = 1) => go(pages)}
+              onFinish={() => go("finish")}
             />
           </Suspense>
         </MemoryRouter>
