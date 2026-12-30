@@ -23,14 +23,48 @@ use crate::domain::unmount_service::USBStatus;
 use crate::domain::user::UserResponse;
 use crate::domain::user_storage::UserStorageResponse;
 
-/// The controller could not be reached, did not answer in a usable way, or refused.
+/// Who is to blame when something does not work, as a person has to do something else in each case.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FailureKind {
+    /// The controller could not be reached, did not answer in a usable way, or refused.
+    Upstream,
+    /// The gateway is the controller itself and failed.
+    Local,
+    /// The gateway is the controller itself and cannot do this.
+    Unsupported,
+}
+
+/// Something the controller should have done did not work.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ControllerError {
     message: String,
+    kind: FailureKind,
     refusal: Option<ErrorConstruct>,
 }
 
 impl ControllerError {
+    /// A failure of the gateway while it is the controller itself.
+    pub fn local(message: impl Into<String>) -> Self {
+        Self {
+            message: message.into(),
+            kind: FailureKind::Local,
+            refusal: None,
+        }
+    }
+
+    /// The gateway is the controller itself, but cannot do this.
+    pub fn unsupported(message: impl Into<String>) -> Self {
+        Self {
+            message: message.into(),
+            kind: FailureKind::Unsupported,
+            refusal: None,
+        }
+    }
+
+    pub fn kind(&self) -> FailureKind {
+        self.kind
+    }
+
     /// The controller's own reason, when it gave one.
     pub fn refusal(&self) -> Option<&ErrorConstruct> {
         self.refusal.as_ref()
@@ -41,6 +75,7 @@ impl From<ErrorConstruct> for ControllerError {
     fn from(refusal: ErrorConstruct) -> Self {
         Self {
             message: refusal.to_string(),
+            kind: FailureKind::Upstream,
             refusal: Some(refusal),
         }
     }
@@ -58,6 +93,7 @@ impl From<String> for ControllerError {
     fn from(message: String) -> Self {
         Self {
             message,
+            kind: FailureKind::Upstream,
             refusal: None,
         }
     }

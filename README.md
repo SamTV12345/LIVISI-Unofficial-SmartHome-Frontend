@@ -104,7 +104,8 @@ Delete the old volume only when everything works.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `BASE_URL` | required | Address of the controller, e.g. `http://192.168.1.20:8080` |
+| `MODE` | `proxy` | `proxy` in front of a controller, or `standalone` [without one](#without-a-controller) |
+| `BASE_URL` | required for `proxy` | Address of the controller, e.g. `http://192.168.1.20:8080` |
 | `USERNAME`, `PASSWORD` | required | Login of the controller |
 | `DATABASE_URL` | required | PostgreSQL connection |
 | `AUTH_MODE` | `none` | `none`, `basic` or `oidc`, see [Login](#login) |
@@ -204,6 +205,21 @@ Notes:
 - Credentials are stored in PostgreSQL via the sentry settings record.
 
 </details>
+
+## Without a controller
+
+With `MODE=standalone` the gateway is the controller itself. This is still being built:
+
+| Works | Does not work yet |
+|---|---|
+| Rooms, the place of the home, sunrise and sunset | Switching devices |
+| Name, room, category and picture of a paired device | Scenarios and states of your own |
+| Removing a device | E-mail, USB storage, drivers, camera pictures |
+| Pairing, if the build has a radio engine | Settings of the controller (update, time zone, restart, Wi-Fi) |
+
+A device that is removed is not told, as the gateway cannot send to it yet. Reset it by hand before you pair it again.
+
+What the gateway cannot do answers with status 501, a failure of its own with 500. Status 502 only ever means a controller that did not answer or refused.
 
 ## Login
 

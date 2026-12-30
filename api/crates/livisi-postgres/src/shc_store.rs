@@ -31,10 +31,15 @@ impl PostgresShcStore {
                 alter table shc_paired_devices add column if not exists name text;
                 alter table shc_paired_devices add column if not exists location text;
                 alter table shc_paired_devices add column if not exists device_type text;
+                alter table shc_paired_devices add column if not exists tags text;
                 create table if not exists shc_locations (
                     id text primary key,
                     name text not null,
                     location_type text not null
+                );
+                create table if not exists shc_home_setup (
+                    only_one boolean primary key default true check (only_one),
+                    setup text not null
                 );
                 ",
             )
@@ -212,6 +217,38 @@ impl ShcStore for PostgresShcStore {
         Ok(())
     }
 
+    async fn set_device_tags(&self, address: &str, tags: &str) -> Result<(), String> {
+        let client = self
+            .database
+            .client()
+            .await
+            .map_err(|err| format!("Could not store the device metadata: {err}"))?;
+        client
+            .execute(
+                "update shc_paired_devices set tags = $2 where address = $1",
+                &[&address, &tags],
+            )
+            .await
+            .map_err(|err| format!("Could not store the device metadata: {err}"))?;
+        Ok(())
+    }
+
+    async fn forget_device(&self, address: &str) -> Result<bool, String> {
+        let client = self
+            .database
+            .client()
+            .await
+            .map_err(|err| format!("Could not delete the device: {err}"))?;
+        let deleted = client
+            .execute(
+                "delete from shc_paired_devices where address = $1",
+                &[&address],
+            )
+            .await
+            .map_err(|err| format!("Could not delete the device: {err}"))?;
+        Ok(deleted > 0)
+    }
+
     async fn device_meta(&self) -> Result<Vec<(String, DeviceMeta)>, String> {
         let client = self
             .database
@@ -220,8 +257,8 @@ impl ShcStore for PostgresShcStore {
             .map_err(|err| format!("Could not read the device metadata: {err}"))?;
         let rows = client
             .query(
-                "select address, name, location, device_type from shc_paired_devices
-                 where name is not null or location is not null or device_type is not null",
+                "select address, name, location, device_type, tags from shc_paired_devices
+                 where coalesce(name, location, device_type, tags) is not null",
                 &[],
             )
             .await
@@ -235,10 +272,41 @@ impl ShcStore for PostgresShcStore {
                         name: row.get("name"),
                         location: row.get("location"),
                         device_type: row.get("device_type"),
+                        tags: row.get("tags"),
                     },
                 )
             })
             .collect())
+    }
+
+    async fn home_setup(&self) -> Result<Option<String>, String> {
+        let client = self
+            .database
+            .client()
+            .await
+            .map_err(|err| format!("Could not read the home setup: {err}"))?;
+        let row = client
+            .query_opt("select setup from shc_home_setup", &[])
+            .await
+            .map_err(|err| format!("Could not read the home setup: {err}"))?;
+        Ok(row.map(|row| row.get("setup")))
+    }
+
+    async fn save_home_setup(&self, setup: &str) -> Result<(), String> {
+        let client = self
+            .database
+            .client()
+            .await
+            .map_err(|err| format!("Could not store the home setup: {err}"))?;
+        client
+            .execute(
+                "insert into shc_home_setup (setup) values ($1)
+                 on conflict (only_one) do update set setup = excluded.setup",
+                &[&setup],
+            )
+            .await
+            .map_err(|err| format!("Could not store the home setup: {err}"))?;
+        Ok(())
     }
 
     async fn save_location(&self, id: &str, name: &str, kind: &str) -> Result<(), String> {
@@ -391,6 +459,7 @@ mod tests {
                     name: None,
                     location: None,
                     device_type: Some("PSS".to_string()),
+                    tags: None,
                 }
             )]
         );
@@ -439,9 +508,33 @@ mod tests {
                     name: Some("Stehlampe".to_string()),
                     location: Some("/location/room-1".to_string()),
                     device_type: None,
+                    tags: None,
                 }
             )]
         );
+    }
+
+    #[tokio::test]
+    async fn a_forgotten_device_takes_everything_with_it() {
+        let store = PostgresShcStore::new(fresh().await).await.unwrap();
+        store
+            .remember_pairing("16a947", "sgtin-A", [0, 0, 0, 1], "PSS")
+            .await
+            .unwrap();
+        store
+            .set_device_tags("16a947", r#"{"typeCategory":"TCLightId"}"#)
+            .await
+            .unwrap();
+        let (_, meta) = store.device_meta().await.unwrap().remove(0);
+        assert_eq!(
+            meta.tags.as_deref(),
+            Some(r#"{"typeCategory":"TCLightId"}"#)
+        );
+
+        assert!(store.forget_device("16a947").await.unwrap());
+        assert_eq!(store.pairing("16a947").await.unwrap(), None);
+        assert!(store.device_meta().await.unwrap().is_empty());
+        assert!(!store.forget_device("16a947").await.unwrap());
     }
 
     #[tokio::test]

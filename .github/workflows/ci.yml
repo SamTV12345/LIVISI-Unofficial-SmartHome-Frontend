@@ -78,7 +78,7 @@ jobs:
           E2E_DATABASE_URL_BASE: postgres://postgres:postgres@127.0.0.1:55002
         run: |
           (cd ../api && cargo build -p api -p livisi-shc-mock)
-          for database in e2e_main e2e_basic; do
+          for database in e2e_main e2e_basic e2e_standalone; do
             psql "$E2E_DATABASE_URL_BASE/postgres" -c "CREATE DATABASE $database"
           done
           pnpm exec playwright install --with-deps chromium

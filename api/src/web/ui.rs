@@ -10,7 +10,7 @@ use livisi_postgres::PostgresAssetsRepository;
 use path_clean::clean;
 use tokio::sync::Semaphore;
 
-use crate::application::AppState;
+use crate::application::{AppState, Mode};
 
 static EMBEDDED_UI_DIR: Dir<'_> = include_dir!("$CARGO_MANIFEST_DIR/static");
 
@@ -191,6 +191,10 @@ async fn get_cached_remote_asset(state: AppState, prefix: &str, tail: String) ->
     // developed: a file that was fetched once is kept for good.
     let data = match state.assets.get(&path).await {
         Some(cached) => cached,
+        // Without a controller there is nobody else to ask.
+        None if state.mode == Mode::Standalone => {
+            return (StatusCode::NOT_FOUND, "No such asset").into_response();
+        }
         None => {
             let url = format!("{}{}", state.resource_base_url, path);
             match state.asset_source.fetch(&url).await {
