@@ -1,4 +1,4 @@
-import {useEffect, useMemo, useState} from "react";
+import {useMemo, useState} from "react";
 import {RefreshControl, ScrollView, StyleSheet, Text, TextInput} from "react-native";
 import {useContentModel, type EmailConfig} from "@/store/store";
 import {useAllThingsRefresh} from "@/hooks/useAllThingsRefresh";
@@ -31,18 +31,13 @@ export default function EmailSettingsScreen() {
     const setAllThings = useContentModel((state) => state.setAllThings);
     const {refreshing, refreshError, refreshAllThings} = useAllThingsRefresh();
 
-    const [emailConfig, setEmailConfig] = useState<EmailConfig>(emptyConfig);
+    // What is typed goes into the store, where the button in the header finds it.
+    const [draft, setDraft] = useState<EmailConfig>(emptyConfig);
+    const emailConfig = allThings?.email ?? draft;
     const recipientsText = useMemo(() => emailConfig.recipient_list.join(", "), [emailConfig.recipient_list]);
 
-    useEffect(() => {
-        if (!allThings?.email) {
-            return;
-        }
-        setEmailConfig(allThings.email);
-    }, [allThings?.email]);
-
     const updateEmailConfig = (nextConfig: EmailConfig) => {
-        setEmailConfig(nextConfig);
+        setDraft(nextConfig);
         if (!allThings) {
             return;
         }

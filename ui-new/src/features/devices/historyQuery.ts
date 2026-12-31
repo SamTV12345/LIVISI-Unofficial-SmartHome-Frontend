@@ -62,13 +62,18 @@ export const energyQuery = ({device, energy}: Measurement, range: RangeKey, now:
 
 const USUAL: RangeKey[] = ["24h", "7d", "30d", "1y", "10y"];
 
-/** The controller keeps power only for hours, but energy for years. */
-const possibleRanges = ({energy}: Measurement): RangeKey[] => {
+const HOURS: RangeKey[] = ["1h", "4h"];
+
+/** The controller has every reading of power, but only for hours. For longer the gateway has one of each minute. */
+export const isRecorded = ({energy, capabilityId}: Pick<Measurement, "energy" | "capabilityId">, range: RangeKey): boolean =>
+    !energy || (energy.kind === "power" && capabilityId !== undefined && !HOURS.includes(range));
+
+const possibleRanges = ({energy, capabilityId}: Measurement): RangeKey[] => {
     switch (energy?.kind) {
         case "energy": return ["24h", "7d", "30d", "1y", "10y"];
-        case "power": return ["1h", "4h"];
+        case "power": return capabilityId ? [...HOURS, ...USUAL] : HOURS;
         case "storage": return ["1h", "4h", "24h"];
-        default: return ["1h", "4h", ...USUAL];
+        default: return [...HOURS, ...USUAL];
     }
 };
 

@@ -10,7 +10,7 @@ export type Measurement = {
     /** Unique within the device, as it stands in the address. */
     key: string,
     device: Device,
-    /** Not needed for what the controller itself adds up. */
+    /** Missing for what only the controller adds up. */
     capabilityId: string | undefined,
     capabilityType: string,
     property: string,
@@ -20,10 +20,20 @@ export type Measurement = {
     energy?: EnergySource
 };
 
+/** The value of a meter that is its power right now, if there is just one: the gateway records it like any other. */
+const powerNow = (device: Device, capability: string) => {
+    const values = readingsOf(device).filter(({capabilityType, property, value}) => capabilityType === capability && typeof value === "number" && unitOfProperty(property) === "W");
+    return values.length === 1 ? values[0] : undefined;
+};
+
 const energyMeasurementsOf = (device: Device, t: TFunction): Measurement[] =>
-    energySourcesOf(device).map(({capability, kind, flow, label, unit}) => ({
-        key: `${capability}.${flow ?? kind}`, device, capabilityId: undefined, capabilityType: capability, property: "", name: t(`ui_new.reading.${label}`), unit, energy: {kind, flow}
-    }));
+    energySourcesOf(device).map(({capability, kind, flow, label, unit}) => {
+        const recorded = kind === "power" ? powerNow(device, capability) : undefined;
+        return {
+            key: `${capability}.${flow ?? kind}`, device, capabilityId: recorded?.capabilityId, capabilityType: capability, property: recorded?.property ?? "",
+            name: t(`ui_new.reading.${label}`), unit, energy: {kind, flow}
+        };
+    });
 
 /** Only what is a number can be drawn. A capability with several values is there once for each. */
 export const measurementsOf = (device: Device, t: TFunction): Measurement[] => {

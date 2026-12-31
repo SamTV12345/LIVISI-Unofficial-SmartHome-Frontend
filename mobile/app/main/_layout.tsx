@@ -19,7 +19,7 @@ export default function RootLayout() {
     const setAllThings = useContentModel((state) => state.setAllThings);
     const gateway = useContentModel((state) => state.gateway);
     const allThings = useContentModel((state) => state.allThings);
-    const [loadError, setLoadError] = useState<string | undefined>(undefined);
+    const [saveError, setSaveError] = useState<string | undefined>(undefined);
     const [isSavingEmail, setIsSavingEmail] = useState(false);
     const insets = useSafeAreaInsets();
     const navigation = useNavigation();
@@ -60,7 +60,10 @@ export default function RootLayout() {
         refetchInterval: REFRESH_INTERVAL_MS
     });
 
+    const loadError = saveError ?? (allThingsQuery.isError ? "Daten konnten nicht geladen werden." : undefined);
+
     const refetchAllThings = useCallback(() => {
+        setSaveError(undefined);
         void allThingsQuery.refetch();
     }, [allThingsQuery]);
 
@@ -70,33 +73,26 @@ export default function RootLayout() {
             return;
         }
         setAllThings(data);
-        setLoadError(undefined);
     }, [allThingsQuery.data, setAllThings]);
 
-    useEffect(() => {
-        if (!allThingsQuery.isError) {
-            return;
-        }
-        setLoadError("Daten konnten nicht geladen werden.");
-    }, [allThingsQuery.isError]);
-
+    const email = allThings?.email;
     const onSaveEmail = useCallback(async () => {
-        if (!gateway?.baseURL || !allThings?.email || isSavingEmail) {
+        if (!gateway?.baseURL || !email || isSavingEmail) {
             return;
         }
 
         setIsSavingEmail(true);
         try {
             await saveEmailMutation.mutateAsync({
-                body: allThings.email
+                body: email
             });
-            setLoadError(undefined);
+            setSaveError(undefined);
         } catch {
-            setLoadError("E-Mail-Einstellungen konnten nicht gespeichert werden.");
+            setSaveError("E-Mail-Einstellungen konnten nicht gespeichert werden.");
         } finally {
             setIsSavingEmail(false);
         }
-    }, [allThings?.email, gateway?.baseURL, isSavingEmail, saveEmailMutation]);
+    }, [email, gateway?.baseURL, isSavingEmail, saveEmailMutation]);
 
     const tabBarSafeBottom = Math.max(insets.bottom, 10);
     const tabBarHeight = 58 + tabBarSafeBottom;
@@ -256,6 +252,17 @@ export default function RootLayout() {
                             href: null,
                             headerShown: true,
                             title: "Gateway",
+                            headerTintColor: appColors.text,
+                            headerStyle: {backgroundColor: appColors.surfaceRaised},
+                            headerLeft: () => renderDetailBackButton("/main/settings")
+                        }}
+                    />
+                    <Tabs.Screen
+                        name="settings/watchdog"
+                        options={{
+                            href: null,
+                            headerShown: true,
+                            title: "Überwachung",
                             headerTintColor: appColors.text,
                             headerStyle: {backgroundColor: appColors.surfaceRaised},
                             headerLeft: () => renderDetailBackButton("/main/settings")

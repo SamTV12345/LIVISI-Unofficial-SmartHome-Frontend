@@ -10,7 +10,7 @@
     "web": "expo start --web",
     "test": "jest --watchAll",
     "lint": "expo lint",
-    "openapi:generate": "openapi-typescript ../ui-new/src/api/openapi.json -o ./lib/openapi/schema.ts"
+    "openapi:generate": "openapi-typescript ../ui-new/src/lib/api/openapi.json -o ./lib/openapi/schema.ts"
   },
   "jest": {
     "preset": "jest-expo"

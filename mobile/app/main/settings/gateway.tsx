@@ -1,11 +1,11 @@
-import {useEffect, useMemo, useState} from "react";
+import {useMemo, useState} from "react";
 import {Text} from "react-native";
 import {router} from "expo-router";
 import {AppScreen} from "@/components/ui/AppScreen";
 import {SurfaceCard} from "@/components/ui/SurfaceCard";
 import {FormField} from "@/components/ui/FormField";
 import {ActionButton} from "@/components/ui/ActionButton";
-import {useContentModel} from "@/store/store";
+import {type GatewayConfig, useContentModel} from "@/store/store";
 import {saveGatewayConfig, updateServerConfig} from "@/utils/sqlite";
 import {isValidHttpUrl} from "@/utils/url";
 import {useGatewayApiFor} from "@/hooks/useGatewayApi";
@@ -14,14 +14,19 @@ import {ConfigData} from "@/models/ConfigData";
 
 export default function GatewaySettingsScreen() {
     const gateway = useContentModel((state) => state.gateway);
+    // Another gateway begins with a fresh form.
+    return <GatewayForm key={gateway?.baseURL} gateway={gateway}/>;
+}
+
+const GatewayForm = ({gateway}: {gateway: GatewayConfig | undefined}) => {
     const setGateway = useContentModel((state) => state.setGateway);
     const setConfig = useContentModel((state) => state.setConfig);
     const queryClient = useQueryClient();
 
-    const [baseURL, setBaseURL] = useState("");
-    const [username, setUsername] = useState("");
-    const [password, setPassword] = useState("");
-    const [label, setLabel] = useState("");
+    const [baseURL, setBaseURL] = useState(gateway?.baseURL ?? "");
+    const [username, setUsername] = useState(gateway?.username ?? "");
+    const [password, setPassword] = useState(gateway?.password ?? "");
+    const [label, setLabel] = useState(gateway?.label ?? "");
     const [isSaving, setIsSaving] = useState(false);
     const [error, setError] = useState("");
     const liveGatewayApi = useGatewayApiFor(useMemo(() => ({
@@ -29,13 +34,6 @@ export default function GatewaySettingsScreen() {
         username: username.trim(),
         password
     }), [baseURL, password, username]));
-
-    useEffect(() => {
-        setBaseURL(gateway?.baseURL ?? "");
-        setUsername(gateway?.username ?? "");
-        setPassword(gateway?.password ?? "");
-        setLabel(gateway?.label ?? "");
-    }, [gateway?.baseURL, gateway?.password, gateway?.username, gateway?.label]);
 
     const saveSettings = async () => {
         const nextBaseURL = baseURL.trim();
@@ -109,4 +107,4 @@ export default function GatewaySettingsScreen() {
             </SurfaceCard>
         </AppScreen>
     );
-}
+};

@@ -9,6 +9,22 @@ The gateway keeps every change of a value of a device in its own database. Nothi
 | How long? | For good. |
 | What about the time before? | At the start, and once a day, the gateway takes over the controller's own records (`/data/capability`), at first up to ten years back, later what it missed while it was not running. The controller has records only of devices whose activities it records. |
 
+## Energy
+
+A meter's energy is added up by the controller for each quarter of an hour, day, month and year, with the costs if there
+is a tariff. The gateway takes these sums over at the start and once a day: at first ten years of days, months and years
+and 30 days of quarters of an hour, later only the last ones. Whatever a page asks the controller for is kept as well.
+
+`GET /energy-history` asks the controller, adds what only the gateway still knows, and answers with that alone when the
+controller does not answer. A sum only grows until its time is over, so of two for the same time the greater one counts.
+Otherwise the day of a reset would lose what was counted before it. The sums belong to the number of the meter, which
+stays the same after a reset. The costs are those of the tariff that held when the sum was taken over.
+
+The controller has every reading of the **power** of a meter, but only for hours. For a day and longer the UI shows the
+gateway's own record, one value a minute, which begins with the installation of a version that has the history.
+
+The level of a battery still comes from the controller alone.
+
 ## After a reset of the controller
 
 A reset gives every device a new id. A series therefore belongs to the serial number of the device and the kind of the
@@ -30,6 +46,7 @@ for a year.
 |---|---|
 | `history_series` | a number for each origin and property |
 | `history_readings` | series, time, value |
+| `history_energy` | meter, flow (such as `supply`), step, time, kWh and costs |
 | `history_taken_over` | up to when the controller's records are in it |
 
 ## How the heating does

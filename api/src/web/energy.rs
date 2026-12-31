@@ -1,4 +1,4 @@
-//! What the energy meters and batteries recorded.
+//! What the energy meters and batteries recorded: on the controller, and what the gateway kept of it.
 
 use axum::Json;
 use axum::extract::{Query, State};
@@ -9,6 +9,7 @@ use livisi_home::domain::energy::{EnergyFlow, EnergyKind, EnergyQuery, EnergySte
 use serde::Deserialize;
 
 use crate::application::AppState;
+use crate::energy::complete as completed;
 use crate::web::handlers::upstream_error;
 
 #[derive(Deserialize)]
@@ -42,7 +43,12 @@ pub(crate) async fn get_energy_history(
         start: asked.start,
         end: asked.end,
     };
-    match state.home.energy_history(&query).await {
+    let answer = state.home.energy_history(&query).await;
+    let answered = answer.as_deref().unwrap_or_default();
+    if let Some(points) = completed(&state.energy, &query, answered).await {
+        return Json(points).into_response();
+    }
+    match answer {
         Ok(points) => Json(points).into_response(),
         Err(err) => upstream_error(err),
     }
