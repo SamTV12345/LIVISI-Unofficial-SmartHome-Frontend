@@ -1,42 +1,17 @@
 import {useMemo, useState} from "react";
-import {Pressable, StyleSheet, Text, View} from "react-native";
-import Svg, {Line, Path} from "react-native-svg";
+import {StyleSheet, Text, View} from "react-native";
+import Svg, {Line, Path, Rect} from "react-native-svg";
 import {AppPalette} from "@/constants/Colors";
+import {Choice} from "@/components/ui/Choice";
 import {SectionHeader} from "@/components/ui/SectionHeader";
 import {SurfaceCard} from "@/components/ui/SurfaceCard";
 import {useAppColors} from "@/hooks/useAppColors";
 import {useGatewayApi} from "@/hooks/useGatewayApi";
 import {Device} from "@/models/Device";
+import {barsOf, calendarOf, ENERGY_RANGES, type EnergyMeasurement, energyMeasurementsOf, type EnergyRange, type EnergySum} from "@/utils/energy";
 import {courseOf, type HistoryPoint, type Measurement, measurementsOf, periodOf, RANGES} from "@/utils/history";
 
 const HEIGHT = 160;
-
-type ChoiceProps = {
-    options: readonly string[];
-    chosen: number;
-    onChoose: (index: number) => void;
-};
-
-const Choice = ({options, chosen, onChoose}: ChoiceProps) => {
-    const appColors = useAppColors();
-    const styles = useMemo(() => createStyles(appColors), [appColors]);
-    return (
-        <View style={styles.choices}>
-            {options.map((option, index) => (
-                <Pressable
-                    key={option}
-                    onPress={() => onChoose(index)}
-                    accessibilityRole="button"
-                    accessibilityState={{selected: index === chosen}}
-                    hitSlop={6}
-                    style={[styles.choice, index === chosen && styles.choiceChosen]}
-                >
-                    <Text style={[styles.choiceLabel, index === chosen && styles.choiceLabelChosen]}>{option}</Text>
-                </Pressable>
-            ))}
-        </View>
-    );
-};
 
 const dayText = (time: string, hours: number) => new Date(time).toLocaleString("de-DE", hours <= 24
     ? {hour: "2-digit", minute: "2-digit"}
@@ -79,53 +54,86 @@ const Chart = ({measurement, hours}: {measurement: Measurement, hours: number}) 
     );
 };
 
+const EnergyChart = ({measurement, range}: {measurement: EnergyMeasurement, range: EnergyRange}) => {
+    const appColors = useAppColors();
+    const styles = useMemo(() => createStyles(appColors), [appColors]);
+    const [width, setWidth] = useState(0);
+    const [period] = useState(() => calendarOf(range, new Date()));
+    const {meter, flow, label} = measurement;
+    const query = useGatewayApi().useQuery("get", "/energy-history", {
+        params: {query: {kind: "energy", flow, step: range.step, meter, ...period}}
+    });
+    const sums = useMemo(() => (query.data ?? []) as EnergySum[], [query.data]);
+    const chart = useMemo(() => barsOf(sums, range, period, width, HEIGHT), [sums, range, period, width]);
+
+    if (!chart) {
+        return (
+            <View onLayout={({nativeEvent}) => setWidth(nativeEvent.layout.width)}>
+                <Text style={styles.text}>{query.isPending ? "Wird geladen …" : query.isError ? "Der Verlauf konnte nicht geladen werden." : "Noch keine Werte in diesem Zeitraum."}</Text>
+            </View>
+        );
+    }
+    const kwh = `${chart.total.toLocaleString("de-DE", {maximumFractionDigits: 1})} kWh`;
+    const costs = chart.costs === undefined ? "" : `, ${chart.costs.toLocaleString("de-DE", {style: "currency", currency: "EUR"})}`;
+    return (
+        <View onLayout={({nativeEvent}) => setWidth(nativeEvent.layout.width)} accessible accessibilityRole="image" accessibilityLabel={`${label}: zusammen ${kwh}${costs}`}>
+            <Text style={styles.axis}>{chart.high.toLocaleString("de-DE")} kWh</Text>
+            <Svg width={width} height={HEIGHT}>
+                {[0.5, HEIGHT / 2, HEIGHT - 0.5].map((y) => <Line key={y} x1={0} x2={width} y1={y} y2={y} stroke={appColors.border}/>)}
+                {chart.bars.map((bar) => <Rect key={bar.x} {...bar} rx={2} fill={appColors.primary}/>)}
+            </Svg>
+            <View style={styles.times}>
+                <Text style={styles.axis}>{chart.first}</Text>
+                <Text style={styles.axis}>{chart.last}</Text>
+            </View>
+            <Text style={styles.total}>Zusammen {kwh}{costs}</Text>
+        </View>
+    );
+};
+
+const LineHistory = ({measurement}: {measurement: Measurement}) => {
+    const [range, setRange] = useState(0);
+    return (
+        <>
+            <Choice options={RANGES.map(({label}) => label)} chosen={range} onChoose={setRange}/>
+            <Chart key={range} measurement={measurement} hours={RANGES[range].hours}/>
+        </>
+    );
+};
+
+const EnergyHistory = ({measurement}: {measurement: EnergyMeasurement}) => {
+    const [range, setRange] = useState(0);
+    return (
+        <>
+            <Choice options={ENERGY_RANGES.map(({label}) => label)} chosen={range} onChoose={setRange}/>
+            <EnergyChart key={range} measurement={measurement} range={ENERGY_RANGES[range]}/>
+        </>
+    );
+};
+
 /** The course of what a device measures, from the gateway's own history. */
 export const DeviceHistory = ({device}: {device: Device}) => {
-    const measurements = measurementsOf(device);
+    const lines = measurementsOf(device);
+    const energy = energyMeasurementsOf(device);
     const [chosen, setChosen] = useState(0);
-    const [range, setRange] = useState(0);
-    const measurement = measurements[chosen] ?? measurements[0];
-    if (!measurement) {
+    const labels = [...energy, ...lines].map(({label}) => label);
+    if (labels.length === 0) {
         return null;
     }
+    const index = Math.min(chosen, labels.length - 1);
+    const line = lines[index - energy.length];
     return (
         <>
             <SectionHeader title="Verlauf"/>
             <SurfaceCard style={{marginBottom: 14}}>
-                {measurements.length > 1 && <Choice options={measurements.map(({label}) => label)} chosen={measurements.indexOf(measurement)} onChoose={setChosen}/>}
-                <Choice options={RANGES.map(({label}) => label)} chosen={range} onChoose={setRange}/>
-                <Chart key={`${measurement.capability}.${measurement.property}.${range}`} measurement={measurement} hours={RANGES[range].hours}/>
+                {labels.length > 1 && <Choice options={labels} chosen={index} onChoose={setChosen}/>}
+                {line ? <LineHistory key={index} measurement={line}/> : <EnergyHistory key={index} measurement={energy[index]}/>}
             </SurfaceCard>
         </>
     );
 };
 
 const createStyles = (colors: AppPalette) => StyleSheet.create({
-    choices: {
-        flexDirection: "row",
-        flexWrap: "wrap",
-        gap: 8,
-        marginBottom: 12
-    },
-    choice: {
-        borderRadius: 999,
-        borderWidth: 1,
-        borderColor: colors.border,
-        backgroundColor: colors.surfaceSoft,
-        paddingHorizontal: 12,
-        paddingVertical: 7
-    },
-    choiceChosen: {
-        backgroundColor: colors.primarySoft,
-        borderColor: colors.primary
-    },
-    choiceLabel: {
-        color: colors.textMuted,
-        fontWeight: "600"
-    },
-    choiceLabelChosen: {
-        color: colors.primary
-    },
     axis: {
         color: colors.textMuted,
         fontSize: 12,
@@ -134,6 +142,11 @@ const createStyles = (colors: AppPalette) => StyleSheet.create({
     times: {
         flexDirection: "row",
         justifyContent: "space-between"
+    },
+    total: {
+        color: colors.text,
+        fontWeight: "600",
+        marginTop: 6
     },
     text: {
         color: colors.textMuted,

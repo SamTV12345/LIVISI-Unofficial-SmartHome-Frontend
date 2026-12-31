@@ -299,6 +299,28 @@ export default function RootLayout() {
                         }}
                     />
                     <Tabs.Screen
+                        name="automation/rules"
+                        options={{
+                            href: null,
+                            headerShown: true,
+                            title: "Regeln im Gateway",
+                            headerTintColor: appColors.text,
+                            headerStyle: {backgroundColor: appColors.surfaceRaised},
+                            headerLeft: () => renderDetailBackButton("/main/automation")
+                        }}
+                    />
+                    <Tabs.Screen
+                        name="automation/heating"
+                        options={{
+                            href: null,
+                            headerShown: true,
+                            title: "Heizverhalten",
+                            headerTintColor: appColors.text,
+                            headerStyle: {backgroundColor: appColors.surfaceRaised},
+                            headerLeft: () => renderDetailBackButton("/main/automation")
+                        }}
+                    />
+                    <Tabs.Screen
                         name="automation/[interactionId]"
                         options={{
                             href: null,

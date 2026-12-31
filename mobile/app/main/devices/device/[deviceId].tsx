@@ -8,13 +8,25 @@ import {SurfaceCard} from "@/components/ui/SurfaceCard";
 import {StatusPill} from "@/components/ui/StatusPill";
 import {ActionButton} from "@/components/ui/ActionButton";
 import {DeviceHistory} from "@/components/DeviceHistory";
+import {HeatingReportCard, useHeatingReport} from "@/components/HeatingReport";
 import {Device} from "@/models/Device";
 import {useAllThingsRefresh} from "@/hooks/useAllThingsRefresh";
 import {ErrorBanner} from "@/components/ErrorBanner";
 import i18n from "@/i18n/i18n";
 import {FENSTERKONTAKT, HEATING, LICHTSCHALTER, LICHTSCHALTER_2, RAUCHMELDER, ZWISCHENSTECKER, ZWISCHENSTECKER_OUTDOOR} from "@/constants/FieldConstants";
 import {useGatewayApi} from "@/hooks/useGatewayApi";
-import {buildLocationLookups, resolveDeviceLocation} from "@/utils/location";
+import {buildLocationLookups, normalizeLocationReference, resolveDeviceLocation} from "@/utils/location";
+
+/** Comes in later; the page does not wait for it. */
+const RoomHeating = ({location}: {location: string}) => {
+    const report = useHeatingReport().data?.find((entry) => entry.location === location);
+    return report ? (
+        <>
+            <SectionHeader title="Heizverhalten" subtitle="Letzte 30 Tage"/>
+            <SurfaceCard style={{marginBottom: 14}}><HeatingReportCard report={report}/></SurfaceCard>
+        </>
+    ) : null;
+};
 
 type CapabilityEntry = {
     id: string;
@@ -102,6 +114,12 @@ export default function DeviceDetailScreen() {
     const currentHumidity = readNumber(humidityCapability, "humidity");
     const isOpen = readBoolean(windowCapability, "isOpen");
     const smokeDetected = readBoolean(smokeCapability, "isSmokeAlarm");
+
+    const metrics = [
+        currentTemp !== undefined && `Raumtemperatur: ${currentTemp.toFixed(1)} °C`,
+        currentHumidity !== undefined && `Luftfeuchte: ${currentHumidity.toFixed(0)} %`,
+        setpointCapability && `Zieltemperatur: ${setpoint.toFixed(1)} °C`
+    ].filter((metric) => typeof metric === "string");
 
     const capabilityEntries = (device.capabilityState ?? []) as CapabilityEntry[];
 
@@ -201,14 +219,18 @@ export default function DeviceDetailScreen() {
                     </>
                 )}
 
-                <SectionHeader title="Messwerte"/>
-                <SurfaceCard style={{marginBottom: 14}}>
-                    <Text style={styles.metricLine}>Raumtemperatur: {currentTemp?.toFixed(1) ?? "-"} °C</Text>
-                    <Text style={styles.metricLine}>Luftfeuchte: {currentHumidity?.toFixed(0) ?? "-"} %</Text>
-                    <Text style={styles.metricLine}>Zieltemperatur: {setpoint.toFixed(1)} °C</Text>
-                </SurfaceCard>
+                {metrics.length > 0 && (
+                    <>
+                        <SectionHeader title="Messwerte"/>
+                        <SurfaceCard style={{marginBottom: 14}}>
+                            {metrics.map((metric) => <Text key={metric} style={styles.metricLine}>{metric}</Text>)}
+                        </SurfaceCard>
+                    </>
+                )}
 
                 <DeviceHistory key={device.id} device={device}/>
+
+                {isHeating && <RoomHeating location={normalizeLocationReference(device.location) ?? ""}/>}
 
                 <SectionHeader title="Capabilities"/>
                 <SurfaceCard>

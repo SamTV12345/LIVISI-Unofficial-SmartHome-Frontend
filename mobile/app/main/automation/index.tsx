@@ -5,6 +5,7 @@ import {router} from "expo-router";
 import {AppScreen} from "@/components/ui/AppScreen";
 import {ModernHero, ModernSection} from "@/components/ui/ModernSurface";
 import {ActionButton} from "@/components/ui/ActionButton";
+import {NavRow} from "@/components/ui/NavRow";
 import {StatusPill} from "@/components/ui/StatusPill";
 import {ErrorBanner} from "@/components/ErrorBanner";
 import {Colors} from "@/constants/Colors";
@@ -203,6 +204,25 @@ export default function AutomationScreen() {
                 />
 
                 {error ? <ErrorBanner message={error}/> : null}
+
+                <ModernSection
+                    title="Gateway"
+                    description="Läuft, solange das Gateway läuft"
+                    icon={<MaterialCommunityIcons size={18} color={Colors.app.primary} name="server-network"/>}
+                    style={{marginBottom: 14}}
+                >
+                    <NavRow
+                        title="Regeln im Gateway"
+                        subtitle="Wetter, Strompreis, Kalender, Webhook"
+                        onPress={() => router.push("/main/automation/rules")}
+                    />
+                    <View style={{height: 1, backgroundColor: "#e7edf3"}}/>
+                    <NavRow
+                        title="Heizverhalten"
+                        subtitle="Wie schnell Räume warm werden, und Vorheizen"
+                        onPress={() => router.push("/main/automation/heating")}
+                    />
+                </ModernSection>
 
                 <ModernSection
                     title="Filter"
