@@ -8,6 +8,7 @@ pub mod health;
 pub(crate) mod history;
 pub(crate) mod images;
 pub(crate) mod login_brake;
+pub(crate) mod mqtt;
 pub(crate) mod notifications;
 pub mod openapi_doc;
 pub mod plugin_texts;

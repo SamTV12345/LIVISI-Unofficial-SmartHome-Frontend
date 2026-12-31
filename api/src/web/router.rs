@@ -13,6 +13,7 @@ use crate::web::handlers::*;
 use crate::web::health::{liveness_probe, readiness_probe};
 use crate::web::history::get_history;
 use crate::web::images::{delete_image, get_image, get_images_of_camera};
+use crate::web::mqtt::{get_mqtt, put_mqtt};
 use crate::web::notifications::{
     create_signal, delete_message, forget_push, get_notifications, put_message, put_sms,
     register_push, send_test,
@@ -48,6 +49,7 @@ pub fn build(state: AppState) -> Router {
         .route("/notifications/test", post(send_test))
         .route("/device-keys", get(get_device_keys).put(put_device_keys))
         .route("/device-keys/export", get(export_device_keys))
+        .route("/mqtt/settings", get(get_mqtt).put(put_mqtt))
         .route("/receiver", get(get_receiver))
         .route("/receiver/pair", post(pair_device))
         .route("/restore", get(get_restore))

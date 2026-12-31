@@ -99,6 +99,8 @@ async fn every_page_can_be_read() {
         "/image?camera=abc",
         "/exposure/matter",
         "/exposure/homekit",
+        "/exposure/mqtt",
+        "/mqtt/settings",
         "/message-templates",
         "/sentry/settings",
         "/events/stats",

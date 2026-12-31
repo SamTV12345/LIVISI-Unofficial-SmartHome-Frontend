@@ -71,6 +71,7 @@ pub(crate) struct AppState {
     pub protocol_store: Arc<dyn ProtocolStore>,
     /// Lets the web layer ask the running Matter node to reopen its commissioning window.
     pub matter_control: livisi_matter::MatterControl,
+    pub mqtt: livisi_mqtt::MqttControl,
     pub assets: Arc<dyn AssetStore>,
     pub resource_base_url: String,
     pub asset_source: AssetSource,
@@ -333,6 +334,13 @@ impl Application {
             },
             tokio::runtime::Handle::current(),
         );
+        // MQTT is switched on and set up in the settings only.
+        let mqtt_protocol = Protocol::new("mqtt").expect("a valid protocol name");
+        exposure
+            .load_enabled(&mqtt_protocol, false)
+            .await
+            .map_err(|err| format!("Could not read whether MQTT is on: {err:?}"))?;
+        let mqtt = livisi_mqtt::spawn(exposure.clone(), exposure_store.clone());
         // The UI's live feed. Built here, before the receiver, so standalone mode can hand a paired
         // device straight to the UI as a found device.
         let live = LiveFeed::new();
@@ -387,6 +395,7 @@ impl Application {
         for (protocol, name, _) in bridges {
             bridge_watch::spawn(exposure.clone(), bus.clone(), protocol, name);
         }
+        bridge_watch::spawn(exposure.clone(), bus.clone(), mqtt_protocol, "MQTT");
 
         // Initial state of the home
         if let Some(path) = &args.file {
@@ -441,6 +450,7 @@ impl Application {
             restore,
             protocol_store: exposure_store,
             matter_control,
+            mqtt,
             assets,
             asset_source: AssetSource::default(),
             resource_base_url: base_url.replace(":8080", ""),
