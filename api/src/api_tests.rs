@@ -240,4 +240,5 @@ mod routes;
 mod standalone;
 mod startup;
 mod ui;
+mod watchdog;
 mod writes;

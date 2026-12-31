@@ -244,7 +244,8 @@ async fn malformed_requests_are_rejected_before_they_reach_the_shc() {
         .requests()
         .into_iter()
         .skip(before)
-        .filter(|r| r.path != "/events" && r.path != "/auth/token")
+        // The watchdog looks by itself whether everything is there.
+        .filter(|r| !["/events", "/auth/token", "/device/states"].contains(&r.path.as_str()))
         .map(|r| format!("{} {}", r.method, r.path))
         .collect();
     assert!(forwarded.is_empty(), "forwarded: {forwarded:?}");

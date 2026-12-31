@@ -21,6 +21,7 @@ Runs in your own network, works on the phone, and brings your devices to Alexa, 
 - **Is fast.** Rooms, devices and their capabilities are cached, and changes arrive live.
 - **Matter and HomeKit.** Offer plugs, lights, heating, contacts, smoke and motion detectors to Alexa, Google Home and Apple Home, controlled inside your own network.
 - **Sentry mode.** Get a message by Telegram or webhook when a door opens, a smoke detector goes off or a battery runs low.
+- **Watchdog.** Get a message when the controller no longer answers, a device cannot be reached or a room does not get warm.
 - **Keeps your device keys.** Store them in the gateway, and see which paired devices have none yet.
 - **Your choice of login.** None, basic auth or OIDC (Keycloak, Authelia and others).
 - English, German and French, with a light and a dark theme.

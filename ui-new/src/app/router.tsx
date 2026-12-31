@@ -132,6 +132,10 @@ const homekitPage = page(
     () => import('@/features/settings/homekit/HomeKitPage'),
     (module) => module.HomeKitPage,
 )
+const watchdogPage = page(
+    () => import('@/features/settings/watchdog/WatchdogPage'),
+    (module) => module.WatchdogPage,
+)
 const receiverPage = page(
     () => import('@/features/settings/receiver/ReceiverPage'),
     (module) => module.ReceiverPage,
@@ -275,6 +279,7 @@ export const routes: RouteObject[] = [
                             { path: 'email', lazy: emailPage },
                             { path: 'matter', lazy: matterPage },
                             { path: 'homekit', lazy: homekitPage },
+                            { path: 'watchdog', lazy: watchdogPage },
                             { path: 'restore', lazy: restorePage },
                             { path: 'keys', lazy: deviceKeysPage },
                             { path: 'local-tokens', lazy: localTokensPage },

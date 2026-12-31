@@ -47,6 +47,14 @@ pub struct BridgeStopped {
     pub occurred_at: String,
 }
 
+/// Something the gateway itself has to say, already in words.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GatewayMessage {
+    pub title: String,
+    pub text: String,
+    pub occurred_at: String,
+}
+
 fn location_suffix(location_name: &Option<String>) -> String {
     location_name
         .as_ref()
@@ -115,6 +123,19 @@ impl From<BridgeStopped> for SentryAlert {
             location_name: None,
             is_open: false,
             occurred_at: event.occurred_at,
+        }
+    }
+}
+
+impl From<GatewayMessage> for SentryAlert {
+    fn from(message: GatewayMessage) -> Self {
+        Self {
+            message: Some(format!("{}: {}", message.title, message.text)),
+            device_id: String::new(),
+            device_name: message.title,
+            location_name: None,
+            is_open: false,
+            occurred_at: message.occurred_at,
         }
     }
 }

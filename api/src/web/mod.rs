@@ -15,4 +15,5 @@ pub mod restore;
 pub mod router;
 pub mod sorting;
 pub mod ui;
+pub(crate) mod watchdog;
 pub mod ws;

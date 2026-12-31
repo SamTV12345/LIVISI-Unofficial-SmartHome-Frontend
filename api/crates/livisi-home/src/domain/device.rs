@@ -1,4 +1,5 @@
 use crate::domain::capability::CapValueType;
+use crate::domain::interaction::FieldValue;
 use crate::domain::location::LocationResponse;
 use serde::Deserialize;
 use serde::Serialize;
@@ -12,6 +13,24 @@ pub struct DeviceResponse(pub Vec<DevicePost>);
 #[derive(Default, Serialize, Deserialize, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct DeviceStateResponse(Vec<DeviceState>);
+
+impl DeviceStateResponse {
+    /// The ids of the devices that the controller says it cannot reach.
+    pub fn unreachable(&self) -> impl Iterator<Item = &str> {
+        let is_unreachable = |device: &&DeviceState| {
+            let value = match device.state.get("isReachable") {
+                Some(CapValueType::CapValueItem(item)) => item.value.as_ref(),
+                Some(CapValueType::CapabilityInnerVal(inner)) => inner.value.value.as_ref(),
+                None => None,
+            };
+            matches!(value, Some(FieldValue::BooleanValue(false)))
+        };
+        self.0
+            .iter()
+            .filter(is_unreachable)
+            .map(|device| device.id.trim_start_matches("/device/"))
+    }
+}
 
 #[derive(Default, Serialize, Deserialize, Debug, Clone)]
 #[serde(rename_all = "camelCase")]

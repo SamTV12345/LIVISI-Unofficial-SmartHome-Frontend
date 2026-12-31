@@ -10,6 +10,7 @@ mod sentry_settings;
 mod shc_store;
 mod snapshots;
 mod unrecognized_events;
+mod watchdog;
 
 pub use assets::PostgresAssetsRepository;
 pub use device_keys::{DeviceKeyRow, PostgresDeviceKeysRepository};
@@ -23,6 +24,7 @@ pub use snapshots::PostgresSnapshotRepository;
 pub use unrecognized_events::{
     PostgresUnrecognizedEvents, StoredUnrecognizedEvent, UnrecognizedEventRow,
 };
+pub use watchdog::PostgresWatchdogStore;
 
 /// Part of a schema's name that no other test gets, not even one that starts at the same moment.
 #[cfg(test)]

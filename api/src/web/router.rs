@@ -20,6 +20,7 @@ use crate::web::plugin_texts::get_message_templates;
 use crate::web::receiver::{get_receiver, pair_device};
 use crate::web::restore::{get_restore, start_restore, stop_restore};
 use crate::web::ui::{get_images, get_resources, get_ui_file, index, root_redirect, ui_redirect};
+use crate::web::watchdog::{get_watchdog, put_watchdog};
 use crate::web::ws::start_connection;
 
 pub fn build(state: AppState) -> Router {
@@ -47,6 +48,7 @@ pub fn build(state: AppState) -> Router {
         .route("/notifications/test", post(send_test))
         .route("/device-keys", get(get_device_keys).put(put_device_keys))
         .route("/device-keys/export", get(export_device_keys))
+        .route("/watchdog", get(get_watchdog).put(put_watchdog))
         .route("/receiver", get(get_receiver))
         .route("/receiver/pair", post(pair_device))
         .route("/restore", get(get_restore))
