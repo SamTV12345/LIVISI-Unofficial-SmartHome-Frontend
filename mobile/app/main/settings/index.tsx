@@ -87,6 +87,12 @@ export default function SettingsPage() {
                         subtitle="SMTP und Empfänger konfigurieren"
                         onPress={() => router.push("/main/settings/email")}
                     />
+                    <View style={{height: 1, backgroundColor: "#e7edf3"}}/>
+                    <NavRow
+                        title="Überwachung"
+                        subtitle="Meldet, wenn etwas nicht mehr geht"
+                        onPress={() => router.push("/main/settings/watchdog")}
+                    />
                 </ModernSection>
 
                 <ModernSection
