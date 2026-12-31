@@ -34,6 +34,9 @@ describe("RoomPage", () => {
             asked.push({hours: (Date.parse(params.get("end") ?? "") - Date.parse(params.get("start") ?? "")) / 3_600_000, capability: params.get("capability")});
             return HttpResponse.json([]);
         }));
+        worker.use(http.get("/heating-report", () => HttpResponse.json([
+            {location: "Bad", name: "Bad", minutesPerDegree: 24.6, usualStart: 17, warmUps: 9, hasWindows: true, windowMinutes: 95, windowTimes: 4}
+        ])));
     });
 
     afterEach(() => unmount());
@@ -49,6 +52,13 @@ describe("RoomPage", () => {
         expect(steps.elements().map((step) => step.textContent?.replace(" läuft gerade", ""))).toEqual(["00:0017,0°", "06:0021,0°", "22:0017,0°"]);
         expect(steps.elements().filter((step) => step.getAttribute("aria-current"))).toHaveLength(1);
         await expect.element(page.getByRole("link", {name: "Plan ändern"})).toHaveAttribute("href", "/automation/plan");
+    });
+
+    it("tells how the heating does and when it would have to begin for the plan", async () => {
+        unmount = renderPage(HOME, "/rooms/Bad", "/rooms/:id", <RoomPage/>);
+        await expect.element(page.getByText("Der Raum braucht etwa 25 Minuten für 1 °C.")).toBeInTheDocument();
+        await expect.element(page.getByText("1 h 35 min bei offenem Fenster geheizt, 4-mal.")).toBeInTheDocument();
+        await expect.element(page.getByText("Damit es um 06:00 Uhr 21,0° hat, müsste die Heizung gegen 04:20 Uhr anfangen.")).toBeInTheDocument();
     });
 
     it("asks for the history of the chosen period", async () => {

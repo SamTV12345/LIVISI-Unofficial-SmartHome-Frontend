@@ -118,6 +118,22 @@ impl HistoryService {
         Ok(points)
     }
 
+    /// Every single reading, beginning with what held at `start`.
+    pub async fn every_reading(
+        &self,
+        series: &Series,
+        start: DateTime<Utc>,
+        end: DateTime<Utc>,
+    ) -> Result<Vec<Point>, String> {
+        let before = self.store.last_before(series, start).await?;
+        let mut points: Vec<Point> = before
+            .map(|point| Point { at: start, ..point })
+            .into_iter()
+            .collect();
+        points.extend(self.store.course(series, start, end, None).await?);
+        Ok(points)
+    }
+
     /// Takes over what the controller recorded and the gateway does not have: at first everything,
     /// later what happened while the gateway was not running. Returns how many records there were.
     pub async fn catch_up(

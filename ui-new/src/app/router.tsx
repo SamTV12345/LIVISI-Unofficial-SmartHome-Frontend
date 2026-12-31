@@ -20,6 +20,10 @@ const devicesPage = page(
     () => import('@/features/devices/DevicesPage'),
     (module) => module.DevicesPage,
 )
+const heatingReportPage = page(
+    () => import('@/features/rooms/HeatingReportPage'),
+    (module) => module.HeatingReportPage,
+)
 const roomPage = page(
     () => import('@/features/rooms/RoomPage'),
     (module) => module.RoomPage,
@@ -248,6 +252,7 @@ export const routes: RouteObject[] = [
                         ],
                     },
                     { path: 'rooms/:id', lazy: roomPage },
+                    { path: 'heating-report', lazy: heatingReportPage },
                     { path: 'history/:deviceId', lazy: historyScreen },
                     {
                         path: 'services',

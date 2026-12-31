@@ -8,6 +8,7 @@ import {CapabilityHistory} from "@/features/devices/CapabilityHistory";
 import {DeviceBoard} from "@/features/devices/DeviceBoard";
 import {SetpointStepper} from "@/features/devices/controls/SetpointStepper";
 import {climateOf, groupByRoom, isShown, kindOf} from "@/features/devices/deviceModel";
+import {HeatingReportSection} from "@/features/rooms/HeatingReportSection";
 import {HeatingPlanToday} from "@/features/rooms/HeatingPlanToday";
 import {formatDegrees, formatPercent} from "@/lib/format";
 import {cn} from "@/lib/utils";
@@ -38,6 +39,7 @@ const RoomClimate = ({device, interactions}: {device: Device, interactions: Inte
             </section>
         </div>
         {plan && <HeatingPlanToday plan={plan} now={now}/>}
+        <HeatingReportSection room={device.locationData?.id} plan={plan}/>
     </>;
 };
 

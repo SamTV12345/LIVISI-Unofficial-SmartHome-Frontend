@@ -4,7 +4,7 @@ import {PORTS} from "../playwright.config";
 test.use({baseURL: `http://127.0.0.1:${PORTS.standaloneGateway}`});
 
 const PAGES = [
-    "home", "devices", "devices/add", "devices/add/select", "services", "services/mobile-access", "automation", "automation/rules", "states", "states/all", "news",
+    "home", "devices", "devices/add", "devices/add/select", "services", "services/mobile-access", "automation", "automation/rules", "heating-report", "states", "states/all", "news",
     "settings", "settings/deviceDrivers", "settings/network", "settings/lan", "settings/wlan", "settings/deviceLocations", "settings/general",
     "settings/controller", "settings/logging", "settings/email", "settings/matter", "settings/homekit", "settings/mqtt", "settings/watchdog", "settings/restore", "settings/keys",
     "settings/local-tokens", "settings/receiver", "settings/factory-reset", "settings/sentry", "settings/notifications", "settings/events", "help/about"

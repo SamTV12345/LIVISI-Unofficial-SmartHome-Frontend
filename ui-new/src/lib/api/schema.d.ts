@@ -340,6 +340,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/heating-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_heating_report_doc"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/history": {
         parameters: {
             query?: never;
@@ -1157,6 +1173,31 @@ export interface components {
         };
         HashDoc: {
             hash: string;
+        };
+        HeatingReportDoc: {
+            hasWindows: boolean;
+            /** @description Id of the room. */
+            location: string;
+            /**
+             * Format: double
+             * @description How long the room takes for one degree; `null` with too few examples.
+             */
+            minutesPerDegree?: number | null;
+            name: string;
+            /**
+             * Format: double
+             * @description How warm it usually is when the target is raised.
+             */
+            usualStart?: number | null;
+            /** Format: int32 */
+            warmUps: number;
+            /**
+             * Format: int64
+             * @description How long it was heated with a window open, without the first ten minutes of each time.
+             */
+            windowMinutes: number;
+            /** Format: int32 */
+            windowTimes: number;
         };
         HistoryPointDoc: {
             /** Format: date-time */
@@ -2283,6 +2324,36 @@ export interface operations {
             };
             /** @description Unknown protocol or device */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_heating_report_doc: {
+        parameters: {
+            query?: {
+                /** @description How many days back; 30 without it, 366 at most */
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What the history says about the heating, by room */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeatingReportDoc"][];
+                };
+            };
+            /** @description Not a number of days */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };

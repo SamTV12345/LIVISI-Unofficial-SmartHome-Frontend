@@ -31,3 +31,16 @@ for a year.
 | `history_series` | a number for each origin and property |
 | `history_readings` | series, time, value |
 | `history_taken_over` | up to when the controller's records are in it |
+
+## How the heating does
+
+`GET /heating-report?days=30` and the page of each room tell what the history says about its heating. `/heating-report` in
+the UI compares all rooms.
+
+- **Minutes for 1 °C:** the middle of all times the target was raised by at least 1 °C and the room got to within 0.3 °C
+  of it, within 8 hours and before the next change. It takes three of them. From it and from how warm the room usually is
+  before, the page says when the heating would have to begin to be warm when the plan says so. The plan is not changed.
+- **Heated with a window open:** as long as a contact in the room is open, the target is above the temperature and the
+  controller has not turned the heating down (`windowReductionActive`). The first ten minutes of each time do not count.
+
+The calculation is in `api/crates/livisi-history/src/heating.rs`.
