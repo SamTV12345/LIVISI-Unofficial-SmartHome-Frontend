@@ -2502,7 +2502,9 @@
       "range_1y": "1 Jahr",
       "range_10y": "10 Jahre",
       "costs": "{{name}} in Euro: {{value}}",
-      "failed": "Die Zentrale liefert keinen Verlauf für: {{names}}"
+      "failed": "Kein Verlauf für: {{names}}",
+      "year_before": "Vorjahr",
+      "compare_year": "Mit dem Vorjahr vergleichen"
     },
     "on_off": {
       "energy_month": "Verbrauch (Monat)",
@@ -2669,8 +2671,12 @@
       "entries": {
         "matter": "Matter",
         "matter_hint": "Alexa, Google Home",
+        "watchdog": "Überwachung",
+        "watchdog_hint": "Meldet, wenn etwas nicht mehr geht",
         "homekit": "HomeKit",
         "homekit_hint": "Apple Home",
+        "mqtt": "MQTT",
+        "mqtt_hint": "Home Assistant, Node-RED",
         "email": "E-Mail",
         "email_hint": "Nachrichten per Mail",
         "monitoring": "Sentry-Modus",
@@ -3070,6 +3076,55 @@
       "scenario_configured": "zurück",
       "scenario_failed": "fehlgeschlagen"
     },
+    "mqtt": {
+      "page_title": "MQTT",
+      "hero_subtitle": "Bietet Geräte über deinen MQTT-Broker an. Home Assistant findet sie dort von selbst.",
+      "broker": "Broker",
+      "host": "Adresse",
+      "host_hint": "Zum Beispiel 192.168.1.10",
+      "port": "Port",
+      "username": "Benutzername",
+      "password": "Passwort",
+      "password_kept": "gespeichert",
+      "tls": "Verschlüsselt (TLS)",
+      "save": "Speichern",
+      "saved": "Die Verbindung wurde gespeichert.",
+      "save_failed": "Die Verbindung konnte nicht gespeichert werden.",
+      "connected": "Verbunden mit {{host}}",
+      "connecting": "Verbinde mit {{host}} …",
+      "not_connected": "Keine Verbindung: {{error}}",
+      "devices": "Geräte für MQTT",
+      "devices_hint": "Angehakte Geräte erscheinen nach wenigen Sekunden, in Home Assistant unter „MQTT“.",
+      "toggle_label": "{{name}} per MQTT anbieten",
+      "count": "{{count}} freigegeben",
+      "change_failed": "Die Auswahl konnte nicht gespeichert werden."
+    },
+    "watchdog": {
+      "title": "Überwachung",
+      "subtitle": "Das Gateway sieht jede Minute nach, ob alles läuft, und meldet sich einmal, wenn etwas nicht stimmt.",
+      "now": "Was gerade nicht geht",
+      "all_fine": "Alles in Ordnung.",
+      "since": "seit {{time}}",
+      "not_told": "noch keine Meldung, vielleicht nur kurz",
+      "trouble_controller": "Die Zentrale antwortet nicht",
+      "trouble_device": "{{name}} ist nicht erreichbar",
+      "trouble_heating": "{{name}} wird nicht warm",
+      "watch": "Überwachen",
+      "controller": "Zentrale",
+      "controller_hint": "Sie antwortet seit 10 Minuten nicht mehr.",
+      "devices": "Geräte",
+      "devices_hint": "Die Zentrale erreicht ein Gerät seit 2 Stunden nicht.",
+      "heating": "Heizung",
+      "heating_hint": "Ein Raum ist 3 Stunden lang deutlich zu kalt und wird nicht wärmer, obwohl kein Fenster offen ist.",
+      "ways": "Benachrichtigen über",
+      "push": "Push",
+      "push_hint": "An alle Geräte, die unter Benachrichtigungen angemeldet sind.",
+      "sms": "SMS",
+      "sms_hint": "An die Nummern unter Benachrichtigungen, auf deine Kosten.",
+      "sentry": "Telegram oder Webhook",
+      "sentry_hint": "Wie beim Sentry-Modus eingerichtet, auch wenn er aus ist.",
+      "save_failed": "Die Einstellung konnte nicht gespeichert werden."
+    },
     "gateway_rules": {
       "title": "Regeln im Gateway",
       "subtitle": "Reagieren auf das, was die Zentrale nicht kennt: Wetter, Strompreis, Kalender und andere Programme. Sie laufen, solange das Gateway läuft.",
@@ -3362,7 +3417,7 @@
     },
     "activity_log": {
       "title": "Aktivitäten aufzeichnen",
-      "hint": "Die Zentrale merkt sich dann, was das Gerät tut. Daraus entstehen die Verläufe.",
+      "hint": "Die Zentrale merkt sich dann, was das Gerät tut. Die Verläufe schreibt das Gateway auch ohne das mit.",
       "failed": "Die Aufzeichnung konnte nicht geändert werden."
     },
     "presence": {

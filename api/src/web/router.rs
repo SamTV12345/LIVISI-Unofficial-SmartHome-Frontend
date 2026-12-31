@@ -11,7 +11,9 @@ use crate::web::device_keys::{export_device_keys, get_device_keys, put_device_ke
 use crate::web::energy::get_energy_history;
 use crate::web::handlers::*;
 use crate::web::health::{liveness_probe, readiness_probe};
+use crate::web::history::get_history;
 use crate::web::images::{delete_image, get_image, get_images_of_camera};
+use crate::web::mqtt::{get_mqtt, put_mqtt};
 use crate::web::notifications::{
     create_signal, delete_message, forget_push, get_notifications, put_message, put_sms,
     register_push, send_test,
@@ -23,6 +25,7 @@ use crate::web::rules::{
     call_webhook, delete_rule, get_rules, put_rule, put_rule_sources, run_rule,
 };
 use crate::web::ui::{get_images, get_resources, get_ui_file, index, root_redirect, ui_redirect};
+use crate::web::watchdog::{get_watchdog, put_watchdog};
 use crate::web::ws::start_connection;
 
 pub fn build(state: AppState) -> Router {
@@ -49,11 +52,13 @@ pub fn build(state: AppState) -> Router {
         .route("/notifications/push/{device}", delete(forget_push))
         .route("/notifications/test", post(send_test))
         .route("/device-keys", get(get_device_keys).put(put_device_keys))
-        .route("/device-keys/export", get(export_device_keys))
         .route("/rules", get(get_rules))
         .route("/rules/sources", put(put_rule_sources))
         .route("/rules/{id}", put(put_rule).delete(delete_rule))
         .route("/rules/{id}/run", post(run_rule))
+        .route("/device-keys/export", get(export_device_keys))
+        .route("/watchdog", get(get_watchdog).put(put_watchdog))
+        .route("/mqtt/settings", get(get_mqtt).put(put_mqtt))
         .route("/receiver", get(get_receiver))
         .route("/receiver/pair", post(pair_device))
         .route("/restore", get(get_restore))
@@ -94,6 +99,7 @@ pub fn build(state: AppState) -> Router {
                 .put(update_location)
                 .delete(delete_location),
         )
+        .route("/history", get(get_history))
         .route("/energy-history", get(get_energy_history))
         .route("/image", get(get_images_of_camera))
         .route("/image/{id}", get(get_image).delete(delete_image))

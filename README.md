@@ -21,7 +21,10 @@ Runs in your own network, works on the phone, and brings your devices to Alexa, 
 - **Is fast.** Rooms, devices and their capabilities are cached, and changes arrive live.
 - **Matter and HomeKit.** Offer plugs, lights, heating, contacts, smoke and motion detectors to Alexa, Google Home and Apple Home, controlled inside your own network.
 - **Rules for what the controller does not know.** React to the weather, the price of power, a calendar or a [webhook](docs/book/src/gateway_rules.md).
+- **Home Assistant.** Offer devices through your MQTT broker, where Home Assistant finds them [by itself](docs/book/src/mqtt.md).
+- **Remembers.** Every change of a value is kept in the database of the gateway, for years: temperatures, setpoints, doors, power. What the controller recorded before is taken over, and a year can be compared with the one before.
 - **Sentry mode.** Get a message by Telegram or webhook when a door opens, a smoke detector goes off or a battery runs low.
+- **Watchdog.** Get a message when the controller no longer answers, a device cannot be reached or a room does not get warm.
 - **Keeps your device keys.** Store them in the gateway, and see which paired devices have none yet.
 - **Your choice of login.** None, basic auth or OIDC (Keycloak, Authelia and others).
 - English, German and French, with a light and a dark theme.

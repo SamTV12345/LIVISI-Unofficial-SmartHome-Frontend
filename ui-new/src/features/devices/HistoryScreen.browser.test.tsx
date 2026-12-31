@@ -31,6 +31,21 @@ const allThings = {
     locations: []
 };
 
+const show = () => {
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+    root.render(
+        <TestProviders>
+            <MemoryRouter initialEntries={["/history/room"]}>
+                <Suspense fallback="…">
+                    <Routes><Route path="/history/:deviceId" element={<HistoryScreen/>}/></Routes>
+                </Suspense>
+            </MemoryRouter>
+        </TestProviders>
+    );
+};
+
 describe("HistoryScreen", () => {
     beforeEach(async () => {
         await i18next.changeLanguage("de");
@@ -47,30 +62,36 @@ describe("HistoryScreen", () => {
         const asked: (string | null)[] = [];
         worker.use(
             http.get("/api/all", () => HttpResponse.json(allThings)),
-            http.get("/data/capability", ({request}) => {
-                asked.push(new URL(request.url).searchParams.get("entityId"));
-                return HttpResponse.json([
-                    {eventType: "StateChanged", eventTime: "2026-12-21T11:00:00Z", dataName: "x", dataValue: "52", entityId: "e"},
-                    {eventType: "StateChanged", eventTime: "2026-12-21T10:00:00Z", dataName: "x", dataValue: "48", entityId: "e"}
-                ]);
+            http.get("/history", ({request}) => {
+                const query = new URL(request.url).searchParams;
+                asked.push(`${query.get("capability")} ${query.get("property")}`);
+                return HttpResponse.json([{time: "2026-12-21T10:00:00Z", value: 48}, {time: "2026-12-21T11:00:00Z", value: 52}]);
             })
         );
-        const container = document.createElement("div");
-        document.body.appendChild(container);
-        root = createRoot(container);
-        root.render(
-            <TestProviders>
-                <MemoryRouter initialEntries={["/history/room"]}>
-                    <Suspense fallback="…">
-                        <Routes><Route path="/history/:deviceId" element={<HistoryScreen/>}/></Routes>
-                    </Suspense>
-                </MemoryRouter>
-            </TestProviders>
-        );
+        show();
 
         await expect.element(page.getByRole("combobox", {name: "Messwert"})).toHaveValue("RoomTemperature");
         await userEvent.selectOptions(page.getByRole("combobox", {name: "Messwert"}), "RoomHumidity");
-        await expect.poll(() => asked).toEqual(["RWE.VRCC.s1.RoomTemperature", "RWE.VRCC.s1.RoomHumidity"]);
+        await expect.poll(() => asked).toEqual(["t temperature", "h humidity"]);
         await expect.poll(() => document.querySelector(".apexcharts-yaxis")?.textContent).toContain("%");
+    });
+
+    it("compares a year with the one before, once there is one", async () => {
+        const lastYear = new Date().getFullYear() - 1;
+        worker.use(
+            http.get("/api/all", () => HttpResponse.json(allThings)),
+            http.get("/history", ({request}) => {
+                const end = new URL(request.url).searchParams.get("end") ?? "";
+                const value = new Date(end).getFullYear() <= lastYear ? 18 : 21;
+                return HttpResponse.json([{time: new Date(Date.parse(end) - 86_400_000).toISOString(), value}, {time: end, value}]);
+            })
+        );
+        show();
+        const compare = page.getByRole("checkbox", {name: "Mit dem Vorjahr vergleichen"});
+        await expect.element(page.getByRole("button", {name: "1 Jahr"})).toBeInTheDocument();
+        await expect.element(compare).not.toBeInTheDocument();
+        await userEvent.click(page.getByRole("button", {name: "1 Jahr"}));
+        await userEvent.click(compare);
+        await expect.poll(() => [...document.querySelectorAll(".apexcharts-legend-text")].map((entry) => entry.textContent)).toEqual(["Ist-Temperatur", "Vorjahr"]);
     });
 });

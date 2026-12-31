@@ -52,6 +52,9 @@ pub enum Ability {
     Smoke { alarm: bool, battery_low: bool },
     /// A motion detector: whether something moved a moment ago. Read only.
     Motion { detected: bool },
+    /// Relative humidity. Read only, and besides something else: the bridges to Matter and HomeKit
+    /// go by the first ability of a device.
+    Humidity { percent: f32 },
 }
 
 /// The kind of an [`Ability`], without its value.
@@ -63,6 +66,7 @@ pub enum AbilityKind {
     Light,
     Smoke,
     Motion,
+    Humidity,
 }
 
 impl Ability {
@@ -74,6 +78,7 @@ impl Ability {
             Self::Light { .. } => AbilityKind::Light,
             Self::Smoke { .. } => AbilityKind::Smoke,
             Self::Motion { .. } => AbilityKind::Motion,
+            Self::Humidity { .. } => AbilityKind::Humidity,
         }
     }
 }

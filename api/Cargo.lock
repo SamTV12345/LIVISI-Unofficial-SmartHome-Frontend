@@ -157,10 +157,12 @@ dependencies = [
  "jsonwebtoken",
  "livisi-events",
  "livisi-exposure",
+ "livisi-history",
  "livisi-home",
  "livisi-homekit",
  "livisi-infrastructure",
  "livisi-matter",
+ "livisi-mqtt",
  "livisi-notifications",
  "livisi-notifiers",
  "livisi-outside",
@@ -173,6 +175,7 @@ dependencies = [
  "livisi-shc-mock",
  "livisi-shc-mode",
  "livisi-snapshots",
+ "livisi-watchdog",
  "log",
  "path-clean",
  "regex",
@@ -1397,6 +1400,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5baebc0774151f905a1a2cc41989300b1e6fbb29aff0ceffa1064fdd3088d582"
 
 [[package]]
+name = "fixedbitset"
+version = "0.5.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5905ec755cc8386d7928353e4d356d2be3e89e81e5ca01fe630a1ca4d08dc175"
+
+[[package]]
 name = "fluent-uri"
 version = "0.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2432,6 +2441,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "livisi-history"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "chrono",
+ "log",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
 name = "livisi-home"
 version = "0.1.0"
 dependencies = [
@@ -2496,6 +2516,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "livisi-mqtt"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "bytes",
+ "livisi-exposure",
+ "log",
+ "rumqttc",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
 name = "livisi-notifications"
 version = "0.1.0"
 dependencies = [
@@ -2544,13 +2578,16 @@ name = "livisi-postgres"
 version = "0.1.0"
 dependencies = [
  "async-trait",
+ "chrono",
  "livisi-exposure",
+ "livisi-history",
  "livisi-infrastructure",
  "livisi-notifications",
  "livisi-rules",
  "livisi-sentry",
  "livisi-shc-mode",
  "livisi-snapshots",
+ "livisi-watchdog",
  "serde_json",
  "tokio",
  "tokio-postgres",
@@ -2647,6 +2684,18 @@ version = "0.1.0"
 dependencies = [
  "async-trait",
  "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "livisi-watchdog"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "chrono",
+ "futures",
+ "log",
+ "serde",
  "tokio",
 ]
 
@@ -4260,6 +4309,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "rumqttc"
+version = "0.25.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0feff8d882bff0b2fddaf99355a10336d43dd3ed44204f85ece28cf9626ab519"
+dependencies = [
+ "bytes",
+ "fixedbitset",
+ "flume",
+ "futures-util",
+ "log",
+ "rustls-native-certs",
+ "rustls-pemfile",
+ "rustls-webpki 0.102.8",
+ "thiserror 2.0.21",
+ "tokio",
+ "tokio-rustls",
+ "tokio-stream",
+ "tokio-util",
+]
+
+[[package]]
 name = "rustc-demangle"
 version = "0.1.28"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4300,9 +4370,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "48e13bd8c0e9365c43cfa5c9e8f9ad49d3c8444926c9aac819e0e4dc503c8fdf"
 dependencies = [
  "aws-lc-rs",
+ "log",
  "once_cell",
  "rustls-pki-types",
- "rustls-webpki",
+ "rustls-webpki 0.103.17",
  "subtle",
  "zeroize",
 ]
@@ -4317,6 +4388,15 @@ dependencies = [
  "rustls-pki-types",
  "schannel",
  "security-framework",
+]
+
+[[package]]
+name = "rustls-pemfile"
+version = "2.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "dce314e5fee3f39953d46bb63bb8a46d40c2f8fb7cc5a3b6cab2bde9721d6e50"
+dependencies = [
+ "rustls-pki-types",
 ]
 
 [[package]]
@@ -4343,7 +4423,7 @@ dependencies = [
  "rustls",
  "rustls-native-certs",
  "rustls-platform-verifier-android",
- "rustls-webpki",
+ "rustls-webpki 0.103.17",
  "security-framework",
  "security-framework-sys",
  "webpki-root-certs",
@@ -4355,6 +4435,17 @@ name = "rustls-platform-verifier-android"
 version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f87165f0995f63a9fbeea62b64d10b4d9d8e78ec6d7d51fb2125fda7bb36788f"
+
+[[package]]
+name = "rustls-webpki"
+version = "0.102.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "64ca1bc8749bd4cf37b5ce386cc146580777b4e8572c7b97baf22c83f444bee9"
+dependencies = [
+ "ring",
+ "rustls-pki-types",
+ "untrusted 0.9.0",
+]
 
 [[package]]
 name = "rustls-webpki"
@@ -5067,6 +5158,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1729aa945f29d91ba541258c8df89027d5792d85a8841fb65e8bf0f4ede4ef61"
 dependencies = [
  "rustls",
+ "tokio",
+]
+
+[[package]]
+name = "tokio-stream"
+version = "0.1.19"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a3d06f0b082ba57c26b79407372e57cf2a1e28124f78e9479fe80322cf53420b"
+dependencies = [
+ "futures-core",
+ "pin-project-lite",
  "tokio",
 ]
 

@@ -11,6 +11,7 @@ mod bridge_watch;
 mod cli;
 mod event_bus;
 mod exposure;
+mod history;
 mod ingest;
 mod logging;
 mod receiver;
@@ -21,6 +22,7 @@ pub mod shc_crypto;
 mod standalone;
 mod standalone_controller;
 pub use livisi_shc_mode::{protocol as shc_protocol, store as shc_store};
+mod watchdog;
 mod web;
 #[cfg(test)]
 mod wiring_tests;

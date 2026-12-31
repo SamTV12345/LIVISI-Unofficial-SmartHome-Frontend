@@ -5,12 +5,15 @@ members = [
     "crates/livisi-events",
     "crates/livisi-shc",
     "crates/livisi-home",
+    "crates/livisi-history",
     "crates/livisi-sentry",
     "crates/livisi-exposure",
-    "crates/livisi-matter",
     "crates/livisi-rules",
     "crates/livisi-outside",
+    "crates/livisi-matter",
+    "crates/livisi-mqtt",
     "crates/livisi-snapshots",
+    "crates/livisi-watchdog",
     "crates/livisi-restore",
     "crates/livisi-postgres",
     "crates/livisi-notifiers",
@@ -36,14 +39,17 @@ livisi-postgres = { path = "crates/livisi-postgres" }
 livisi-sentry = { path = "crates/livisi-sentry" }
 livisi-exposure = { path = "crates/livisi-exposure" }
 livisi-matter = { path = "crates/livisi-matter" }
+livisi-mqtt = { path = "crates/livisi-mqtt" }
 livisi-homekit = { path = "crates/livisi-homekit" }
 livisi-events = { path = "crates/livisi-events" }
+livisi-rules = { path = "crates/livisi-rules" }
+livisi-outside = { path = "crates/livisi-outside" }
 livisi-infrastructure = { path = "crates/livisi-infrastructure" }
+livisi-history = { path = "crates/livisi-history" }
 livisi-home = { path = "crates/livisi-home" }
 livisi-shc = { path = "crates/livisi-shc" }
 livisi-shc-mode = { path = "crates/livisi-shc-mode" }
-livisi-rules = { path = "crates/livisi-rules" }
-livisi-outside = { path = "crates/livisi-outside" }
+livisi-watchdog = { path = "crates/livisi-watchdog" }
 livisi-snapshots = { path = "crates/livisi-snapshots" }
 livisi-radio = { path = "crates/livisi-radio" }
 getrandom = "0.4"

@@ -1,0 +1,15 @@
+[package]
+name = "livisi-watchdog"
+version = "0.1.0"
+edition = "2024"
+description = "Watchdog (supporting subdomain): notices when the controller, a device or the heating does not do what it should, and says so once. No I/O: the home, the messages and the storage are ports."
+
+[dependencies]
+async-trait = "0.1"
+chrono = { version = "0.4.44", features = ["serde"] }
+futures = "0.3"
+log = "0.4.30"
+serde = { version = "1.0.228", features = ["derive"] }
+
+[dev-dependencies]
+tokio = { version = "1.52.3", features = ["rt", "macros"] }

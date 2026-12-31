@@ -244,7 +244,17 @@ async fn malformed_requests_are_rejected_before_they_reach_the_shc() {
         .requests()
         .into_iter()
         .skip(before)
-        .filter(|r| r.path != "/events" && r.path != "/auth/token")
+        // The history may still be reading the controller's records, and the watchdog looks by itself
+        // whether everything is there.
+        .filter(|r| {
+            let by_itself = [
+                "/events",
+                "/auth/token",
+                "/data/capability",
+                "/device/states",
+            ];
+            !by_itself.contains(&r.path.as_str())
+        })
         .map(|r| format!("{} {}", r.method, r.path))
         .collect();
     assert!(forwarded.is_empty(), "forwarded: {forwarded:?}");

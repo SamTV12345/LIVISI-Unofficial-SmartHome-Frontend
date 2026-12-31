@@ -15,6 +15,7 @@ use axum::extract::connect_info::IntoMakeServiceWithConnectInfo;
 use livisi_events::{EventBus, EventBusConfig, ProcessorHandle};
 use livisi_exposure::application::{ExposureService, ProtocolStore};
 use livisi_exposure::domain::Protocol;
+use livisi_history::HistoryService;
 use livisi_home::application::{Controller, HomeEvents, HomeService, HomeState};
 use livisi_home::domain::Home;
 use livisi_infrastructure::Database;
@@ -23,15 +24,16 @@ use livisi_notifiers::{HttpNotifier, SevenSms, WebPush};
 use livisi_outside::Internet;
 use livisi_postgres::{
     PostgresAssetsRepository, PostgresDeviceKeysRepository, PostgresExposureStore,
-    PostgresNotificationStore, PostgresPluginTextsRepository, PostgresReceiverKey,
-    PostgresRulesStore, PostgresSettingsRepository, PostgresShcStore, PostgresSnapshotRepository,
-    PostgresUnrecognizedEvents,
+    PostgresHistoryStore, PostgresNotificationStore, PostgresPluginTextsRepository,
+    PostgresReceiverKey, PostgresRulesStore, PostgresSettingsRepository, PostgresShcStore,
+    PostgresSnapshotRepository, PostgresUnrecognizedEvents, PostgresWatchdogStore,
 };
 use livisi_restore::RestoreService;
 use livisi_rules::RulesService;
 use livisi_sentry::application::SentryService;
 use livisi_shc::{ShcClient, ShcController};
 use livisi_snapshots::{ConfigStore, Snapshots};
+use livisi_watchdog::WatchdogService;
 use serde_json::Value;
 use tokio::sync::mpsc;
 
@@ -50,7 +52,7 @@ use crate::web::health::shutdown_signal;
 use crate::web::plugin_texts::PluginTextStore;
 use crate::web::ui::{AssetSource, AssetStore};
 use crate::web::ws::LiveFeed;
-use crate::{bridge_watch, ingest, rules, web};
+use crate::{bridge_watch, history, ingest, rules, watchdog, web};
 
 /// What the web layer needs, handed to every request.
 #[derive(Clone)]
@@ -59,10 +61,12 @@ pub(crate) struct AppState {
     /// standalone has to stand in for what an SHC's websocket would otherwise do.
     pub mode: Mode,
     pub home: HomeService,
+    pub history: HistoryService,
+    pub rules: Arc<RulesService>,
     pub bus: Arc<EventBus>,
     pub sentry: Arc<SentryService>,
     pub notifications: Arc<NotificationService>,
-    pub rules: Arc<RulesService>,
+    pub watchdog: Arc<WatchdogService>,
     pub scenario_messages: ScenarioMessages,
     pub live: LiveFeed,
     pub exposure: Arc<ExposureService>,
@@ -72,6 +76,7 @@ pub(crate) struct AppState {
     pub protocol_store: Arc<dyn ProtocolStore>,
     /// Lets the web layer ask the running Matter node to reopen its commissioning window.
     pub matter_control: livisi_matter::MatterControl,
+    pub mqtt: livisi_mqtt::MqttControl,
     pub assets: Arc<dyn AssetStore>,
     pub resource_base_url: String,
     pub asset_source: AssetSource,
@@ -275,6 +280,8 @@ impl Application {
         // Contexts, each behind its ports
         let state = HomeState::new();
         let home = HomeService::new(controller, state.clone());
+        let history =
+            HistoryService::new(Arc::new(PostgresHistoryStore::new(database.clone()).await?));
         let sentry = Arc::new(
             SentryService::new(
                 Arc::new(PostgresSettingsRepository::new(database.clone()).await?),
@@ -356,6 +363,13 @@ impl Application {
             },
             tokio::runtime::Handle::current(),
         );
+        // MQTT is switched on and set up in the settings only.
+        let mqtt_protocol = Protocol::new("mqtt").expect("a valid protocol name");
+        exposure
+            .load_enabled(&mqtt_protocol, false)
+            .await
+            .map_err(|err| format!("Could not read whether MQTT is on: {err:?}"))?;
+        let mqtt = livisi_mqtt::spawn(exposure.clone(), exposure_store.clone());
         // The UI's live feed. Built here, before the receiver, so standalone mode can hand a paired
         // device straight to the UI as a found device.
         let live = LiveFeed::new();
@@ -387,7 +401,7 @@ impl Application {
             None => None,
         };
         let snapshots = Snapshots::new(
-            Arc::new(PostgresSnapshotRepository::new(database).await?),
+            Arc::new(PostgresSnapshotRepository::new(database.clone()).await?),
             Arc::new(HomeConfig(state)),
         );
 
@@ -403,11 +417,14 @@ impl Application {
         subscribe_sentry(&bus, sentry.clone());
         subscribe_notifications(&bus, notifications.clone());
         subscribe_snapshots(&bus, snapshots.clone());
+        let has_records = settings.mode == Mode::Proxy;
+        history::subscribe(&bus, history.clone(), home.clone(), has_records);
         let processor = bus.spawn_processor();
 
         for (protocol, name, _) in bridges {
             bridge_watch::spawn(exposure.clone(), bus.clone(), protocol, name);
         }
+        bridge_watch::spawn(exposure.clone(), bus.clone(), mqtt_protocol, "MQTT");
 
         // Initial state of the home
         if let Some(path) = &args.file {
@@ -432,6 +449,7 @@ impl Application {
                 home.clone(),
                 published.clone(),
                 notifications.clone(),
+                history::Recorder::spawn(history.clone()),
                 live.clone(),
                 changes.clone(),
                 finds_tx,
@@ -445,6 +463,22 @@ impl Application {
             );
         }
 
+        let watchdog = Arc::new(
+            WatchdogService::new(
+                Arc::new(watchdog::Home(home.clone())),
+                Arc::new(watchdog::Messages {
+                    notifications: notifications.clone(),
+                    bus: bus.clone(),
+                }),
+                Arc::new(PostgresWatchdogStore::new(database).await?),
+            )
+            .await?,
+        );
+        // From a file or a snapshot there is no controller that could be silent.
+        if args.file.is_none() && !args.restore {
+            watchdog::spawn(watchdog.clone());
+        }
+
         rules::spawn(rules.clone());
         spawn_daily_refresh(args.restore, home.clone(), published.clone());
 
@@ -452,9 +486,11 @@ impl Application {
         let state = AppState {
             mode: settings.mode,
             home,
+            history,
             bus,
-            sentry,
             rules,
+            sentry,
+            watchdog,
             scenario_messages: ScenarioMessages::new(home_of_messages, notifications.clone()),
             notifications,
             live,
@@ -462,6 +498,7 @@ impl Application {
             restore,
             protocol_store: exposure_store,
             matter_control,
+            mqtt,
             assets,
             asset_source: AssetSource::default(),
             resource_base_url: base_url.replace(":8080", ""),

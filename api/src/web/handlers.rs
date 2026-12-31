@@ -658,13 +658,14 @@ fn map_livisi_error(err: ErrorConstruct) -> Response {
 }
 
 /// The protocols a device can be offered to. A new adapter adds its name here.
-const EXPOSURE_PROTOCOLS: [&str; 2] = ["matter", "homekit"];
+const EXPOSURE_PROTOCOLS: [&str; 3] = ["matter", "homekit", "mqtt"];
 
 /// Whether `protocol` can carry `device` at all - what it cannot carry is not offered to select.
 fn protocol_supports(protocol: &str, device: &livisi_exposure::domain::ExposedDevice) -> bool {
     match protocol {
         "matter" => livisi_matter::supports(device),
         "homekit" => livisi_homekit::supports(device),
+        "mqtt" => livisi_mqtt::supports(device),
         _ => false,
     }
 }
@@ -707,6 +708,7 @@ fn ability_name(ability: &Ability) -> &'static str {
         Ability::Light { .. } => "light",
         Ability::Smoke { .. } => "smoke",
         Ability::Motion { .. } => "motion",
+        Ability::Humidity { .. } => "humidity",
     }
 }
 
