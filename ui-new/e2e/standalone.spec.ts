@@ -6,7 +6,7 @@ test.use({baseURL: `http://127.0.0.1:${PORTS.standaloneGateway}`});
 const PAGES = [
     "home", "devices", "devices/add", "devices/add/select", "services", "services/mobile-access", "automation", "states", "states/all", "news",
     "settings", "settings/deviceDrivers", "settings/network", "settings/lan", "settings/wlan", "settings/deviceLocations", "settings/general",
-    "settings/controller", "settings/logging", "settings/email", "settings/matter", "settings/homekit", "settings/restore", "settings/keys",
+    "settings/controller", "settings/logging", "settings/email", "settings/matter", "settings/homekit", "settings/mqtt", "settings/restore", "settings/keys",
     "settings/local-tokens", "settings/receiver", "settings/factory-reset", "settings/sentry", "settings/notifications", "settings/events", "help/about"
 ];
 

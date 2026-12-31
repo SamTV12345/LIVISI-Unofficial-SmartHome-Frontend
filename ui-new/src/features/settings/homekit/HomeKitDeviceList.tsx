@@ -11,11 +11,13 @@ type HomeKitDeviceListProps = {
     devices: HomeKitDevice[],
     onToggle: (device: HomeKitDevice, selected: boolean) => void,
     /** True while a change is on its way to the gateway. */
-    busy: boolean
+    busy: boolean,
+    /** What the tick of a device says; for HomeKit without. */
+    label?: (name: string) => string
 };
 
 /** The devices HomeKit can carry, by room, each with a tick to offer it. */
-export const HomeKitDeviceList = ({devices, onToggle, busy}: HomeKitDeviceListProps) => {
+export const HomeKitDeviceList = ({devices, onToggle, busy, label}: HomeKitDeviceListProps) => {
     const {t} = useTranslation();
     if (devices.length === 0) {
         return <p className="text-sm text-ink-soft">{t("ui_new.homekit.no_devices")}</p>;
@@ -31,7 +33,7 @@ export const HomeKitDeviceList = ({devices, onToggle, busy}: HomeKitDeviceListPr
                         const Icon = ICONS[deviceKind(device)];
                         return <li key={device.id} className="flex items-center gap-3 py-3">
                             <Checkbox
-                                aria-label={t("ui_new.homekit.toggle_label", {name: device.name})}
+                                aria-label={label?.(device.name) ?? t("ui_new.homekit.toggle_label", {name: device.name})}
                                 checked={device.selected}
                                 disabled={busy}
                                 onCheckedChange={(checked) => onToggle(device, checked === true)}

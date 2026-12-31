@@ -20,6 +20,7 @@ Runs in your own network, works on the phone, and brings your devices to Alexa, 
 - **Feels familiar.** The menu, the coloured areas and the lists are laid out like the original app, so nobody has to learn anything new.
 - **Is fast.** Rooms, devices and their capabilities are cached, and changes arrive live.
 - **Matter and HomeKit.** Offer plugs, lights, heating, contacts, smoke and motion detectors to Alexa, Google Home and Apple Home, controlled inside your own network.
+- **Home Assistant.** Offer devices through your MQTT broker, where Home Assistant finds them [by itself](docs/book/src/mqtt.md).
 - **Sentry mode.** Get a message by Telegram or webhook when a door opens, a smoke detector goes off or a battery runs low.
 - **Keeps your device keys.** Store them in the gateway, and see which paired devices have none yet.
 - **Your choice of login.** None, basic auth or OIDC (Keycloak, Authelia and others).

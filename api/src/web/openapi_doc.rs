@@ -841,6 +841,46 @@ pub struct ExposureSwitchDoc {
 }
 
 #[derive(Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct MqttDoc {
+    /// Empty while there is none.
+    pub host: String,
+    pub port: u16,
+    pub tls: bool,
+    pub username: String,
+    /// The password itself is never shown.
+    pub has_password: bool,
+    pub connected: bool,
+    /// Why there is no connection, if it was tried.
+    pub error: Option<String>,
+}
+
+#[derive(Serialize, Deserialize, ToSchema)]
+pub struct MqttSettingsDoc {
+    pub host: String,
+    pub port: u16,
+    pub tls: bool,
+    pub username: String,
+    /// Without it the known one stays, as long as the host does.
+    pub password: Option<String>,
+}
+
+#[utoipa::path(
+    get,
+    path = "/mqtt/settings",
+    responses((status = 200, description = "The MQTT broker and the connection to it", body = MqttDoc))
+)]
+fn get_mqtt_doc() {}
+
+#[utoipa::path(
+    put,
+    path = "/mqtt/settings",
+    request_body = MqttSettingsDoc,
+    responses((status = 200, description = "Kept; the connection is made anew", body = MqttDoc), (status = 400, description = "No host or no port"))
+)]
+fn put_mqtt_doc() {}
+
+#[derive(Serialize, Deserialize, ToSchema)]
 pub struct ExposureSelectionDoc {
     pub selected: bool,
 }
@@ -1243,6 +1283,8 @@ fn get_local_tokens_doc() {}
         export_device_keys_doc,
         get_exposure_doc,
         put_exposure_switch_doc,
+        get_mqtt_doc,
+        put_mqtt_doc,
         put_exposure_doc,
         post_reopen_matter_pairing_window_doc,
         put_sentry_settings_doc,
@@ -1299,6 +1341,8 @@ fn get_local_tokens_doc() {}
             ExposurePairingDoc,
             ExposureSelectionDoc,
             ExposureSwitchDoc,
+            MqttDoc,
+            MqttSettingsDoc,
             MatterPairingWindowDoc,
             MessageTemplateDoc,
             MessageTemplatesDoc,

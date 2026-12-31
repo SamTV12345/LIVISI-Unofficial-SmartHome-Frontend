@@ -548,6 +548,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/mqtt/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_mqtt_doc"];
+        put: operations["put_mqtt_doc"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/notifications": {
         parameters: {
             query?: never;
@@ -1139,6 +1155,28 @@ export interface components {
             operator: string;
             property: string;
             value?: unknown;
+        };
+        MqttDoc: {
+            connected: boolean;
+            /** @description Why there is no connection, if it was tried. */
+            error?: string | null;
+            /** @description The password itself is never shown. */
+            hasPassword: boolean;
+            /** @description Empty while there is none. */
+            host: string;
+            /** Format: int32 */
+            port: number;
+            tls: boolean;
+            username: string;
+        };
+        MqttSettingsDoc: {
+            host: string;
+            /** @description Without it the known one stays, as long as the host does. */
+            password?: string | null;
+            /** Format: int32 */
+            port: number;
+            tls: boolean;
+            username: string;
         };
         NotificationProviderConfigDoc: (components["schemas"]["TelegramProviderConfigDoc"] & {
             /** @enum {string} */
@@ -2578,6 +2616,57 @@ export interface operations {
         responses: {
             /** @description Message deleted */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_mqtt_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The MQTT broker and the connection to it */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MqttDoc"];
+                };
+            };
+        };
+    };
+    put_mqtt_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MqttSettingsDoc"];
+            };
+        };
+        responses: {
+            /** @description Kept; the connection is made anew */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MqttDoc"];
+                };
+            };
+            /** @description No host or no port */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };

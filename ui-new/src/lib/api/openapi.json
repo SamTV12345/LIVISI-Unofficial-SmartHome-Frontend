@@ -1415,6 +1415,53 @@
         }
       }
     },
+    "/mqtt/settings": {
+      "get": {
+        "tags": [],
+        "operationId": "get_mqtt_doc",
+        "responses": {
+          "200": {
+            "description": "The MQTT broker and the connection to it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MqttDoc"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [],
+        "operationId": "put_mqtt_doc",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MqttSettingsDoc"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Kept; the connection is made anew",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MqttDoc"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "No host or no port"
+          }
+        }
+      }
+    },
     "/notifications": {
       "get": {
         "tags": [],
@@ -2910,6 +2957,80 @@
             "type": "string"
           },
           "value": {}
+        }
+      },
+      "MqttDoc": {
+        "type": "object",
+        "required": [
+          "host",
+          "port",
+          "tls",
+          "username",
+          "hasPassword",
+          "connected"
+        ],
+        "properties": {
+          "connected": {
+            "type": "boolean"
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why there is no connection, if it was tried."
+          },
+          "hasPassword": {
+            "type": "boolean",
+            "description": "The password itself is never shown."
+          },
+          "host": {
+            "type": "string",
+            "description": "Empty while there is none."
+          },
+          "port": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "tls": {
+            "type": "boolean"
+          },
+          "username": {
+            "type": "string"
+          }
+        }
+      },
+      "MqttSettingsDoc": {
+        "type": "object",
+        "required": [
+          "host",
+          "port",
+          "tls",
+          "username"
+        ],
+        "properties": {
+          "host": {
+            "type": "string"
+          },
+          "password": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Without it the known one stays, as long as the host does."
+          },
+          "port": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "tls": {
+            "type": "boolean"
+          },
+          "username": {
+            "type": "string"
+          }
         }
       },
       "NotificationProviderConfigDoc": {

@@ -232,6 +232,7 @@ mod auth;
 mod controller_restore;
 mod exposure;
 mod failures;
+mod mqtt;
 mod notifications;
 mod realtime;
 mod receiver;

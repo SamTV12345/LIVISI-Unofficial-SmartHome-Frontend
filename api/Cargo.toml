@@ -8,6 +8,7 @@ members = [
     "crates/livisi-sentry",
     "crates/livisi-exposure",
     "crates/livisi-matter",
+    "crates/livisi-mqtt",
     "crates/livisi-snapshots",
     "crates/livisi-restore",
     "crates/livisi-postgres",
@@ -34,6 +35,7 @@ livisi-postgres = { path = "crates/livisi-postgres" }
 livisi-sentry = { path = "crates/livisi-sentry" }
 livisi-exposure = { path = "crates/livisi-exposure" }
 livisi-matter = { path = "crates/livisi-matter" }
+livisi-mqtt = { path = "crates/livisi-mqtt" }
 livisi-homekit = { path = "crates/livisi-homekit" }
 livisi-events = { path = "crates/livisi-events" }
 livisi-infrastructure = { path = "crates/livisi-infrastructure" }

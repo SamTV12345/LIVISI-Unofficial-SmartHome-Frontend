@@ -121,17 +121,19 @@ enum Kind {
 }
 
 fn kind_of(device: &ExposedDevice) -> Option<Kind> {
-    device.abilities.first().map(|ability| match ability {
-        Ability::Switch { .. } => Kind::Switch,
+    device.abilities.first().and_then(|ability| match ability {
+        Ability::Switch { .. } => Some(Kind::Switch),
         Ability::Light {
             brightness: Some(_),
             ..
-        } => Kind::DimmableLight,
-        Ability::Light { .. } => Kind::Lamp,
-        Ability::Contact { .. } => Kind::Contact,
-        Ability::Thermostat { .. } => Kind::Thermostat,
-        Ability::Smoke { .. } => Kind::Smoke,
-        Ability::Motion { .. } => Kind::Motion,
+        } => Some(Kind::DimmableLight),
+        Ability::Light { .. } => Some(Kind::Lamp),
+        Ability::Contact { .. } => Some(Kind::Contact),
+        Ability::Thermostat { .. } => Some(Kind::Thermostat),
+        Ability::Smoke { .. } => Some(Kind::Smoke),
+        Ability::Motion { .. } => Some(Kind::Motion),
+        // It comes besides something else, and is left out.
+        Ability::Humidity { .. } => None,
     })
 }
 
@@ -156,6 +158,7 @@ fn reported_of(device: &ExposedDevice) -> Reported {
                 reported.battery_low = *battery_low;
             }
             Ability::Motion { detected } => reported.on = Some(*detected),
+            Ability::Humidity { .. } => {}
             Ability::Thermostat { current, target } => {
                 reported.temperature = current.map(centi_degrees);
                 reported.target = target.map(centi_degrees);

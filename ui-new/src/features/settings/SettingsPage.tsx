@@ -22,7 +22,7 @@ type SettingsEntry = {
 };
 
 /** Whether a bridge to another ecosystem is on. Comes in later; the page does not wait for it. */
-const ExposureState = ({protocol}: {protocol: "matter" | "homekit"}) => {
+const ExposureState = ({protocol}: {protocol: "matter" | "homekit" | "mqtt"}) => {
     const {t} = useTranslation();
     const {data} = apiQueryClient.useQuery("get", "/exposure/{protocol}", {params: {path: {protocol}}}, {retry: false});
     return data ? t(data.active ? "ui_new.common.on" : "ui_new.common.off") : null;
@@ -93,6 +93,7 @@ const SettingsPageContent = () => {
         connect: [
             {key: "matter", to: "/settings/matter", value: <ExposureState protocol="matter"/>},
             {key: "homekit", to: "/settings/homekit", value: <ExposureState protocol="homekit"/>},
+            {key: "mqtt", to: "/settings/mqtt", value: <ExposureState protocol="mqtt"/>},
             {key: "receiver", to: "/settings/receiver"},
             {key: "email", to: "/settings/email"},
             {key: "notifications", to: "/settings/notifications"},

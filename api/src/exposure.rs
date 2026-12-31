@@ -147,6 +147,7 @@ fn expose(id: &str, device: &DeviceStore, movements: &Movements) -> Option<Expos
         kind if kind == DIMMER_TYPE || HUE_LIGHT_TYPES.contains(&kind) => light(device)?,
         _ => return None,
     };
+    let humidity = number(device, "humidity").map(|percent| Ability::Humidity { percent });
     Some(ExposedDevice {
         id: DeviceId(id.to_owned()),
         name: device
@@ -158,7 +159,7 @@ fn expose(id: &str, device: &DeviceStore, movements: &Movements) -> Option<Expos
             .location_data
             .as_ref()
             .map(|location| location.config.name.clone()),
-        abilities: vec![ability],
+        abilities: std::iter::once(ability).chain(humidity).collect(),
         reachable: reachable(device),
     })
 }
