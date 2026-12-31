@@ -44,7 +44,7 @@ export default function AutomationDetailScreen() {
     const triggerInteractionMutation = gatewayApi.useMutation("post", "/interaction/{id}/trigger");
 
     const [triggerPending, setTriggerPending] = useState(false);
-    const [error, setError] = useState<string | undefined>(undefined);
+    const [triggerError, setTriggerError] = useState<string | undefined>(undefined);
     const [successMessage, setSuccessMessage] = useState<string | undefined>(undefined);
 
     const interaction = useMemo(() => {
@@ -98,15 +98,9 @@ export default function AutomationDetailScreen() {
             return;
         }
         saveInteractionIntoStore(interactionQuery.data as Interaction);
-        setError(undefined);
     }, [interactionQuery.data, saveInteractionIntoStore]);
 
-    useEffect(() => {
-        if (!interactionQuery.isError) {
-            return;
-        }
-        setError("Details konnten nicht geladen werden.");
-    }, [interactionQuery.isError]);
+    const error = triggerError ?? (interactionQuery.isError ? "Details konnten nicht geladen werden." : undefined);
 
     const onTrigger = async () => {
         if (!gateway?.baseURL || !interaction?.id || triggerPending) {
@@ -124,9 +118,9 @@ export default function AutomationDetailScreen() {
             });
             void interactionQuery.refetch();
             setSuccessMessage("Automation wurde ausgeführt.");
-            setError(undefined);
+            setTriggerError(undefined);
         } catch {
-            setError("Automation konnte nicht ausgelöst werden.");
+            setTriggerError("Automation konnte nicht ausgelöst werden.");
             setSuccessMessage(undefined);
         } finally {
             setTriggerPending(false);

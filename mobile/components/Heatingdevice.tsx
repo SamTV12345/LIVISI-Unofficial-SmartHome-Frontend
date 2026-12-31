@@ -82,7 +82,7 @@ export const Heatingdevice: FC<HeatingdeviceProps> = ({
 
     useDebounce(() => {
         void updatePointTemperature()
-    }, 2000, [currentTemperature])
+    }, 2000, currentTemperature)
 
     return <TouchableOpacity style={[OnOffDeviceLayout.box, OnOffDeviceLayout.boxSelected]} onPress={()=>{
         setModalOpen(true)

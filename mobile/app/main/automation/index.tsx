@@ -36,7 +36,7 @@ export default function AutomationScreen() {
     const [activeInteractionId, setActiveInteractionId] = useState<string | undefined>(undefined);
     const [searchTerm, setSearchTerm] = useState("");
     const [selectedCategory, setSelectedCategory] = useState(ALL_CATEGORIES);
-    const [error, setError] = useState<string | undefined>(undefined);
+    const [triggerError, setTriggerError] = useState<string | undefined>(undefined);
 
     useEffect(() => {
         if (!interactionsQuery.data) {
@@ -107,23 +107,11 @@ export default function AutomationScreen() {
         }
 
         setSyncPending(true);
-        try {
-            const result = await interactionsQuery.refetch();
-            const nextInteractions = (result.data as Interaction[] | undefined) ?? [];
-            const currentState = useContentModel.getState().allThings;
-            if (currentState) {
-                setAllThings({
-                    ...currentState,
-                    interactions: nextInteractions
-                });
-            }
-            setError(undefined);
-        } catch {
-            setError("Automationen konnten nicht synchronisiert werden.");
-        } finally {
-            setSyncPending(false);
-        }
-    }, [gateway?.baseURL, interactionsQuery, setAllThings, syncPending]);
+        setTriggerError(undefined);
+        // It never throws; what it brings, or that it failed, is in the query.
+        await interactionsQuery.refetch();
+        setSyncPending(false);
+    }, [gateway?.baseURL, interactionsQuery, syncPending]);
 
     const refreshAll = useCallback(async () => {
         if (refreshing) {
@@ -134,11 +122,7 @@ export default function AutomationScreen() {
         setRefreshing(false);
     }, [refreshing, syncInteractions]);
 
-    useEffect(() => {
-        if (!allThings?.interactions && gateway?.baseURL) {
-            void syncInteractions();
-        }
-    }, [allThings?.interactions, gateway?.baseURL, syncInteractions]);
+    const error = triggerError ?? (interactionsQuery.isError ? "Automationen konnten nicht synchronisiert werden." : undefined);
 
     const openDetails = (interactionId: string) => {
         router.push({
@@ -163,9 +147,9 @@ export default function AutomationScreen() {
                     }
                 }
             });
-            setError(undefined);
+            setTriggerError(undefined);
         } catch {
-            setError("Automation konnte nicht ausgelöst werden.");
+            setTriggerError("Automation konnte nicht ausgelöst werden.");
         } finally {
             setActiveInteractionId(undefined);
         }

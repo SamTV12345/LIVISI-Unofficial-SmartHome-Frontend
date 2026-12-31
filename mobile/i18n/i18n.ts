@@ -35,6 +35,7 @@ const resources = {
 
 const locale = getLocales()[0]?.languageCode ?? "de";
 
+// eslint-disable-next-line import/no-named-as-default-member -- `use` of the instance is meant, not the named export.
 void i18n.use(initReactI18next).init({
     resources,
     lng: locale,

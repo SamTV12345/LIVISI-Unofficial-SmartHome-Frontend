@@ -64,7 +64,7 @@ export const SmokeDetector:FC<OnOffDeviceProps> = ({
         }).catch(() => {
             // keep local toggle state; background refresh will reconcile with gateway
         });
-    },200,[isAlarming])
+    },200, isAlarming)
 
     return <View style={[OnOffDeviceLayout.box, {
         flexDirection: 'column',

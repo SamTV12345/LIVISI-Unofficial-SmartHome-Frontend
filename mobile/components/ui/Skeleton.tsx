@@ -1,4 +1,4 @@
-import {PropsWithChildren, useEffect, useMemo, useRef} from "react";
+import {PropsWithChildren, useEffect, useMemo, useState} from "react";
 import {Animated, Easing, StyleProp, StyleSheet, View, ViewStyle} from "react-native";
 import {AppPalette} from "@/constants/Colors";
 import {useAppColors} from "@/hooks/useAppColors";
@@ -13,7 +13,7 @@ type SkeletonBlockProps = {
 export const SkeletonBlock = ({height, width = "100%", radius = 12, style}: SkeletonBlockProps) => {
     const appColors = useAppColors();
     const styles = useMemo(() => createStyles(appColors), [appColors]);
-    const opacity = useRef(new Animated.Value(0.42)).current;
+    const [opacity] = useState(() => new Animated.Value(0.42));
 
     useEffect(() => {
         const animation = Animated.loop(
