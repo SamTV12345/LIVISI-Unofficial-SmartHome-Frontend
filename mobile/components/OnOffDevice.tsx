@@ -28,20 +28,6 @@ export const OnOffDevice:FC<OnOffDeviceProps> = ({device, showRoom})=>{
     })
     const [modalDeviceOpen, setModalDeviceOpen] = useState<boolean>(false)
 
-
-    useDebounce(()=>{
-        const capabilityState = device.capabilityState?.[0];
-        if (!capabilityState) {
-            return;
-        }
-        const switchModel = constructSwitchPostModel(capabilityState);
-        void actionMutation.mutateAsync({
-            body: switchModel
-        }).catch(() => {
-            // keep local toggle state; background refresh will reconcile with gateway
-        });
-    },200,[turnedOn])
-
     const constructSwitchPostModel = (newStatus: CapabilityState)=>{
         return {
             id: newStatus.id,
@@ -56,6 +42,19 @@ export const OnOffDevice:FC<OnOffDeviceProps> = ({device, showRoom})=>{
             }
         }
     }
+
+    useDebounce(()=>{
+        const capabilityState = device.capabilityState?.[0];
+        if (!capabilityState) {
+            return;
+        }
+        const switchModel = constructSwitchPostModel(capabilityState);
+        void actionMutation.mutateAsync({
+            body: switchModel
+        }).catch(() => {
+            // keep local toggle state; background refresh will reconcile with gateway
+        });
+    },200, turnedOn)
 
     return <TouchableOpacity style={[OnOffDeviceLayout.box, turnedOn && OnOffDeviceLayout.boxSelected, !turnedOn &&OnOffDeviceLayout.boxNotSelected]} onPress={()=>{
         setModalDeviceOpen(true)
