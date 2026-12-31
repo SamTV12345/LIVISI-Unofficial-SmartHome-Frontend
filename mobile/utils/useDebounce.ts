@@ -1,22 +1,22 @@
-import {DependencyList, EffectCallback, useMemo, useRef} from "react";
-import {useAnimationFrame} from "./AnimationFrameHook";
+import {useEffect, useRef} from "react";
 
-const defaultDeps: DependencyList = []
+/** Calls `fn` once `value` changed and then stayed the same for `wait` milliseconds. */
+export const useDebounce = <T>(fn: () => void, wait: number, value: T): void => {
+    const latest = useRef(fn);
+    const known = useRef(value);
 
-export const useDebounce = (
-    fn:EffectCallback,
-    wait = 0,
-    deps = defaultDeps
-):void => {
-    const isFirstRender = useRef(true)
-    const render = useAnimationFrame(fn, wait)
+    useEffect(() => {
+        latest.current = fn;
+    });
 
-    useMemo(()=>{
-        if(isFirstRender.current){
-            isFirstRender.current = false
-            return
+    useEffect(() => {
+        if (Object.is(known.current, value)) {
+            return;
         }
-
-        render()
-    }, deps)
-}
+        const timer = setTimeout(() => {
+            known.current = value;
+            latest.current();
+        }, wait);
+        return () => clearTimeout(timer);
+    }, [value, wait]);
+};

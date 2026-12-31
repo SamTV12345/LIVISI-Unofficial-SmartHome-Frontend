@@ -57,12 +57,12 @@ export type AxiosDeviceResponse = {
     messages: Message[],
     email: EmailConfig,
     interactions?: Interaction[],
-    capabilities?: Array<{
+    capabilities?: {
         id?: string;
         type?: string;
         device?: string;
         config?: {name?: string};
-    }>
+    }[]
 }
 
 

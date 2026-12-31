@@ -39,12 +39,13 @@ export default function HomeScreen() {
         [allThings?.locations]
     );
 
+    const allDevices = allThings?.devices;
     const groupedRooms = useMemo<RoomGroup[]>(() => {
-        if (!allThings?.devices) {
+        if (!allDevices) {
             return [];
         }
         const rooms = new Map<string, RoomGroup>();
-        const devices = Object.values(allThings.devices);
+        const devices = Object.values(allDevices);
 
         for (const device of devices) {
             const normalizedType = normalizeType(device.type);
@@ -82,7 +83,7 @@ export default function HomeScreen() {
                 devices: room.devices.sort((a, b) => compareByName(getDeviceName(a), getDeviceName(b)))
             }))
             .sort((a, b) => compareByName(a.name, b.name));
-    }, [allThings?.devices, locationLookups, selectedType]);
+    }, [allDevices, locationLookups, selectedType]);
 
     const typeCounts = useMemo(() => {
         const map = new Map<string, number>();
