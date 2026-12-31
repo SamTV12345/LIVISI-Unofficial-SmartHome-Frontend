@@ -11,7 +11,9 @@ use crate::web::device_keys::{export_device_keys, get_device_keys, put_device_ke
 use crate::web::energy::get_energy_history;
 use crate::web::handlers::*;
 use crate::web::health::{liveness_probe, readiness_probe};
+use crate::web::history::get_history;
 use crate::web::images::{delete_image, get_image, get_images_of_camera};
+use crate::web::mqtt::{get_mqtt, put_mqtt};
 use crate::web::notifications::{
     create_signal, delete_message, forget_push, get_notifications, put_message, put_sms,
     register_push, send_test,
@@ -49,6 +51,7 @@ pub fn build(state: AppState) -> Router {
         .route("/device-keys", get(get_device_keys).put(put_device_keys))
         .route("/device-keys/export", get(export_device_keys))
         .route("/watchdog", get(get_watchdog).put(put_watchdog))
+        .route("/mqtt/settings", get(get_mqtt).put(put_mqtt))
         .route("/receiver", get(get_receiver))
         .route("/receiver/pair", post(pair_device))
         .route("/restore", get(get_restore))
@@ -89,6 +92,7 @@ pub fn build(state: AppState) -> Router {
                 .put(update_location)
                 .delete(delete_location),
         )
+        .route("/history", get(get_history))
         .route("/energy-history", get(get_energy_history))
         .route("/image", get(get_images_of_camera))
         .route("/image/{id}", get(get_image).delete(delete_image))

@@ -16,6 +16,7 @@ use tokio::sync::mpsc;
 use tokio::task::JoinHandle;
 
 use crate::exposure::ChangeBus;
+use crate::history::Recorder;
 use crate::web::ws::LiveFeed;
 
 /// The event for the notifications, if a message hangs on it. The home still has to be as it was
@@ -45,7 +46,7 @@ fn watched_change(
 }
 
 /// The controller wraps some values as `{"value": …, "lastChanged": …}`.
-fn plain_values(properties: Value) -> Value {
+pub fn plain_values(properties: Value) -> Value {
     let Value::Object(properties) = properties else {
         return Value::Null;
     };
@@ -62,6 +63,7 @@ pub fn spawn(
     home: HomeService,
     published: Arc<dyn HomeEvents>,
     notifications: Arc<NotificationService>,
+    recorder: Recorder,
     live: LiveFeed,
     exposure: ChangeBus,
     finds: mpsc::UnboundedSender<Found>,
@@ -78,6 +80,7 @@ pub fn spawn(
             };
             let count_before = ChangeBus::count_before(&home, &event.source);
             let watched = watched_change(&notifications, &home, &event);
+            recorder.hear(&home, &event);
             let changes = home.apply_controller_event(&mut event);
 
             // The UI must not wait for the database.

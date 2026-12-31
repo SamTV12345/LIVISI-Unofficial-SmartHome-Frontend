@@ -100,6 +100,8 @@ async fn every_page_can_be_read() {
         "/exposure/matter",
         "/exposure/homekit",
         "/watchdog",
+        "/exposure/mqtt",
+        "/mqtt/settings",
         "/message-templates",
         "/sentry/settings",
         "/events/stats",

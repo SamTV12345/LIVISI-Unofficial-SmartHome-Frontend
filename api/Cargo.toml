@@ -5,9 +5,11 @@ members = [
     "crates/livisi-events",
     "crates/livisi-shc",
     "crates/livisi-home",
+    "crates/livisi-history",
     "crates/livisi-sentry",
     "crates/livisi-exposure",
     "crates/livisi-matter",
+    "crates/livisi-mqtt",
     "crates/livisi-snapshots",
     "crates/livisi-watchdog",
     "crates/livisi-restore",
@@ -35,9 +37,11 @@ livisi-postgres = { path = "crates/livisi-postgres" }
 livisi-sentry = { path = "crates/livisi-sentry" }
 livisi-exposure = { path = "crates/livisi-exposure" }
 livisi-matter = { path = "crates/livisi-matter" }
+livisi-mqtt = { path = "crates/livisi-mqtt" }
 livisi-homekit = { path = "crates/livisi-homekit" }
 livisi-events = { path = "crates/livisi-events" }
 livisi-infrastructure = { path = "crates/livisi-infrastructure" }
+livisi-history = { path = "crates/livisi-history" }
 livisi-home = { path = "crates/livisi-home" }
 livisi-shc = { path = "crates/livisi-shc" }
 livisi-shc-mode = { path = "crates/livisi-shc-mode" }

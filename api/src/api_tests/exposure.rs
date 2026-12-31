@@ -20,7 +20,7 @@ async fn the_gateway_offers_what_the_home_can_expose_and_selects_nothing_by_itse
     assert_eq!(plug["selected"], false);
     // A radiator thermostat with a setpoint of its own is offered as a thermostat.
     let radiator = device(&list, RADIATOR).expect("the radiator thermostat is offered");
-    assert_eq!(radiator["abilities"], json!(["thermostat"]));
+    assert_eq!(radiator["abilities"], json!(["thermostat", "humidity"]));
     assert_eq!(radiator["selected"], false);
     assert!(
         list["devices"]

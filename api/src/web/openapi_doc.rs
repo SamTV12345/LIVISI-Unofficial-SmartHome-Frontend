@@ -1,5 +1,6 @@
 #![allow(dead_code)]
 
+use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use utoipa::{OpenApi, ToSchema};
@@ -896,6 +897,46 @@ fn get_watchdog_doc() {}
 fn put_watchdog_doc() {}
 
 #[derive(Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct MqttDoc {
+    /// Empty while there is none.
+    pub host: String,
+    pub port: u16,
+    pub tls: bool,
+    pub username: String,
+    /// The password itself is never shown.
+    pub has_password: bool,
+    pub connected: bool,
+    /// Why there is no connection, if it was tried.
+    pub error: Option<String>,
+}
+
+#[derive(Serialize, Deserialize, ToSchema)]
+pub struct MqttSettingsDoc {
+    pub host: String,
+    pub port: u16,
+    pub tls: bool,
+    pub username: String,
+    /// Without it the known one stays, as long as the host does.
+    pub password: Option<String>,
+}
+
+#[utoipa::path(
+    get,
+    path = "/mqtt/settings",
+    responses((status = 200, description = "The MQTT broker and the connection to it", body = MqttDoc))
+)]
+fn get_mqtt_doc() {}
+
+#[utoipa::path(
+    put,
+    path = "/mqtt/settings",
+    request_body = MqttSettingsDoc,
+    responses((status = 200, description = "Kept; the connection is made anew", body = MqttDoc), (status = 400, description = "No host or no port"))
+)]
+fn put_mqtt_doc() {}
+
+#[derive(Serialize, Deserialize, ToSchema)]
 pub struct ExposureSelectionDoc {
     pub selected: bool,
 }
@@ -1119,6 +1160,30 @@ pub struct EnergyPointDoc {
     pub cost: Option<f64>,
 }
 
+#[derive(Serialize, Deserialize, ToSchema)]
+pub struct HistoryPointDoc {
+    pub time: DateTime<Utc>,
+    /// 1 and 0 stand for on and off.
+    pub value: f64,
+}
+
+#[utoipa::path(
+    get,
+    path = "/history",
+    params(
+        ("capability" = String, Query, description = "Id of the capability"),
+        ("property" = String, Query, description = "Which of its values, e.g. temperature"),
+        ("start" = String, Query, description = "RFC 3339"),
+        ("end" = String, Query, description = "RFC 3339")
+    ),
+    responses(
+        (status = 200, description = "What the gateway recorded, in the order of time; means over a stretch for a long period", body = Vec<HistoryPointDoc>),
+        (status = 400, description = "Not a valid period"),
+        (status = 404, description = "No such capability")
+    )
+)]
+fn get_history_doc() {}
+
 #[utoipa::path(
     get,
     path = "/energy-history",
@@ -1290,6 +1355,8 @@ fn get_local_tokens_doc() {}
         get_email_test_doc,
         get_sentry_settings_doc,
         get_restore_doc,
+        get_watchdog_doc,
+        put_watchdog_doc,
         start_restore_doc,
         stop_restore_doc,
         get_receiver_doc,
@@ -1298,8 +1365,8 @@ fn get_local_tokens_doc() {}
         export_device_keys_doc,
         get_exposure_doc,
         put_exposure_switch_doc,
-        get_watchdog_doc,
-        put_watchdog_doc,
+        get_mqtt_doc,
+        put_mqtt_doc,
         put_exposure_doc,
         post_reopen_matter_pairing_window_doc,
         put_sentry_settings_doc,
@@ -1321,6 +1388,7 @@ fn get_local_tokens_doc() {}
         get_unrecognized_events_doc,
         post_event_delivery_retry_doc,
         get_capability_history_doc,
+        get_history_doc,
         get_local_tokens_doc
     ),
     components(
@@ -1328,6 +1396,7 @@ fn get_local_tokens_doc() {}
             LoginRequestDoc,
             CameraImageDoc,
             EnergyPointDoc,
+            HistoryPointDoc,
             MessageTriggerDoc,
             MessageDoc,
             PushDeviceDoc,
@@ -1356,10 +1425,8 @@ fn get_local_tokens_doc() {}
             ExposurePairingDoc,
             ExposureSelectionDoc,
             ExposureSwitchDoc,
-            WatchdogDoc,
-            WatchdogSettingsDoc,
-            TroubleDoc,
-            TroubleKindDoc,
+            MqttDoc,
+            MqttSettingsDoc,
             MatterPairingWindowDoc,
             MessageTemplateDoc,
             MessageTemplatesDoc,
@@ -1375,6 +1442,10 @@ fn get_local_tokens_doc() {}
             CapabilityHistoryDoc,
             LocationDoc,
             LocalTokenDoc,
+            WatchdogDoc,
+            WatchdogSettingsDoc,
+            TroubleDoc,
+            TroubleKindDoc,
             EmailSettingsDoc,
             HomeSetupDoc,
             HomeSetupConfigDoc,

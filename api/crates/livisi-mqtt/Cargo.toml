@@ -1,0 +1,18 @@
+[package]
+name = "livisi-mqtt"
+version = "0.1.0"
+edition = "2024"
+description = "Adapter: offers the devices selected for `mqtt` to an MQTT broker, in the way Home Assistant finds them by itself"
+
+[dependencies]
+livisi-exposure = { path = "../livisi-exposure" }
+log = "0.4"
+rumqttc = "0.25.1"
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = "1.0.150"
+tokio = { version = "1.52.3", features = ["rt", "sync", "time", "macros"] }
+
+[dev-dependencies]
+async-trait = "0.1"
+bytes = "1"
+tokio = { version = "1.52.3", features = ["net", "io-util", "rt-multi-thread"] }

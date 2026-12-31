@@ -37,7 +37,8 @@ async fn the_refresh_is_saved_as_a_snapshot_and_restored_without_the_shc() {
         .mock
         .requests()
         .into_iter()
-        .filter(|r| r.path != "/events" && r.path != "/auth/token")
+        // The gateway from before may still take over the last records of the controller.
+        .filter(|r| !["/events", "/auth/token", "/data/capability"].contains(&r.path.as_str()))
         .collect();
     assert!(rest.is_empty(), "{rest:?}");
 }

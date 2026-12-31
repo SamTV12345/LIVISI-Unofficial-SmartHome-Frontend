@@ -11,6 +11,7 @@ mod bridge_watch;
 mod cli;
 mod event_bus;
 mod exposure;
+mod history;
 mod ingest;
 mod logging;
 mod receiver;

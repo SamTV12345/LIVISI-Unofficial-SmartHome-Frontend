@@ -2502,7 +2502,9 @@
       "range_1y": "1 Jahr",
       "range_10y": "10 Jahre",
       "costs": "{{name}} in Euro: {{value}}",
-      "failed": "Die Zentrale liefert keinen Verlauf für: {{names}}"
+      "failed": "Kein Verlauf für: {{names}}",
+      "year_before": "Vorjahr",
+      "compare_year": "Mit dem Vorjahr vergleichen"
     },
     "on_off": {
       "energy_month": "Verbrauch (Monat)",
@@ -2669,10 +2671,12 @@
       "entries": {
         "matter": "Matter",
         "matter_hint": "Alexa, Google Home",
-        "homekit": "HomeKit",
-        "homekit_hint": "Apple Home",
         "watchdog": "Überwachung",
         "watchdog_hint": "Meldet, wenn etwas nicht mehr geht",
+        "homekit": "HomeKit",
+        "homekit_hint": "Apple Home",
+        "mqtt": "MQTT",
+        "mqtt_hint": "Home Assistant, Node-RED",
         "email": "E-Mail",
         "email_hint": "Nachrichten per Mail",
         "monitoring": "Sentry-Modus",
@@ -3072,6 +3076,29 @@
       "scenario_configured": "zurück",
       "scenario_failed": "fehlgeschlagen"
     },
+    "mqtt": {
+      "page_title": "MQTT",
+      "hero_subtitle": "Bietet Geräte über deinen MQTT-Broker an. Home Assistant findet sie dort von selbst.",
+      "broker": "Broker",
+      "host": "Adresse",
+      "host_hint": "Zum Beispiel 192.168.1.10",
+      "port": "Port",
+      "username": "Benutzername",
+      "password": "Passwort",
+      "password_kept": "gespeichert",
+      "tls": "Verschlüsselt (TLS)",
+      "save": "Speichern",
+      "saved": "Die Verbindung wurde gespeichert.",
+      "save_failed": "Die Verbindung konnte nicht gespeichert werden.",
+      "connected": "Verbunden mit {{host}}",
+      "connecting": "Verbinde mit {{host}} …",
+      "not_connected": "Keine Verbindung: {{error}}",
+      "devices": "Geräte für MQTT",
+      "devices_hint": "Angehakte Geräte erscheinen nach wenigen Sekunden, in Home Assistant unter „MQTT“.",
+      "toggle_label": "{{name}} per MQTT anbieten",
+      "count": "{{count}} freigegeben",
+      "change_failed": "Die Auswahl konnte nicht gespeichert werden."
+    },
     "watchdog": {
       "title": "Überwachung",
       "subtitle": "Das Gateway sieht jede Minute nach, ob alles läuft, und meldet sich einmal, wenn etwas nicht stimmt.",
@@ -3319,7 +3346,7 @@
     },
     "activity_log": {
       "title": "Aktivitäten aufzeichnen",
-      "hint": "Die Zentrale merkt sich dann, was das Gerät tut. Daraus entstehen die Verläufe.",
+      "hint": "Die Zentrale merkt sich dann, was das Gerät tut. Die Verläufe schreibt das Gateway auch ohne das mit.",
       "failed": "Die Aufzeichnung konnte nicht geändert werden."
     },
     "presence": {

@@ -758,6 +758,8 @@
         "homekit_hint": "Apple Home",
         "watchdog": "Surveillance",
         "watchdog_hint": "Prévient quand quelque chose ne marche plus",
+        "mqtt": "MQTT",
+        "mqtt_hint": "Home Assistant, Node-RED",
         "email": "E-mail",
         "email_hint": "Messages par e-mail",
         "monitoring": "Mode Sentry",
@@ -907,7 +909,9 @@
       "range_1y": "1 an",
       "range_10y": "10 ans",
       "costs": "{{name}} en euros : {{value}}",
-      "failed": "La centrale ne fournit pas d’historique pour : {{names}}"
+      "failed": "Aucun historique pour : {{names}}",
+      "year_before": "Année précédente",
+      "compare_year": "Comparer avec l’année précédente"
     },
     "hue_light": {
       "save_failed": "La commande a échoué.",
@@ -1221,6 +1225,29 @@
       "scenario_configured": "restauré",
       "scenario_failed": "échec"
     },
+    "mqtt": {
+      "page_title": "MQTT",
+      "hero_subtitle": "Propose des appareils via votre broker MQTT. Home Assistant les y trouve tout seul.",
+      "broker": "Broker",
+      "host": "Adresse",
+      "host_hint": "Par exemple 192.168.1.10",
+      "port": "Port",
+      "username": "Nom d’utilisateur",
+      "password": "Mot de passe",
+      "password_kept": "enregistré",
+      "tls": "Chiffré (TLS)",
+      "save": "Enregistrer",
+      "saved": "La connexion a été enregistrée.",
+      "save_failed": "La connexion n’a pas pu être enregistrée.",
+      "connected": "Connecté à {{host}}",
+      "connecting": "Connexion à {{host}} …",
+      "not_connected": "Pas de connexion : {{error}}",
+      "devices": "Appareils pour MQTT",
+      "devices_hint": "Les appareils cochés apparaissent après quelques secondes, dans Home Assistant sous « MQTT ».",
+      "toggle_label": "Proposer {{name}} via MQTT",
+      "count": "{{count}} proposés",
+      "change_failed": "La sélection n’a pas pu être enregistrée."
+    },
     "watchdog": {
       "title": "Surveillance",
       "subtitle": "Chaque minute, la passerelle vérifie que tout fonctionne et prévient une fois quand quelque chose ne va pas.",
@@ -1468,7 +1495,7 @@
     },
     "activity_log": {
       "title": "Enregistrer l'activité",
-      "hint": "La centrale garde alors ce que fait l'appareil. Les historiques en sont issus.",
+      "hint": "La centrale garde alors ce que fait l'appareil. La passerelle enregistre les historiques même sans cela.",
       "failed": "L'enregistrement n'a pas pu être modifié."
     },
     "presence": {

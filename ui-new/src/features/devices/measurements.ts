@@ -10,17 +10,19 @@ export type Measurement = {
     /** Unique within the device, as it stands in the address. */
     key: string,
     device: Device,
+    /** Not needed for what the controller itself adds up. */
+    capabilityId: string | undefined,
     capabilityType: string,
     property: string,
     name: string,
     unit?: string,
-    /** Where the controller keeps it, if not with the values of the capability. */
+    /** Where the controller keeps it, if it is not recorded by the gateway. */
     energy?: EnergySource
 };
 
 const energyMeasurementsOf = (device: Device, t: TFunction): Measurement[] =>
     energySourcesOf(device).map(({capability, kind, flow, label, unit}) => ({
-        key: `${capability}.${flow ?? kind}`, device, capabilityType: capability, property: "", name: t(`ui_new.reading.${label}`), unit, energy: {kind, flow}
+        key: `${capability}.${flow ?? kind}`, device, capabilityId: undefined, capabilityType: capability, property: "", name: t(`ui_new.reading.${label}`), unit, energy: {kind, flow}
     }));
 
 /** Only what is a number can be drawn. A capability with several values is there once for each. */
@@ -37,6 +39,7 @@ export const measurementsOf = (device: Device, t: TFunction): Measurement[] => {
         return {
             key: several ? `${capabilityType}.${property}` : capabilityType,
             device,
+            capabilityId,
             capabilityType,
             property,
             name: several ? label || `${capabilityName || capabilityType}: ${property}` : capabilityName || label || capabilityType,

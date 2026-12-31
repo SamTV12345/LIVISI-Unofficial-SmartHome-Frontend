@@ -340,6 +340,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_history_doc"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/home/setup": {
         parameters: {
             query?: never;
@@ -543,6 +559,22 @@ export interface paths {
         put: operations["put_message_doc"];
         post?: never;
         delete: operations["delete_message_doc"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mqtt/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_mqtt_doc"];
+        put: operations["put_mqtt_doc"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1046,6 +1078,15 @@ export interface components {
         HashDoc: {
             hash: string;
         };
+        HistoryPointDoc: {
+            /** Format: date-time */
+            time: string;
+            /**
+             * Format: double
+             * @description 1 and 0 stand for on and off.
+             */
+            value: number;
+        };
         HomeSetupConfigDoc: {
             country: string;
             geoLocation: string;
@@ -1155,6 +1196,28 @@ export interface components {
             operator: string;
             property: string;
             value?: unknown;
+        };
+        MqttDoc: {
+            connected: boolean;
+            /** @description Why there is no connection, if it was tried. */
+            error?: string | null;
+            /** @description The password itself is never shown. */
+            hasPassword: boolean;
+            /** @description Empty while there is none. */
+            host: string;
+            /** Format: int32 */
+            port: number;
+            tls: boolean;
+            username: string;
+        };
+        MqttSettingsDoc: {
+            host: string;
+            /** @description Without it the known one stays, as long as the host does. */
+            password?: string | null;
+            /** Format: int32 */
+            port: number;
+            tls: boolean;
+            username: string;
         };
         NotificationProviderConfigDoc: (components["schemas"]["TelegramProviderConfigDoc"] & {
             /** @enum {string} */
@@ -2067,6 +2130,49 @@ export interface operations {
             };
         };
     };
+    get_history_doc: {
+        parameters: {
+            query: {
+                /** @description Id of the capability */
+                capability: string;
+                /** @description Which of its values, e.g. temperature */
+                property: string;
+                /** @description RFC 3339 */
+                start: string;
+                /** @description RFC 3339 */
+                end: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What the gateway recorded, in the order of time; means over a stretch for a long period */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoryPointDoc"][];
+                };
+            };
+            /** @description Not a valid period */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such capability */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     get_home_setup_doc: {
         parameters: {
             query?: never;
@@ -2622,6 +2728,57 @@ export interface operations {
         responses: {
             /** @description Message deleted */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_mqtt_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The MQTT broker and the connection to it */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MqttDoc"];
+                };
+            };
+        };
+    };
+    put_mqtt_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MqttSettingsDoc"];
+            };
+        };
+        responses: {
+            /** @description Kept; the connection is made anew */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MqttDoc"];
+                };
+            };
+            /** @description No host or no port */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -765,6 +765,8 @@
         "homekit_hint": "Apple Home",
         "watchdog": "Watchdog",
         "watchdog_hint": "Tells you when something stops working",
+        "mqtt": "MQTT",
+        "mqtt_hint": "Home Assistant, Node-RED",
         "email": "E-mail",
         "email_hint": "Messages by mail",
         "monitoring": "Sentry mode",
@@ -907,7 +909,9 @@
       "range_1y": "1 year",
       "range_10y": "10 years",
       "costs": "{{name}} in euros: {{value}}",
-      "failed": "The controller delivers no history for: {{names}}"
+      "failed": "No history for: {{names}}",
+      "year_before": "Year before",
+      "compare_year": "Compare with the year before"
     },
     "hue_light": {
       "save_failed": "Command failed.",
@@ -1221,6 +1225,29 @@
       "scenario_configured": "back",
       "scenario_failed": "failed"
     },
+    "mqtt": {
+      "page_title": "MQTT",
+      "hero_subtitle": "Offers devices through your MQTT broker. Home Assistant finds them there by itself.",
+      "broker": "Broker",
+      "host": "Address",
+      "host_hint": "For example 192.168.1.10",
+      "port": "Port",
+      "username": "User name",
+      "password": "Password",
+      "password_kept": "saved",
+      "tls": "Encrypted (TLS)",
+      "save": "Save",
+      "saved": "The connection was saved.",
+      "save_failed": "The connection could not be saved.",
+      "connected": "Connected to {{host}}",
+      "connecting": "Connecting to {{host}} …",
+      "not_connected": "No connection: {{error}}",
+      "devices": "Devices for MQTT",
+      "devices_hint": "Ticked devices appear after a few seconds, in Home Assistant under “MQTT”.",
+      "toggle_label": "Offer {{name}} through MQTT",
+      "count": "{{count}} offered",
+      "change_failed": "The selection could not be saved."
+    },
     "watchdog": {
       "title": "Watchdog",
       "subtitle": "Every minute the gateway checks that everything works, and tells you once when something does not.",
@@ -1468,7 +1495,7 @@
     },
     "activity_log": {
       "title": "Record activity",
-      "hint": "The controller then keeps what the device does. The histories are made from it.",
+      "hint": "The controller then keeps what the device does. The gateway records the histories without it, too.",
       "failed": "The recording could not be changed."
     },
     "presence": {

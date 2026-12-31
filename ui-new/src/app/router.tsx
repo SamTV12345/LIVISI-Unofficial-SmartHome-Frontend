@@ -132,6 +132,10 @@ const homekitPage = page(
     () => import('@/features/settings/homekit/HomeKitPage'),
     (module) => module.HomeKitPage,
 )
+const mqttPage = page(
+    () => import('@/features/settings/mqtt/MqttPage'),
+    (module) => module.MqttPage,
+)
 const watchdogPage = page(
     () => import('@/features/settings/watchdog/WatchdogPage'),
     (module) => module.WatchdogPage,
@@ -280,6 +284,7 @@ export const routes: RouteObject[] = [
                             { path: 'matter', lazy: matterPage },
                             { path: 'homekit', lazy: homekitPage },
                             { path: 'watchdog', lazy: watchdogPage },
+                            { path: 'mqtt', lazy: mqttPage },
                             { path: 'restore', lazy: restorePage },
                             { path: 'keys', lazy: deviceKeysPage },
                             { path: 'local-tokens', lazy: localTokensPage },

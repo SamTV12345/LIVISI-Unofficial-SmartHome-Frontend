@@ -34,11 +34,11 @@ describe("what belongs to a device", () => {
 });
 
 describe("the question for a history", () => {
-    const query = (now: string) => historyQuery(plug, "RoomTemperature", "24h", new Date(now)).params.query;
+    const query = (now: string) => historyQuery({capabilityId: "p-onState", property: "onState"}, "24h", new Date(now)).params.query;
 
     it("covers a day and names the measurement", () => {
-        const {start, end, entityId} = query("2026-12-21T10:03:00Z");
-        expect(entityId).toBe("RWE.PSS.sn-p.RoomTemperature");
+        const {start, end, capability, property} = query("2026-12-21T10:03:00Z");
+        expect({capability, property}).toEqual({capability: "p-onState", property: "onState"});
         expect(Date.parse(end) - Date.parse(start)).toBe(24 * 60 * 60_000);
         expect(Date.parse(end)).toBeGreaterThanOrEqual(Date.parse("2026-12-21T10:03:00Z"));
     });
