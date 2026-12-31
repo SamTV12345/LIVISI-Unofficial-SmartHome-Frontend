@@ -26,7 +26,7 @@ const gatewayEnv = (listen: number, database: string, extra: Record<string, stri
     LISTEN_ADDR: `127.0.0.1:${listen}`,
     KV_PATH: mkdtempSync(join(tmpdir(), "livisi-e2e-")),
     DATABASE_URL: `${databases}/${database}`,
-    // The weather and the price of power; `rules.spec.ts` answers there, and otherwise nobody does.
+    // The weather and the price of power; `outside-rules.spec.ts` answers there, and otherwise nobody does.
     WEATHER_URL: `http://127.0.0.1:${PORTS.outside}`,
     PRICES_URL: `http://127.0.0.1:${PORTS.outside}`,
     RUST_LOG: "warn",
