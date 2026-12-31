@@ -1,0 +1,8 @@
+{
+    "$schema": "../gen/schemas/desktop-schema.json",
+    "identifier": "setup",
+    "description": "The bundled setup page may connect to a gateway. Pages from the gateway get no access to the app.",
+    "local": true,
+    "windows": ["main"],
+    "permissions": ["core:default", "allow-connect", "allow-current-gateway"]
+}
