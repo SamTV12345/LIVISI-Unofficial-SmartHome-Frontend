@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 /// What the controller adds up or records about the meters and batteries of a home.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum EnergyKind {
     Energy,
@@ -9,7 +9,7 @@ pub enum EnergyKind {
     Storage,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum EnergyFlow {
     Supply,
@@ -21,7 +21,7 @@ pub enum EnergyFlow {
 }
 
 /// How long the stretch is that one value stands for.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum EnergyStep {
     FifteenMinutes,

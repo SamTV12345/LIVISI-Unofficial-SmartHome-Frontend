@@ -3,7 +3,7 @@ import {movesOf} from "@/features/devices/controls/MowerControl";
 import {climateOf, isShown, kindOf, problemOf, sirenCommand, switchCommand} from "@/features/devices/deviceModel";
 import {factsOf, statusText} from "@/features/devices/deviceTexts";
 import {fits, measurementsOf} from "@/features/devices/measurements";
-import {energyQuery, isAddedUp, rangesOf} from "@/features/devices/historyQuery";
+import {energyQuery, isAddedUp, isRecorded, rangesOf} from "@/features/devices/historyQuery";
 import {areaOf} from "@/features/home/homeModel";
 import {i18next} from "@/language/i18n";
 import {FURTHER_COSIP_TYPES, PARTNER_TYPES} from "@/lib/FieldConstants";
@@ -140,13 +140,20 @@ describe("energy history", () => {
         expect(measurementsOf(aDevice("m", "SmartMeter"), i18next.t)).toEqual([]);
     });
 
-    it("offers the periods the controller keeps", () => {
+    it("offers the periods that the controller or the gateway keeps", () => {
         expect(rangesOf([energy])).toEqual(["24h", "7d", "30d", "1y", "10y"]);
-        expect(rangesOf([power])).toEqual(["1h", "4h"]);
+        expect(rangesOf([power])).toEqual(["1h", "4h", "24h", "7d", "30d", "1y", "10y"]);
+        expect(rangesOf([{...power, capabilityId: undefined}])).toEqual(["1h", "4h"]);
         expect(rangesOf([temperature])).toEqual(["24h", "7d", "30d", "1y", "10y"]);
-        expect(rangesOf([temperature, power])).toEqual(["1h", "4h"]);
-        expect(fits([power], energy)).toBe(false);
+        expect(rangesOf([temperature, power])).toEqual(["1h", "4h", "24h", "7d", "30d", "1y", "10y"]);
+        expect(fits([power], energy)).toBe(true);
+        expect(fits([{...power, capabilityId: undefined}], energy)).toBe(false);
         expect(fits([temperature], energy)).toBe(true);
+    });
+
+    it("asks the controller for the last hours of power and the gateway for longer", () => {
+        expect(power).toMatchObject({capabilityId: "m-powerConsumptionWatt", property: "powerConsumptionWatt"});
+        expect([isRecorded(power, "4h"), isRecorded(power, "7d"), isRecorded(energy, "7d"), isRecorded(temperature, "1h")]).toEqual([false, true, false, true]);
     });
 
     it("asks for whole days, months and years", () => {

@@ -209,6 +209,52 @@ async fn an_id_of_a_picture_cannot_lead_anywhere_else() {
 }
 
 #[tokio::test]
+async fn the_energy_of_a_meter_outlives_the_records_of_the_controller() {
+    let mock = MockShc::start().await;
+    let mut devices = mock.devices();
+    devices[0]["type"] = json!("SmartMeter");
+    let (meter, id) = (devices[0]["serialNumber"].clone(), devices[0]["id"].clone());
+    let mut capabilities = mock.capabilities();
+    let all = capabilities.as_array_mut().unwrap().iter_mut();
+    let of_the_meter = format!("/device/{}", id.as_str().unwrap());
+    for capability in all.filter(|c| c["device"] == of_the_meter.as_str()) {
+        capability["type"] = json!("EnergyConsumptionSensor");
+    }
+    mock.set_devices(devices);
+    mock.set_capabilities(capabilities);
+    let gateway = Gateway::start_with(Options {
+        mock: Some(mock),
+        ..Options::default()
+    })
+    .await;
+    // The gateway asks by itself, so nobody has to have looked at the page before.
+    let path = "/data/utility/energy/supply";
+    for _ in 0..100 {
+        if gateway.mock.requests_to("GET", path).len() >= 4 {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+    gateway.mock.fail("GET", path, 404, json!({}), None);
+    let asked = format!(
+        "/energy-history?kind=energy&flow=supply&step=day&meter={}&start=2026-12-01T00:00:00Z&end=2026-12-31T00:00:00Z",
+        meter.as_str().unwrap()
+    );
+    let days = gateway
+        .eventually(&asked, |days| days.as_array().is_some_and(|d| d.len() == 3))
+        .await;
+    assert_eq!(
+        days[0],
+        json!({"time": "2026-12-22T23:00:00Z", "value": 5.0, "cost": 1.35})
+    );
+    let unknown = asked.replace("supply", "feedin");
+    gateway
+        .mock
+        .fail("GET", "/data/utility/energy/feedin", 404, json!({}), None);
+    assert_ne!(gateway.status_of(&unknown).await, 200);
+}
+
+#[tokio::test]
 async fn the_energy_history_takes_only_what_the_controller_can_answer() {
     let gateway = Gateway::start().await;
     let time = "meter=m1&start=2026-12-01T00:00:00Z&end=2026-12-31T00:00:00Z";

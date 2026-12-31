@@ -5,7 +5,7 @@ import {Notice} from "@/components/ui/Notice";
 import {Segmented} from "@/components/ui/Segmented";
 import TimeSeriesChart from "@/components/charts/TimeSeriesChart";
 import type {ChartSeries} from "@/components/charts/chartOptions";
-import {energyQuery, hasYearBefore, historyQuery, isAddedUp, rangesOf, yearBefore, type RangeKey} from "@/features/devices/historyQuery";
+import {energyQuery, hasYearBefore, historyQuery, isAddedUp, isRecorded, rangesOf, yearBefore, type RangeKey} from "@/features/devices/historyQuery";
 import {idOf, type Measurement} from "@/features/devices/measurements";
 import {apiQueryClient} from "@/lib/api/openapiClient";
 import type {components} from "@/lib/api/schema";
@@ -23,7 +23,7 @@ const lineName = ({device, name}: Measurement, alone: boolean) => alone ? name :
 
 /** Asks for one measurement, wherever it is kept. */
 const courseQuery = (measurement: Measurement, range: RangeKey, now: Date) => {
-    if (!measurement.energy) {
+    if (isRecorded(measurement, range)) {
         const query = apiQueryClient.queryOptions("get", "/history", historyQuery(measurement, range, now));
         return {...query, select: (points: components["schemas"]["HistoryPointDoc"][]): Course => ({data: points.map(({time, value}) => ({timeString: time, value}))})};
     }

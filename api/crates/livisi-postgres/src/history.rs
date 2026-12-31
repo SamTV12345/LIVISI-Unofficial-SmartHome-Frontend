@@ -1,6 +1,6 @@
 use async_trait::async_trait;
 use chrono::{DateTime, Duration, Utc};
-use livisi_history::{HistoryStore, Point, Reading, Series};
+use livisi_history::{EnergySeries, EnergyStore, EnergySum, HistoryStore, Point, Reading, Series};
 use livisi_infrastructure::Database;
 use tokio_postgres::Row;
 
@@ -43,6 +43,15 @@ impl PostgresHistoryStore {
                  create table if not exists history_taken_over (
                     origin text primary key,
                     until timestamptz not null
+                 );
+                 create table if not exists history_energy (
+                    meter text not null,
+                    flow text not null,
+                    step text not null,
+                    at timestamptz not null,
+                    kwh double precision not null,
+                    cost double precision,
+                    primary key (meter, flow, step, at)
                  );",
             )
             .await
@@ -184,9 +193,110 @@ impl HistoryStore for PostgresHistoryStore {
     }
 }
 
+#[async_trait]
+impl EnergyStore for PostgresHistoryStore {
+    async fn add_sums(&self, series: &EnergySeries, sums: &[EnergySum]) -> Result<(), String> {
+        if sums.is_empty() {
+            return Ok(());
+        }
+        let times: Vec<DateTime<Utc>> = sums.iter().map(|sum| sum.at).collect();
+        let energy: Vec<f64> = sums.iter().map(|sum| sum.kwh).collect();
+        let costs: Vec<Option<f64>> = sums.iter().map(|sum| sum.cost).collect();
+        self.database
+            .client()
+            .await
+            .map_err(failed)?
+            .execute(
+                "insert into history_energy as known (meter, flow, step, at, kwh, cost)
+                 select distinct on (at) $1::text, $2::text, $3::text, at, kwh, cost
+                 from unnest($4::timestamptz[], $5::float8[], $6::float8[]) as heard (at, kwh, cost)
+                 order by at, kwh desc
+                 on conflict (meter, flow, step, at) do update
+                    set kwh = excluded.kwh, cost = excluded.cost
+                    where excluded.kwh >= known.kwh",
+                &[
+                    &series.meter,
+                    &series.flow,
+                    &series.step,
+                    &times,
+                    &energy,
+                    &costs,
+                ],
+            )
+            .await
+            .map_err(failed)?;
+        Ok(())
+    }
+
+    async fn sums(
+        &self,
+        series: &EnergySeries,
+        start: DateTime<Utc>,
+        end: DateTime<Utc>,
+    ) -> Result<Vec<EnergySum>, String> {
+        let rows = self
+            .database
+            .client()
+            .await
+            .map_err(failed)?
+            .query(
+                "select at, kwh, cost from history_energy
+                 where meter = $1 and flow = $2 and step = $3 and at >= $4 and at < $5
+                 order by at",
+                &[&series.meter, &series.flow, &series.step, &start, &end],
+            )
+            .await
+            .map_err(failed)?;
+        Ok(rows
+            .iter()
+            .map(|row| EnergySum {
+                at: row.get("at"),
+                kwh: row.get("kwh"),
+                cost: row.get("cost"),
+            })
+            .collect())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn a_sum_of_energy_only_grows() {
+        let store = store().await;
+        let days = EnergySeries {
+            meter: "m1".into(),
+            flow: "supply".into(),
+            step: "day".into(),
+        };
+        let sum = |day: u32, kwh, cost| EnergySum {
+            at: at(&format!("2026-01-{day:02}T23:00:00Z")),
+            kwh,
+            cost,
+        };
+        let (first, second) = (sum(1, 4.0, Some(1.2)), sum(2, 2.0, None));
+        store.add_sums(&days, &[second, first]).await.unwrap();
+        store
+            .add_sums(&days, &[sum(1, 1.0, Some(0.3)), sum(2, 3.0, Some(0.9))])
+            .await
+            .unwrap();
+        let sums = store
+            .sums(
+                &days,
+                at("2026-01-01T00:00:00Z"),
+                at("2026-01-03T00:00:00Z"),
+            )
+            .await
+            .unwrap();
+        assert_eq!(sums, [first, sum(2, 3.0, Some(0.9))]);
+        let months = EnergySeries {
+            step: "month".into(),
+            ..days
+        };
+        let none = store.sums(&months, first.at, second.at).await.unwrap();
+        assert!(none.is_empty());
+    }
 
     async fn store() -> PostgresHistoryStore {
         let url = std::env::var("LIVISI_TEST_DATABASE_URL").unwrap_or_else(|_| {

@@ -9,6 +9,7 @@ mod application;
 mod architecture_tests;
 mod bridge_watch;
 mod cli;
+mod energy;
 mod event_bus;
 mod exposure;
 mod history;
