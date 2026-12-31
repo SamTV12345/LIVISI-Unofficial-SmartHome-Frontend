@@ -2,7 +2,9 @@
 //! keeps its own records for a while only, and they are gone with it.
 
 mod domain;
+mod heating;
 mod service;
 
 pub use domain::{Point, Reading, Series, readings_in};
+pub use heating::{HeatingReport, RoomCourses, heating_report};
 pub use service::{HistoryService, HistoryStore, PAGE_SIZE, Record, Records, Source};

@@ -791,6 +791,42 @@
         }
       }
     },
+    "/heating-report": {
+      "get": {
+        "tags": [],
+        "operationId": "get_heating_report_doc",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "description": "How many days back; 30 without it, 366 at most",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "What the history says about the heating, by room",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HeatingReportDoc"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not a number of days"
+          }
+        }
+      }
+    },
     "/history": {
       "get": {
         "tags": [],
@@ -2805,6 +2841,60 @@
         "properties": {
           "hash": {
             "type": "string"
+          }
+        }
+      },
+      "HeatingReportDoc": {
+        "type": "object",
+        "required": [
+          "location",
+          "name",
+          "warmUps",
+          "hasWindows",
+          "windowMinutes",
+          "windowTimes"
+        ],
+        "properties": {
+          "hasWindows": {
+            "type": "boolean"
+          },
+          "location": {
+            "type": "string",
+            "description": "Id of the room."
+          },
+          "minutesPerDegree": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "How long the room takes for one degree; `null` with too few examples."
+          },
+          "name": {
+            "type": "string"
+          },
+          "usualStart": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "How warm it usually is when the target is raised."
+          },
+          "warmUps": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "windowMinutes": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How long it was heated with a window open, without the first ten minutes of each time."
+          },
+          "windowTimes": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
           }
         }
       },

@@ -1845,6 +1845,22 @@
       "delete_warning": "The picture will be deleted from the controller for good.",
       "delete_failed": "The picture could not be deleted.",
       "more": "Older pictures"
+    },
+    "heating_report": {
+      "title": "How the heating does",
+      "subtitle": "What the last 30 days say about the heating of each room.",
+      "period": "Last 30 days",
+      "all_rooms": "Compare all rooms",
+      "no_rooms": "There is no room with a heating.",
+      "rate": "The room takes about {{minutes}} minutes for 1 °C.",
+      "rate_unknown": "How fast the room gets warm is shown here once it got warm three times after a higher target (so far {{count}}).",
+      "preheat": "For {{target}} at {{time}} the heating would have to begin at about {{start}}.",
+      "window": "Heated for {{duration}} with a window open, {{times}} times.",
+      "window_none": "No heating with a window open.",
+      "window_hint": "The first 10 minutes after opening do not count.",
+      "hours_minutes": "{{hours}} h {{minutes}} min",
+      "minutes": "{{minutes}} min",
+      "no_window": "No window contact in the room."
     }
   }
 }

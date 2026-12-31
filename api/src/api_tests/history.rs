@@ -105,3 +105,56 @@ async fn an_unknown_capability_or_a_wrong_time_is_refused() {
     let wrong = history(TEMPERATURE, "temperature", "yesterday", "today");
     assert_eq!(gateway.status_of(&wrong).await, 400);
 }
+
+#[tokio::test]
+async fn the_heating_report_knows_the_rooms_and_heating_with_an_open_window() {
+    let gateway = Gateway::start().await;
+    gateway.wait_for_socket().await;
+    let report = assert_ok(gateway.get("/heating-report").await);
+    let room = report
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|room| room["hasWindows"] == true)
+        .expect("a room with a window")
+        .clone();
+    assert_eq!(room["minutesPerDegree"], Value::Null);
+
+    let home = assert_ok(gateway.get("/api/all").await);
+    let climate = home["devices"]
+        .as_object()
+        .unwrap()
+        .values()
+        .find(|device| device["type"] == "VRCC" && device["locationData"]["id"] == room["location"])
+        .unwrap();
+    let capability = |property: &str| {
+        let states = climate["capabilityState"].as_array().unwrap();
+        let state = states
+            .iter()
+            .find(|state| state["state"].get(property).is_some());
+        state.unwrap()["id"].as_str().unwrap().to_owned()
+    };
+    for (id, minutes, properties) in [
+        (capability("temperature"), 100, json!({"temperature": 18})),
+        (
+            capability("setpointTemperature"),
+            100,
+            json!({"setpointTemperature": 21}),
+        ),
+        (CONTACT.to_owned(), 70, json!({"isOpen": true})),
+        (CONTACT.to_owned(), 40, json!({"isOpen": false})),
+    ] {
+        gateway
+            .mock
+            .push_event(state_changed(&id, minutes, properties));
+    }
+    gateway
+        .eventually("/heating-report", |report| {
+            let rooms = report.as_array().unwrap();
+            let found = rooms.iter().find(|r| r["location"] == room["location"]);
+            // Half an hour without the ten minutes for airing.
+            found.is_some_and(|room| room["windowMinutes"] == 20 && room["windowTimes"] == 1)
+        })
+        .await;
+    assert_eq!(gateway.status_of("/heating-report?days=0").await, 400);
+}
