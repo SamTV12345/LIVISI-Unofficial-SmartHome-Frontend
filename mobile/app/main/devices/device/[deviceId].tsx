@@ -7,6 +7,7 @@ import {SectionHeader} from "@/components/ui/SectionHeader";
 import {SurfaceCard} from "@/components/ui/SurfaceCard";
 import {StatusPill} from "@/components/ui/StatusPill";
 import {ActionButton} from "@/components/ui/ActionButton";
+import {DeviceHistory} from "@/components/DeviceHistory";
 import {Device} from "@/models/Device";
 import {useAllThingsRefresh} from "@/hooks/useAllThingsRefresh";
 import {ErrorBanner} from "@/components/ErrorBanner";
@@ -206,6 +207,8 @@ export default function DeviceDetailScreen() {
                     <Text style={styles.metricLine}>Luftfeuchte: {currentHumidity?.toFixed(0) ?? "-"} %</Text>
                     <Text style={styles.metricLine}>Zieltemperatur: {setpoint.toFixed(1)} °C</Text>
                 </SurfaceCard>
+
+                <DeviceHistory key={device.id} device={device}/>
 
                 <SectionHeader title="Capabilities"/>
                 <SurfaceCard>

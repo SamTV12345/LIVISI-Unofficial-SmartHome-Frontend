@@ -262,6 +262,17 @@ export default function RootLayout() {
                         }}
                     />
                     <Tabs.Screen
+                        name="settings/watchdog"
+                        options={{
+                            href: null,
+                            headerShown: true,
+                            title: "Überwachung",
+                            headerTintColor: appColors.text,
+                            headerStyle: {backgroundColor: appColors.surfaceRaised},
+                            headerLeft: () => renderDetailBackButton("/main/settings")
+                        }}
+                    />
+                    <Tabs.Screen
                         name="settings/email"
                         options={{
                             href: null,
