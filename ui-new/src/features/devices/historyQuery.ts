@@ -1,7 +1,6 @@
 import type {EnergyHistoryQuery} from "@/features/devices/energySources";
 import {meterIdOf} from "@/features/devices/energySources";
 import type {Measurement} from "@/features/devices/measurements";
-import type {Device} from "@/models/Device";
 
 export const RANGES = {"1h": 1, "4h": 4, "24h": 24, "7d": 24 * 7, "30d": 24 * 30, "1y": 24 * 365, "10y": 24 * 3650} as const;
 export type RangeKey = keyof typeof RANGES;
@@ -10,25 +9,22 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 /** Windows end at a multiple of this, so that pages opened shortly after another share an answer. */
 const GRID = 5 * MINUTE;
-const PAGE_SIZE = 2000;
 
 const rolling = (range: RangeKey, now: Date) => {
     const end = Math.ceil(now.getTime() / GRID) * GRID;
     return {start: new Date(end - RANGES[range] * HOUR).toISOString(), end: new Date(end).toISOString()};
 };
 
-/** The request for the measurements of a capability up to now. */
-export const historyQuery = (device: Device, capabilityType: string, range: RangeKey, now: Date) => ({
-    params: {
-        query: {
-            entityId: `${device.manufacturer}.${device.type}.${device.serialNumber}.${capabilityType}`,
-            ...rolling(range, now),
-            page: 1,
-            pagesize: PAGE_SIZE,
-            eventType: "StateChanged"
-        }
-    }
+/** The request for what the gateway recorded of a measurement up to now. */
+export const historyQuery = ({capabilityId = "", property}: Pick<Measurement, "capabilityId" | "property">, range: RangeKey, now: Date) => ({
+    params: {query: {capability: capabilityId, property, ...rolling(range, now)}}
 });
+
+/** The same time a year ago. */
+export const yearBefore = (time: Date) => new Date(new Date(time).setFullYear(time.getFullYear() - 1));
+
+/** A shorter period says more about the weather of a day than about the year. */
+export const hasYearBefore = ({energy}: Measurement, range: RangeKey) => !energy && (range === "30d" || range === "1y");
 
 /** What one value of energy stands for in each range. */
 const STEPS: Partial<Record<RangeKey, string>> = {"24h": "fifteenminutes", "7d": "day", "30d": "day", "1y": "month", "10y": "year"};
@@ -64,7 +60,7 @@ export const energyQuery = ({device, energy}: Measurement, range: RangeKey, now:
     };
 };
 
-const USUAL: RangeKey[] = ["24h", "7d", "30d"];
+const USUAL: RangeKey[] = ["24h", "7d", "30d", "1y", "10y"];
 
 /** The controller keeps power only for hours, but energy for years. */
 const possibleRanges = ({energy}: Measurement): RangeKey[] => {

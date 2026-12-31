@@ -163,7 +163,9 @@ async fn what_the_shc_does_not_have_is_not_kept() {
         let other = format!("/images/devices/{other}");
         assert_eq!(gateway.status_of(&other).await, 400, "{other}");
     }
-    assert!(gateway.mock.requests().is_empty());
+    // The history may still be reading the controller's records.
+    let asked = gateway.mock.requests();
+    assert!(asked.iter().all(|request| request.path == "/data/capability"));
 }
 
 fn plugin(id: &str, version: &str, product: &str, title: &str) -> Value {

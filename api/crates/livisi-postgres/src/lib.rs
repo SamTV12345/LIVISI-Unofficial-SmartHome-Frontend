@@ -3,6 +3,7 @@
 mod assets;
 mod device_keys;
 mod exposure;
+mod history;
 mod notification_settings;
 mod plugin_texts;
 mod receiver_key;
@@ -14,6 +15,7 @@ mod unrecognized_events;
 pub use assets::PostgresAssetsRepository;
 pub use device_keys::{DeviceKeyRow, PostgresDeviceKeysRepository};
 pub use exposure::PostgresExposureStore;
+pub use history::PostgresHistoryStore;
 pub use notification_settings::PostgresNotificationStore;
 pub use plugin_texts::PostgresPluginTextsRepository;
 pub use receiver_key::PostgresReceiverKey;

@@ -8,27 +8,6 @@ export type DataPoint = {
     value: number
 }
 
-type HistoryRow = {
-    eventTime: string,
-    /** Which value of the capability it is; some have several. */
-    dataName?: string,
-    dataValue: string
-}
-
-/** The rows of one value; all of them if the controller names it differently. */
-const rowsOf = (rows: HistoryRow[], property: string | undefined): HistoryRow[] => {
-    const name = property?.toLowerCase();
-    const matching = rows.filter((row) => row.dataName?.toLowerCase() === name);
-    return matching.length > 0 ? matching : rows;
-};
-
-/** The measurements of a history answer in the order of time; what is no number is left out. */
-export const toDataPoints = (rows: HistoryRow[] | undefined, property?: string): DataPoint[] =>
-    rowsOf(rows ?? [], property)
-        .map((row) => ({timeString: row.eventTime, value: Number.parseFloat(row.dataValue)}))
-        .filter((point) => Number.isFinite(point.value))
-        .sort((a, b) => Date.parse(a.timeString) - Date.parse(b.timeString));
-
 /** The unit of what a capability measures, by its type, e.g. `RoomTemperature`. */
 export const unitOf = (capabilityType: string): string | undefined => {
     const type = capabilityType.toLowerCase();
