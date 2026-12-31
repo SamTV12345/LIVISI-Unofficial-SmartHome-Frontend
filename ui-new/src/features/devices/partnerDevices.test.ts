@@ -143,7 +143,7 @@ describe("energy history", () => {
     it("offers the periods the controller keeps", () => {
         expect(rangesOf([energy])).toEqual(["24h", "7d", "30d", "1y", "10y"]);
         expect(rangesOf([power])).toEqual(["1h", "4h"]);
-        expect(rangesOf([temperature])).toEqual(["24h", "7d", "30d"]);
+        expect(rangesOf([temperature])).toEqual(["24h", "7d", "30d", "1y", "10y"]);
         expect(rangesOf([temperature, power])).toEqual(["1h", "4h"]);
         expect(fits([power], energy)).toBe(false);
         expect(fits([temperature], energy)).toBe(true);

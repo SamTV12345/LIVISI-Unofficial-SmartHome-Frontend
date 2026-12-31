@@ -1,5 +1,6 @@
 #![allow(dead_code)]
 
+use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use utoipa::{OpenApi, ToSchema};
@@ -1104,6 +1105,30 @@ pub struct EnergyPointDoc {
     pub cost: Option<f64>,
 }
 
+#[derive(Serialize, Deserialize, ToSchema)]
+pub struct HistoryPointDoc {
+    pub time: DateTime<Utc>,
+    /// 1 and 0 stand for on and off.
+    pub value: f64,
+}
+
+#[utoipa::path(
+    get,
+    path = "/history",
+    params(
+        ("capability" = String, Query, description = "Id of the capability"),
+        ("property" = String, Query, description = "Which of its values, e.g. temperature"),
+        ("start" = String, Query, description = "RFC 3339"),
+        ("end" = String, Query, description = "RFC 3339")
+    ),
+    responses(
+        (status = 200, description = "What the gateway recorded, in the order of time; means over a stretch for a long period", body = Vec<HistoryPointDoc>),
+        (status = 400, description = "Not a valid period"),
+        (status = 404, description = "No such capability")
+    )
+)]
+fn get_history_doc() {}
+
 #[utoipa::path(
     get,
     path = "/energy-history",
@@ -1306,6 +1331,7 @@ fn get_local_tokens_doc() {}
         get_unrecognized_events_doc,
         post_event_delivery_retry_doc,
         get_capability_history_doc,
+        get_history_doc,
         get_local_tokens_doc
     ),
     components(
@@ -1313,6 +1339,7 @@ fn get_local_tokens_doc() {}
             LoginRequestDoc,
             CameraImageDoc,
             EnergyPointDoc,
+            HistoryPointDoc,
             MessageTriggerDoc,
             MessageDoc,
             PushDeviceDoc,

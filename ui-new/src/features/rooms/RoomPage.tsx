@@ -21,6 +21,8 @@ const RoomClimate = ({device, interactions}: {device: Device, interactions: Inte
     const plan = heatingToday(interactions, device, now);
     const state = [heating && t("ui_new.climate.heating_now"), humidity !== undefined && t("ui_new.climate.humidity_value", {value: formatPercent(humidity)})];
 
+    const measured = device.capabilityState?.find((capability) => capability.state?.temperature)?.id;
+
     return <>
         <div className="grid gap-4 lg:grid-cols-2">
             <section aria-label={device.config.name} className={cn("flex flex-col justify-between gap-8 rounded-2xl p-6", heating ? "bg-heat" : "bg-surface")}>
@@ -32,7 +34,7 @@ const RoomClimate = ({device, interactions}: {device: Device, interactions: Inte
                 <SetpointStepper device={device}/>
             </section>
             <section className="min-w-0 rounded-2xl bg-surface p-5 md:p-6">
-                <CapabilityHistory measurements={[{key: "RoomTemperature", device, capabilityType: "RoomTemperature", property: "temperature", name: t("ui_new.common.temperature"), unit: "°C"}]} title={t("ui_new.common.temperature")}/>
+                <CapabilityHistory measurements={[{key: "RoomTemperature", device, capabilityId: measured, capabilityType: "RoomTemperature", property: "temperature", name: t("ui_new.common.temperature"), unit: "°C"}]} title={t("ui_new.common.temperature")}/>
             </section>
         </div>
         {plan && <HeatingPlanToday plan={plan} now={now}/>}

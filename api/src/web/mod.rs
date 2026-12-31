@@ -5,6 +5,7 @@ pub mod device_keys;
 pub(crate) mod energy;
 pub mod handlers;
 pub mod health;
+pub(crate) mod history;
 pub(crate) mod images;
 pub(crate) mod login_brake;
 pub(crate) mod mqtt;

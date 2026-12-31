@@ -71,11 +71,11 @@ impl TryFrom<Map<String, Value>> for CapValueItem {
 #[derive(Default, Serialize, Deserialize, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct CapabilityTempData {
-    event_type: String,
-    event_time: String,
-    data_name: String,
-    data_value: String,
-    entity_id: String,
+    pub event_type: String,
+    pub event_time: String,
+    pub data_name: String,
+    pub data_value: String,
+    pub entity_id: String,
 }
 
 #[cfg(test)]

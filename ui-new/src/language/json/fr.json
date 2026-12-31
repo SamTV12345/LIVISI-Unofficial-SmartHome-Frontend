@@ -907,7 +907,9 @@
       "range_1y": "1 an",
       "range_10y": "10 ans",
       "costs": "{{name}} en euros : {{value}}",
-      "failed": "La centrale ne fournit pas d’historique pour : {{names}}"
+      "failed": "Aucun historique pour : {{names}}",
+      "year_before": "Année précédente",
+      "compare_year": "Comparer avec l’année précédente"
     },
     "hue_light": {
       "save_failed": "La commande a échoué.",
@@ -1465,7 +1467,7 @@
     },
     "activity_log": {
       "title": "Enregistrer l'activité",
-      "hint": "La centrale garde alors ce que fait l'appareil. Les historiques en sont issus.",
+      "hint": "La centrale garde alors ce que fait l'appareil. La passerelle enregistre les historiques même sans cela.",
       "failed": "L'enregistrement n'a pas pu être modifié."
     },
     "presence": {

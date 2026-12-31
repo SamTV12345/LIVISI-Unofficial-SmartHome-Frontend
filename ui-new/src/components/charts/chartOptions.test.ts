@@ -1,25 +1,7 @@
 import {describe, expect, it} from "vitest";
-import {axisRange, buildChartOptions, toDataPoints, unitOf} from "@/components/charts/chartOptions";
-
-const row = (eventTime: string, dataValue: string) => ({eventTime, dataValue});
+import {axisRange, buildChartOptions, unitOf} from "@/components/charts/chartOptions";
 
 describe("chart data", () => {
-    it("puts the controller's newest-first answer into the order of time and drops what is no number", () => {
-        const points = toDataPoints([
-            row("2026-12-21T12:00:00Z", "21.5"),
-            row("2026-12-21T11:00:00Z", "Auto"),
-            row("2026-12-21T10:00:00Z", "20")
-        ]);
-        expect(points.map((point) => point.value)).toEqual([20, 21.5]);
-        expect(toDataPoints(undefined)).toEqual([]);
-    });
-
-    it("takes only the rows of the value that is asked for, unless the controller names it differently", () => {
-        const rows = [{...row("2026-12-21T10:00:00Z", "4"), dataName: "energyPerDayInKWh"}, {...row("2026-12-21T10:00:00Z", "90"), dataName: "energyPerMonthInKWh"}];
-        expect(toDataPoints(rows, "EnergyPerDayInKWh").map(({value}) => value)).toEqual([4]);
-        expect(toDataPoints(rows, "other")).toHaveLength(2);
-    });
-
     it("knows the unit of the measurements of the climate devices", () => {
         for (const type of ["RoomTemperature", "TemperatureSensor", "RoomSetpoint", "ThermostatActuator"]) expect(unitOf(type)).toBe("°C");
         for (const type of ["RoomHumidity", "HumiditySensor"]) expect(unitOf(type)).toBe("%");
