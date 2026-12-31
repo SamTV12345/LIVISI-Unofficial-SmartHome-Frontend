@@ -23,15 +23,15 @@ const HOME = aHome([
 let unmount: () => void = () => undefined;
 
 describe("RoomPage", () => {
-    const asked: Array<{hours: number, entity: string | null}> = [];
+    const asked: Array<{hours: number, capability: string | null}> = [];
 
     beforeEach(async () => {
         await i18next.changeLanguage("de");
         await page.viewport(1280, 860);
         asked.length = 0;
-        worker.use(http.get("/data/capability", ({request}) => {
+        worker.use(http.get("/history", ({request}) => {
             const params = new URL(request.url).searchParams;
-            asked.push({hours: (Date.parse(params.get("end") ?? "") - Date.parse(params.get("start") ?? "")) / 3_600_000, entity: params.get("entityId")});
+            asked.push({hours: (Date.parse(params.get("end") ?? "") - Date.parse(params.get("start") ?? "")) / 3_600_000, capability: params.get("capability")});
             return HttpResponse.json([]);
         }));
     });
@@ -56,8 +56,8 @@ describe("RoomPage", () => {
         await expect.element(page.getByText("Keine Verlaufsdaten im gewählten Zeitraum.")).toBeInTheDocument();
         await userEvent.click(page.getByRole("button", {name: "7 Tage"}));
         await expect.poll(() => asked).toEqual([
-            {hours: 24, entity: "RWE.VRCC.sn-climate.RoomTemperature"},
-            {hours: 24 * 7, entity: "RWE.VRCC.sn-climate.RoomTemperature"}
+            {hours: 24, capability: "climate-temperature"},
+            {hours: 24 * 7, capability: "climate-temperature"}
         ]);
     });
 

@@ -157,6 +157,7 @@ dependencies = [
  "jsonwebtoken",
  "livisi-events",
  "livisi-exposure",
+ "livisi-history",
  "livisi-home",
  "livisi-homekit",
  "livisi-infrastructure",
@@ -2420,6 +2421,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "livisi-history"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "chrono",
+ "log",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
 name = "livisi-home"
 version = "0.1.0"
 dependencies = [
@@ -2518,7 +2530,9 @@ name = "livisi-postgres"
 version = "0.1.0"
 dependencies = [
  "async-trait",
+ "chrono",
  "livisi-exposure",
+ "livisi-history",
  "livisi-infrastructure",
  "livisi-notifications",
  "livisi-sentry",

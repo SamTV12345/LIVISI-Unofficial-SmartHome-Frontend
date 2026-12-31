@@ -163,6 +163,13 @@ test("the histories of two devices are compared in one chart, and the address ke
             ["5".repeat(32)]: {type: "TemperatureSensor", state: {temperature: 3}}, ["6".repeat(32)]: {type: "HumiditySensor", state: {humidity: 80}}
         }}
     ]);
+    // The gateway knows nothing of these devices.
+    const asked = new Set<string | null>();
+    await page.route("**/history?*", (route) => {
+        const query = new URL(route.request().url()).searchParams;
+        asked.add(query.get("capability"));
+        return route.fulfill({json: [{time: query.get("start"), value: 20}, {time: query.get("end"), value: 21}]});
+    });
     await page.goto("/ui/history/inside");
     const compare = page.getByLabel("Compare with");
     await compare.selectOption({label: "Outside: Outside temperature"});
@@ -176,10 +183,7 @@ test("the histories of two devices are compared in one chart, and the address ke
     await page.getByRole("button", {name: "Remove Outside: Air humidity"}).click();
     await expect(page.locator(".apexcharts-legend-series")).toHaveCount(2);
 
-    const asked = (await api.requestsTo("GET", "/data/capability")).map(({query}) => new URLSearchParams(query ?? "").get("entityId"));
-    expect(new Set(asked)).toEqual(new Set([
-        "Partner.IndoorModule.sn-inside.TemperatureSensor", "Partner.OutdoorModule.sn-outside.TemperatureSensor", "Partner.OutdoorModule.sn-outside.HumiditySensor"
-    ]));
+    expect(asked).toEqual(new Set(["3".repeat(32), "5".repeat(32), "6".repeat(32)]));
     await api.expectNoViolations();
 });
 
@@ -206,7 +210,7 @@ test("a meter shows its energy by day with the costs, and says when the controll
 
     await api.fail("GET", "/data/utility/energy/supply", 404);
     await page.getByRole("button", {name: "1 year"}).click();
-    await expect(page.getByText("The controller delivers no history for: Purchased energy")).toBeVisible();
+    await expect(page.getByText("No history for: Purchased energy")).toBeVisible();
     await api.stopFailing();
     await api.expectNoViolations();
 });

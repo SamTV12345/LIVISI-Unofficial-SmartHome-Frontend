@@ -340,6 +340,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_history_doc"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/home/setup": {
         parameters: {
             query?: never;
@@ -1029,6 +1045,15 @@ export interface components {
         };
         HashDoc: {
             hash: string;
+        };
+        HistoryPointDoc: {
+            /** Format: date-time */
+            time: string;
+            /**
+             * Format: double
+             * @description 1 and 0 stand for on and off.
+             */
+            value: number;
         };
         HomeSetupConfigDoc: {
             country: string;
@@ -2015,6 +2040,49 @@ export interface operations {
                 };
             };
             /** @description Unknown protocol or device */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_history_doc: {
+        parameters: {
+            query: {
+                /** @description Id of the capability */
+                capability: string;
+                /** @description Which of its values, e.g. temperature */
+                property: string;
+                /** @description RFC 3339 */
+                start: string;
+                /** @description RFC 3339 */
+                end: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What the gateway recorded, in the order of time; means over a stretch for a long period */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoryPointDoc"][];
+                };
+            };
+            /** @description Not a valid period */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such capability */
             404: {
                 headers: {
                     [name: string]: unknown;

@@ -15,6 +15,7 @@ use axum::extract::connect_info::IntoMakeServiceWithConnectInfo;
 use livisi_events::{EventBus, EventBusConfig, ProcessorHandle};
 use livisi_exposure::application::{ExposureService, ProtocolStore};
 use livisi_exposure::domain::Protocol;
+use livisi_history::HistoryService;
 use livisi_home::application::{Controller, HomeEvents, HomeService, HomeState};
 use livisi_home::domain::Home;
 use livisi_infrastructure::Database;
@@ -22,8 +23,8 @@ use livisi_notifications::application::NotificationService;
 use livisi_notifiers::{HttpNotifier, SevenSms, WebPush};
 use livisi_postgres::{
     PostgresAssetsRepository, PostgresDeviceKeysRepository, PostgresExposureStore,
-    PostgresNotificationStore, PostgresPluginTextsRepository, PostgresReceiverKey,
-    PostgresSettingsRepository, PostgresShcStore, PostgresSnapshotRepository,
+    PostgresHistoryStore, PostgresNotificationStore, PostgresPluginTextsRepository,
+    PostgresReceiverKey, PostgresSettingsRepository, PostgresShcStore, PostgresSnapshotRepository,
     PostgresUnrecognizedEvents,
 };
 use livisi_restore::RestoreService;
@@ -48,7 +49,7 @@ use crate::web::health::shutdown_signal;
 use crate::web::plugin_texts::PluginTextStore;
 use crate::web::ui::{AssetSource, AssetStore};
 use crate::web::ws::LiveFeed;
-use crate::{bridge_watch, ingest, web};
+use crate::{bridge_watch, history, ingest, web};
 
 /// What the web layer needs, handed to every request.
 #[derive(Clone)]
@@ -57,6 +58,7 @@ pub(crate) struct AppState {
     /// standalone has to stand in for what an SHC's websocket would otherwise do.
     pub mode: Mode,
     pub home: HomeService,
+    pub history: HistoryService,
     pub bus: Arc<EventBus>,
     pub sentry: Arc<SentryService>,
     pub notifications: Arc<NotificationService>,
@@ -267,6 +269,8 @@ impl Application {
         // Contexts, each behind its ports
         let state = HomeState::new();
         let home = HomeService::new(controller, state.clone());
+        let history =
+            HistoryService::new(Arc::new(PostgresHistoryStore::new(database.clone()).await?));
         let sentry = Arc::new(
             SentryService::new(
                 Arc::new(PostgresSettingsRepository::new(database.clone()).await?),
@@ -376,6 +380,8 @@ impl Application {
         subscribe_sentry(&bus, sentry.clone());
         subscribe_notifications(&bus, notifications.clone());
         subscribe_snapshots(&bus, snapshots.clone());
+        let has_records = settings.mode == Mode::Proxy;
+        history::subscribe(&bus, history.clone(), home.clone(), has_records);
         let processor = bus.spawn_processor();
 
         for (protocol, name, _) in bridges {
@@ -405,6 +411,7 @@ impl Application {
                 home.clone(),
                 published.clone(),
                 notifications.clone(),
+                history::Recorder::spawn(history.clone()),
                 live.clone(),
                 changes.clone(),
                 finds_tx,
@@ -424,6 +431,7 @@ impl Application {
         let state = AppState {
             mode: settings.mode,
             home,
+            history,
             bus,
             sentry,
             scenario_messages: ScenarioMessages::new(home_of_messages, notifications.clone()),

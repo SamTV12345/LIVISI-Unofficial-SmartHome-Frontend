@@ -2502,7 +2502,9 @@
       "range_1y": "1 Jahr",
       "range_10y": "10 Jahre",
       "costs": "{{name}} in Euro: {{value}}",
-      "failed": "Die Zentrale liefert keinen Verlauf für: {{names}}"
+      "failed": "Kein Verlauf für: {{names}}",
+      "year_before": "Vorjahr",
+      "compare_year": "Mit dem Vorjahr vergleichen"
     },
     "on_off": {
       "energy_month": "Verbrauch (Monat)",
@@ -3291,7 +3293,7 @@
     },
     "activity_log": {
       "title": "Aktivitäten aufzeichnen",
-      "hint": "Die Zentrale merkt sich dann, was das Gerät tut. Daraus entstehen die Verläufe.",
+      "hint": "Die Zentrale merkt sich dann, was das Gerät tut. Die Verläufe schreibt das Gateway auch ohne das mit.",
       "failed": "Die Aufzeichnung konnte nicht geändert werden."
     },
     "presence": {
