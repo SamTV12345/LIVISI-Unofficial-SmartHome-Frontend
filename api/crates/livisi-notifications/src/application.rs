@@ -204,6 +204,15 @@ impl NotificationService {
         failed.map_or(Ok(()), Err)
     }
 
+    /// Queues a message of the gateway itself.
+    pub async fn tell(&self, title: &str, text: &str, push: bool, sms: bool) {
+        for delivery in self.current().deliveries(title, text, push, sms) {
+            if let Err(error) = self.outbox.put(delivery).await {
+                log::error!("Could not queue the message '{title}': {error}");
+            }
+        }
+    }
+
     /// Whether any message hangs on the capability.
     pub fn watches(&self, capability: &str) -> bool {
         let kept = self.kept.read().unwrap_or_else(PoisonError::into_inner);

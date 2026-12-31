@@ -20,6 +20,7 @@ Runs in your own network, works on the phone, and brings your devices to Alexa, 
 - **Feels familiar.** The menu, the coloured areas and the lists are laid out like the original app, so nobody has to learn anything new.
 - **Is fast.** Rooms, devices and their capabilities are cached, and changes arrive live.
 - **Matter and HomeKit.** Offer plugs, lights, heating, contacts, smoke and motion detectors to Alexa, Google Home and Apple Home, controlled inside your own network.
+- **Rules for what the controller does not know.** React to the weather, the price of power, a calendar or a [webhook](docs/book/src/gateway_rules.md).
 - **Sentry mode.** Get a message by Telegram or webhook when a door opens, a smoke detector goes off or a battery runs low.
 - **Keeps your device keys.** Store them in the gateway, and see which paired devices have none yet.
 - **Your choice of login.** None, basic auth or OIDC (Keycloak, Authelia and others).
@@ -113,6 +114,7 @@ Delete the old volume only when everything works.
 | `MATTER_ENABLED`, `HOMEKIT_ENABLED` | `false` | Whether the bridge is on at the very first start. After that the switch in the settings counts. |
 | `MATTER_PORT` | `5540` | Port of the Matter bridge |
 | `HOMEKIT_PORT` | `5541` | Port of the HomeKit bridge |
+| `WEATHER_URL`, `PRICES_URL` | Open-Meteo, Energy-Charts | Where the [rules](docs/book/src/gateway_rules.md) ask for the weather and the price of power |
 | `RADIO_PORT` | closed | Port for a [radio receiver](firmware/README.md), e.g. `5542` |
 
 ## Matter and HomeKit

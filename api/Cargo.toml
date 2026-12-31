@@ -8,6 +8,8 @@ members = [
     "crates/livisi-sentry",
     "crates/livisi-exposure",
     "crates/livisi-matter",
+    "crates/livisi-rules",
+    "crates/livisi-outside",
     "crates/livisi-snapshots",
     "crates/livisi-restore",
     "crates/livisi-postgres",
@@ -40,6 +42,8 @@ livisi-infrastructure = { path = "crates/livisi-infrastructure" }
 livisi-home = { path = "crates/livisi-home" }
 livisi-shc = { path = "crates/livisi-shc" }
 livisi-shc-mode = { path = "crates/livisi-shc-mode" }
+livisi-rules = { path = "crates/livisi-rules" }
+livisi-outside = { path = "crates/livisi-outside" }
 livisi-snapshots = { path = "crates/livisi-snapshots" }
 livisi-radio = { path = "crates/livisi-radio" }
 getrandom = "0.4"

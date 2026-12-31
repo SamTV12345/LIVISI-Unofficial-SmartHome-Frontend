@@ -356,6 +356,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/hooks/{secret}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["call_webhook_doc"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/image": {
         parameters: {
             query?: never;
@@ -766,6 +782,70 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["stop_restore_doc"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_rules_doc"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rules/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["put_rule_sources_doc"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rules/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["put_rule_doc"];
+        post?: never;
+        delete: operations["delete_rule_doc"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rules/{id}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["run_rule_doc"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1267,6 +1347,84 @@ export interface components {
             /** @description `present`, `waiting` (until its devices are back), `including`, `configured` or `failed`. */
             status: string;
         };
+        RuleActionDoc: {
+            device: string;
+            /** @enum {string} */
+            kind: "switch";
+            on: boolean;
+        } | {
+            /** Format: float */
+            celsius: number;
+            device: string;
+            /** @enum {string} */
+            kind: "temperature";
+        } | {
+            id: string;
+            /** @enum {string} */
+            kind: "scenario";
+        } | {
+            /** @enum {string} */
+            kind: "message";
+            push: boolean;
+            sms: boolean;
+            text: string;
+        };
+        RuleDoc: {
+            /** @description When it begins to be so. */
+            actions: components["schemas"]["RuleActionDoc"][];
+            /** @description When it is over. */
+            afterwards: components["schemas"]["RuleActionDoc"][];
+            enabled: boolean;
+            id: string;
+            name: string;
+            trigger: components["schemas"]["RuleTriggerDoc"];
+        };
+        RuleSourcesDoc: {
+            /** @description Address of an iCalendar file; empty for none. */
+            calendar: string;
+            /** @description Zone of the power exchange, e.g. DE-LU. */
+            price_zone: string;
+        };
+        RuleStateDoc: {
+            actedAt?: string | null;
+            /** @description What did not work the last time. */
+            error?: string | null;
+            /** @description Whether it is so now; `null` while that is not known. */
+            holds?: boolean | null;
+            rule: components["schemas"]["RuleDoc"];
+        };
+        RuleTriggerDoc: {
+            above: boolean;
+            /** @enum {string} */
+            kind: "weather";
+            /** Format: double */
+            limit: number;
+            value: components["schemas"]["WeatherValueDoc"];
+        } | {
+            /** Format: double */
+            cents: number;
+            /** @enum {string} */
+            kind: "price_below";
+        } | {
+            /** Format: int32 */
+            hours: number;
+            /** @enum {string} */
+            kind: "cheapest_hours";
+        } | {
+            /** @enum {string} */
+            kind: "calendar";
+            text: string;
+        } | {
+            /** @enum {string} */
+            kind: "webhook";
+            secret: string;
+        };
+        RulesDoc: {
+            /** @description What is wrong with the sources. */
+            problems: string[];
+            rules: components["schemas"]["RuleStateDoc"][];
+            sources: components["schemas"]["RuleSourcesDoc"];
+        };
         SentrySettingsDoc: {
             enabled: boolean;
             monitored_device_ids: string[];
@@ -1349,6 +1507,8 @@ export interface components {
         UsbStorageDoc: {
             external_storage: boolean;
         };
+        /** @enum {string} */
+        WeatherValueDoc: "temperature" | "wind" | "rain";
         WebhookProviderConfigDoc: {
             bearer_token: string;
             url: string;
@@ -2058,6 +2218,41 @@ export interface operations {
         responses: {
             /** @description Setup of the home written */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    call_webhook_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The secret of a rule with a webhook */
+                secret: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The rule was run */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such rule */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Something did not work */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3017,6 +3212,152 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["RestoreErrorDoc"];
                 };
+            };
+        };
+    };
+    get_rules_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The rules of the gateway and how they are doing */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RulesDoc"];
+                };
+            };
+        };
+    };
+    put_rule_sources_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuleSourcesDoc"];
+            };
+        };
+        responses: {
+            /** @description Kept */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not an address or not a zone */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    put_rule_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id of the rule, chosen by the caller */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuleDoc"];
+            };
+        };
+        responses: {
+            /** @description The rule as it is kept */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleDoc"];
+                };
+            };
+            /** @description Not complete */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    delete_rule_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id of the rule */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such rule */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    run_rule_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id of the rule */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Everything was done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such rule */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Something did not work */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

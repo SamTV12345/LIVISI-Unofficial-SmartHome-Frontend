@@ -15,6 +15,7 @@ mod ingest;
 mod logging;
 mod receiver;
 mod restore;
+mod rules;
 mod scenario_messages;
 pub mod shc_crypto;
 mod standalone;

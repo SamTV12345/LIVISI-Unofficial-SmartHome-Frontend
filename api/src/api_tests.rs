@@ -65,6 +65,8 @@ pub(crate) struct Options {
     pub matter: BridgeSettings,
     pub radio_port: Option<u16>,
     pub sms_url: Option<String>,
+    pub weather_url: Option<String>,
+    pub prices_url: Option<String>,
     pub mode: Mode,
 }
 
@@ -81,6 +83,9 @@ impl Default for Options {
             matter: BRIDGE_OFF,
             radio_port: None,
             sms_url: None,
+            // Nothing answers there, so that no test asks the internet.
+            weather_url: Some("http://127.0.0.1:9".to_string()),
+            prices_url: Some("http://127.0.0.1:9".to_string()),
             mode: Mode::Proxy,
         }
     }
@@ -121,6 +126,8 @@ impl Gateway {
             homekit: BRIDGE_OFF,
             radio_port: options.radio_port,
             sms_url: options.sms_url,
+            weather_url: options.weather_url,
+            prices_url: options.prices_url,
             auth: AuthSettings::Variables(options.auth),
         };
         let application = Application::build_with(options.args, settings, None)
@@ -237,6 +244,7 @@ mod realtime;
 mod receiver;
 mod restore;
 mod routes;
+mod rules;
 mod standalone;
 mod startup;
 mod ui;

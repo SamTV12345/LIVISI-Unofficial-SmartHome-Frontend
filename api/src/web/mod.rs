@@ -13,6 +13,7 @@ pub mod plugin_texts;
 pub mod receiver;
 pub mod restore;
 pub mod router;
+pub(crate) mod rules;
 pub mod sorting;
 pub mod ui;
 pub mod ws;

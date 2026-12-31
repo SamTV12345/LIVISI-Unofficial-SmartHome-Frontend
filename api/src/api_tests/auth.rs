@@ -231,6 +231,8 @@ async fn bad_auth_settings_stop_the_start_with_a_clear_message() {
             homekit: BRIDGE_OFF,
             radio_port: None,
             sms_url: None,
+            weather_url: None,
+            prices_url: None,
             auth: AuthSettings::Variables(variables),
         };
         let message = Application::build_with(
@@ -429,6 +431,8 @@ mod oidc {
             homekit: BRIDGE_OFF,
             radio_port: None,
             sms_url: None,
+            weather_url: None,
+            prices_url: None,
             auth: AuthSettings::Variables(settings("http://127.0.0.1:1", None)),
         };
         let message = Application::build_with(

@@ -60,6 +60,10 @@ const automationsPage = page(
     () => import('@/features/automation/AutomationsPage'),
     (module) => module.AutomationsPage,
 )
+const gatewayRulesPage = page(
+    () => import('@/features/automation/gatewayRules/GatewayRulesPage'),
+    (module) => module.GatewayRulesPage,
+)
 const scenarioDetailScreen = page(
     () => import('@/features/automation/ScenarioDetailScreen'),
     (module) => module.ScenarioDetailScreen,
@@ -204,6 +208,7 @@ const notFoundPage = page(
 
 const scenarioRoutes: RouteObject[] = [
     { index: true, lazy: automationsPage },
+    { path: 'rules', lazy: gatewayRulesPage },
     { path: ':id', lazy: scenarioDetailScreen },
 ]
 

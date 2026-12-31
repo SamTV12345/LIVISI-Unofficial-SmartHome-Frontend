@@ -841,6 +841,136 @@ pub struct ExposureSwitchDoc {
 }
 
 #[derive(Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum WeatherValueDoc {
+    Temperature,
+    Wind,
+    Rain,
+}
+
+#[derive(Serialize, Deserialize, ToSchema)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum RuleTriggerDoc {
+    /// °C, gusts in km/h or mm per hour, above or below a limit.
+    Weather {
+        value: WeatherValueDoc,
+        above: bool,
+        limit: f64,
+    },
+    /// Cents per kWh on the exchange.
+    PriceBelow {
+        cents: f64,
+    },
+    CheapestHours {
+        hours: u8,
+    },
+    /// While an event with this text in its title runs.
+    Calendar {
+        text: String,
+    },
+    /// A POST to `/hooks/{secret}`. The gateway makes the secret.
+    Webhook {
+        secret: String,
+    },
+}
+
+#[derive(Serialize, Deserialize, ToSchema)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum RuleActionDoc {
+    Switch { device: String, on: bool },
+    Temperature { device: String, celsius: f32 },
+    Scenario { id: String },
+    Message { text: String, push: bool, sms: bool },
+}
+
+#[derive(Serialize, Deserialize, ToSchema)]
+pub struct RuleDoc {
+    pub id: String,
+    pub name: String,
+    pub enabled: bool,
+    pub trigger: RuleTriggerDoc,
+    /// When it begins to be so.
+    pub actions: Vec<RuleActionDoc>,
+    /// When it is over.
+    pub afterwards: Vec<RuleActionDoc>,
+}
+
+#[derive(Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct RuleStateDoc {
+    pub rule: RuleDoc,
+    /// Whether it is so now; `null` while that is not known.
+    pub holds: Option<bool>,
+    pub acted_at: Option<String>,
+    /// What did not work the last time.
+    pub error: Option<String>,
+}
+
+#[derive(Serialize, Deserialize, ToSchema)]
+pub struct RuleSourcesDoc {
+    /// Address of an iCalendar file; empty for none.
+    pub calendar: String,
+    /// Zone of the power exchange, e.g. DE-LU.
+    pub price_zone: String,
+}
+
+#[derive(Serialize, Deserialize, ToSchema)]
+pub struct RulesDoc {
+    pub rules: Vec<RuleStateDoc>,
+    pub sources: RuleSourcesDoc,
+    /// What is wrong with the sources.
+    pub problems: Vec<String>,
+}
+
+#[utoipa::path(
+    get,
+    path = "/rules",
+    responses((status = 200, description = "The rules of the gateway and how they are doing", body = RulesDoc))
+)]
+fn get_rules_doc() {}
+
+#[utoipa::path(
+    put,
+    path = "/rules/{id}",
+    params(("id" = String, Path, description = "Id of the rule, chosen by the caller")),
+    request_body = RuleDoc,
+    responses((status = 200, description = "The rule as it is kept", body = RuleDoc), (status = 400, description = "Not complete"))
+)]
+fn put_rule_doc() {}
+
+#[utoipa::path(
+    delete,
+    path = "/rules/{id}",
+    params(("id" = String, Path, description = "Id of the rule")),
+    responses((status = 204, description = "Removed"), (status = 404, description = "No such rule"))
+)]
+fn delete_rule_doc() {}
+
+#[utoipa::path(
+    post,
+    path = "/rules/{id}/run",
+    params(("id" = String, Path, description = "Id of the rule")),
+    responses((status = 204, description = "Everything was done"), (status = 404, description = "No such rule"), (status = 502, description = "Something did not work"))
+)]
+fn run_rule_doc() {}
+
+#[utoipa::path(
+    put,
+    path = "/rules/sources",
+    request_body = RuleSourcesDoc,
+    responses((status = 204, description = "Kept"), (status = 400, description = "Not an address or not a zone"))
+)]
+fn put_rule_sources_doc() {}
+
+#[utoipa::path(
+    post,
+    path = "/hooks/{secret}",
+    params(("secret" = String, Path, description = "The secret of a rule with a webhook")),
+    responses((status = 204, description = "The rule was run"), (status = 404, description = "No such rule"), (status = 502, description = "Something did not work"))
+)]
+fn call_webhook_doc() {}
+
+#[derive(Serialize, Deserialize, ToSchema)]
 pub struct ExposureSelectionDoc {
     pub selected: bool,
 }
@@ -1243,6 +1373,12 @@ fn get_local_tokens_doc() {}
         export_device_keys_doc,
         get_exposure_doc,
         put_exposure_switch_doc,
+        get_rules_doc,
+        put_rule_doc,
+        delete_rule_doc,
+        run_rule_doc,
+        put_rule_sources_doc,
+        call_webhook_doc,
         put_exposure_doc,
         post_reopen_matter_pairing_window_doc,
         put_sentry_settings_doc,
@@ -1299,6 +1435,13 @@ fn get_local_tokens_doc() {}
             ExposurePairingDoc,
             ExposureSelectionDoc,
             ExposureSwitchDoc,
+            RulesDoc,
+            RuleDoc,
+            RuleStateDoc,
+            RuleSourcesDoc,
+            RuleTriggerDoc,
+            RuleActionDoc,
+            WeatherValueDoc,
             MatterPairingWindowDoc,
             MessageTemplateDoc,
             MessageTemplatesDoc,
