@@ -3072,6 +3072,22 @@
       "scenario_configured": "zurück",
       "scenario_failed": "fehlgeschlagen"
     },
+    "heating_report": {
+      "title": "Heizverhalten",
+      "subtitle": "Was der Verlauf der letzten 30 Tage über die Heizung jedes Raums sagt.",
+      "period": "Letzte 30 Tage",
+      "all_rooms": "Alle Räume vergleichen",
+      "no_rooms": "Es gibt keinen Raum mit einer Heizung.",
+      "rate": "Der Raum braucht etwa {{minutes}} Minuten für 1 °C.",
+      "rate_unknown": "Wie schnell der Raum warm wird, steht hier, sobald er dreimal nach einer höheren Solltemperatur warm geworden ist (bisher {{count}}-mal).",
+      "preheat": "Damit es um {{time}} Uhr {{target}} hat, müsste die Heizung gegen {{start}} Uhr anfangen.",
+      "window": "{{duration}} bei offenem Fenster geheizt, {{times}}-mal.",
+      "window_none": "Kein Heizen bei offenem Fenster.",
+      "window_hint": "Die ersten 10 Minuten nach dem Öffnen zählen nicht mit.",
+      "hours_minutes": "{{hours}} h {{minutes}} min",
+      "minutes": "{{minutes}} min",
+      "no_window": "Kein Fensterkontakt im Raum."
+    },
     "homekit": {
       "page_title": "HomeKit",
       "hero_subtitle": "Biete Geräte über das klassische HomeKit-Protokoll für Apple Home an. Anders als bei Matter wird dafür kein Apple-Home-Hub benötigt.",

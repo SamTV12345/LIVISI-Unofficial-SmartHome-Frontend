@@ -1066,6 +1066,31 @@ pub struct EnergyPointDoc {
 }
 
 #[derive(Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct HeatingReportDoc {
+    /// Id of the room.
+    pub location: String,
+    pub name: String,
+    /// How long the room takes for one degree; `null` with too few examples.
+    pub minutes_per_degree: Option<f64>,
+    /// How warm it usually is when the target is raised.
+    pub usual_start: Option<f64>,
+    pub warm_ups: u32,
+    pub has_windows: bool,
+    /// How long it was heated with a window open, without the first ten minutes of each time.
+    pub window_minutes: i64,
+    pub window_times: u32,
+}
+
+#[utoipa::path(
+    get,
+    path = "/heating-report",
+    params(("days" = Option<i64>, Query, description = "How many days back; 30 without it, 366 at most")),
+    responses((status = 200, description = "What the history says about the heating, by room", body = Vec<HeatingReportDoc>), (status = 400, description = "Not a number of days"))
+)]
+fn get_heating_report_doc() {}
+
+#[derive(Serialize, Deserialize, ToSchema)]
 pub struct HistoryPointDoc {
     pub time: DateTime<Utc>,
     /// 1 and 0 stand for on and off.
@@ -1290,6 +1315,7 @@ fn get_local_tokens_doc() {}
         post_event_delivery_retry_doc,
         get_capability_history_doc,
         get_history_doc,
+        get_heating_report_doc,
         get_local_tokens_doc
     ),
     components(
@@ -1298,6 +1324,7 @@ fn get_local_tokens_doc() {}
             CameraImageDoc,
             EnergyPointDoc,
             HistoryPointDoc,
+            HeatingReportDoc,
             MessageTriggerDoc,
             MessageDoc,
             PushDeviceDoc,

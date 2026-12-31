@@ -1221,6 +1221,22 @@
       "scenario_configured": "restauré",
       "scenario_failed": "échec"
     },
+    "heating_report": {
+      "title": "Comportement du chauffage",
+      "subtitle": "Ce que les 30 derniers jours disent du chauffage de chaque pièce.",
+      "period": "30 derniers jours",
+      "all_rooms": "Comparer toutes les pièces",
+      "no_rooms": "Aucune pièce n’a de chauffage.",
+      "rate": "La pièce met environ {{minutes}} minutes pour 1 °C.",
+      "rate_unknown": "La vitesse de chauffe s’affichera ici dès que la pièce se sera réchauffée trois fois après une consigne plus élevée (jusqu’ici {{count}}).",
+      "preheat": "Pour avoir {{target}} à {{time}}, le chauffage devrait commencer vers {{start}}.",
+      "window": "Chauffé {{duration}} avec une fenêtre ouverte, {{times}} fois.",
+      "window_none": "Pas de chauffage avec une fenêtre ouverte.",
+      "window_hint": "Les 10 premières minutes après l’ouverture ne comptent pas.",
+      "hours_minutes": "{{hours}} h {{minutes}} min",
+      "minutes": "{{minutes}} min",
+      "no_window": "Pas de contact de fenêtre dans la pièce."
+    },
     "homekit": {
       "page_title": "HomeKit",
       "hero_subtitle": "Proposez des appareils à Apple Home via le protocole HomeKit classique. Contrairement à Matter, cela ne nécessite aucun hub Apple Home.",
