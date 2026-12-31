@@ -1,3 +1,4 @@
+import "@/index.css";
 import {page, userEvent} from "vitest/browser";
 import {http, HttpResponse} from "msw";
 import {afterEach, beforeEach, describe, expect, it} from "vitest";
@@ -45,6 +46,17 @@ describe("HomePage", () => {
         await expect.element(page.getByText("75 %, bitte lüften")).toBeInTheDocument();
         await userEvent.click(page.getByRole("link", {name: "Bad"}));
         await expect.element(page.getByTestId("address")).toHaveTextContent("/rooms/Bad");
+    });
+
+    it("keeps a date and a long name beside each other", async () => {
+        show(aHome([aDevice("w", "WDS", {name: "Fenster im Wohnzimmer zur Straße", states: {isOpen: false}, changed: "2025-03-14T08:00:00Z"})]));
+        const date = page.getByText("14.03.2025");
+        await expect.element(date).toBeInTheDocument();
+        const text = page.getByRole("listitem").getByText(/Fenster im Wohnzimmer/);
+        // The box of the date can be narrower than what is written in it.
+        const written = document.createRange();
+        written.selectNodeContents(date.element());
+        expect(written.getBoundingClientRect().right).toBeLessThan(text.element().getBoundingClientRect().left);
     });
 
     it("sends several taps on plus as one temperature", async () => {
