@@ -128,14 +128,18 @@ jobs:
           node-version: 26
           cache: pnpm
           cache-dependency-path: mobile/pnpm-lock.yaml
-      # The mobile gate is dependency-resolution only: it verifies the bumped
-      # lockfile is consistent and installable. A stricter `tsc --noEmit` /
-      # `expo install --check` is intentionally omitted because both are already
-      # red on main for pre-existing reasons (an Expo SDK 54 project carrying
-      # some SDK 55 packages, plus a long-standing Colors.ts type error).
       - name: Install dependencies
         working-directory: mobile
         run: pnpm install --frozen-lockfile
+      - name: Lint
+        working-directory: mobile
+        run: pnpm exec eslint . --max-warnings 0
+      - name: Types
+        working-directory: mobile
+        run: pnpm exec tsc --noEmit
+      - name: Tests
+        working-directory: mobile
+        run: pnpm exec jest --ci
 
   firmware:
     name: firmware
