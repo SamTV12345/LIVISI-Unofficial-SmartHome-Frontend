@@ -25,12 +25,13 @@ use livisi_postgres::{
     PostgresAssetsRepository, PostgresDeviceKeysRepository, PostgresExposureStore,
     PostgresHistoryStore, PostgresNotificationStore, PostgresPluginTextsRepository,
     PostgresReceiverKey, PostgresSettingsRepository, PostgresShcStore, PostgresSnapshotRepository,
-    PostgresUnrecognizedEvents,
+    PostgresUnrecognizedEvents, PostgresWatchdogStore,
 };
 use livisi_restore::RestoreService;
 use livisi_sentry::application::SentryService;
 use livisi_shc::{ShcClient, ShcController};
 use livisi_snapshots::{ConfigStore, Snapshots};
+use livisi_watchdog::WatchdogService;
 use serde_json::Value;
 use tokio::sync::mpsc;
 
@@ -49,7 +50,7 @@ use crate::web::health::shutdown_signal;
 use crate::web::plugin_texts::PluginTextStore;
 use crate::web::ui::{AssetSource, AssetStore};
 use crate::web::ws::LiveFeed;
-use crate::{bridge_watch, history, ingest, web};
+use crate::{bridge_watch, history, ingest, watchdog, web};
 
 /// What the web layer needs, handed to every request.
 #[derive(Clone)]
@@ -62,6 +63,7 @@ pub(crate) struct AppState {
     pub bus: Arc<EventBus>,
     pub sentry: Arc<SentryService>,
     pub notifications: Arc<NotificationService>,
+    pub watchdog: Arc<WatchdogService>,
     pub scenario_messages: ScenarioMessages,
     pub live: LiveFeed,
     pub exposure: Arc<ExposureService>,
@@ -372,7 +374,7 @@ impl Application {
             None => None,
         };
         let snapshots = Snapshots::new(
-            Arc::new(PostgresSnapshotRepository::new(database).await?),
+            Arc::new(PostgresSnapshotRepository::new(database.clone()).await?),
             Arc::new(HomeConfig(state)),
         );
 
@@ -434,6 +436,22 @@ impl Application {
             );
         }
 
+        let watchdog = Arc::new(
+            WatchdogService::new(
+                Arc::new(watchdog::Home(home.clone())),
+                Arc::new(watchdog::Messages {
+                    notifications: notifications.clone(),
+                    bus: bus.clone(),
+                }),
+                Arc::new(PostgresWatchdogStore::new(database).await?),
+            )
+            .await?,
+        );
+        // From a file or a snapshot there is no controller that could be silent.
+        if args.file.is_none() && !args.restore {
+            watchdog::spawn(watchdog.clone());
+        }
+
         spawn_daily_refresh(args.restore, home.clone(), published.clone());
 
         let home_of_messages = home.clone();
@@ -443,6 +461,7 @@ impl Application {
             history,
             bus,
             sentry,
+            watchdog,
             scenario_messages: ScenarioMessages::new(home_of_messages, notifications.clone()),
             notifications,
             live,

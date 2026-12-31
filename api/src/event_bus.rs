@@ -25,6 +25,7 @@ pub const NOTIFY_ON_CONTACT_CHANGED: &str = "alerting.notify_on_contact_changed"
 pub const NOTIFY_ON_BATTERY_LOW: &str = "alerting.notify_on_battery_low";
 pub const NOTIFY_ON_SMOKE_ALARM: &str = "alerting.notify_on_smoke_alarm";
 pub const NOTIFY_ON_BRIDGE_STOPPED: &str = "alerting.notify_on_bridge_stopped";
+pub const TELL_GATEWAY_MESSAGE: &str = "alerting.tell_gateway_message";
 pub const SEND_MESSAGE: &str = "notifications.send";
 pub const SAVE_ON_CONFIG_REFRESHED: &str = "snapshots.save_on_config_refreshed";
 
@@ -33,6 +34,7 @@ const BATTERY_LOW: &str = "registry.battery_low";
 const SMOKE_ALARM_RAISED: &str = "registry.smoke_alarm_raised";
 const CONFIG_REFRESHED: &str = "registry.config_refreshed";
 const BRIDGE_STOPPED: &str = "gateway.bridge_stopped";
+const GATEWAY_MESSAGE: &str = "gateway.message";
 const MESSAGE_DUE: &str = "notifications.message_due";
 
 /// Wraps an event so that the bus can carry it under `$name`.
@@ -105,6 +107,14 @@ on_the_bus!(
     sentry::BridgeStopped,
     BRIDGE_STOPPED,
     |e: &sentry::BridgeStopped| e.bridge.clone()
+);
+
+// Said by the watchdog, in words already.
+on_the_bus!(
+    GatewayMessage,
+    sentry::GatewayMessage,
+    GATEWAY_MESSAGE,
+    |_: &sentry::GatewayMessage| "gateway".to_string()
 );
 
 // Queued by the notifications for themselves, so that a failed one is tried again.
@@ -196,7 +206,18 @@ pub fn subscribe_sentry(bus: &EventBus, sentry: Arc<SentryService>) {
     });
     always_notify_on::<HeardBatteryLow>(bus, NOTIFY_ON_BATTERY_LOW, sentry.clone(), |e| e.0.into());
     always_notify_on::<HeardSmokeAlarm>(bus, NOTIFY_ON_SMOKE_ALARM, sentry.clone(), |e| e.0.into());
-    always_notify_on::<BridgeStopped>(bus, NOTIFY_ON_BRIDGE_STOPPED, sentry, |e| e.0.into());
+    always_notify_on::<BridgeStopped>(bus, NOTIFY_ON_BRIDGE_STOPPED, sentry.clone(), |e| {
+        e.0.into()
+    });
+    bus.subscribe::<GatewayMessage, _, _>(TELL_GATEWAY_MESSAGE, move |event, _| {
+        let sentry = sentry.clone();
+        async move {
+            sentry
+                .notify_unarmed(&event.0.into())
+                .await
+                .map_err(handler_error)
+        }
+    });
 }
 
 fn handler_error(error: SendError) -> HandlerError {

@@ -98,6 +98,7 @@ const SettingsPageContent = () => {
             {key: "email", to: "/settings/email"},
             {key: "notifications", to: "/settings/notifications"},
             {key: "monitoring", to: "/settings/sentry"},
+            {key: "watchdog", to: "/settings/watchdog"},
             {key: "services", to: "/services"}
         ],
         controller: [

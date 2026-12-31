@@ -57,10 +57,16 @@ impl SentryService {
     /// Notifies whichever contacts are watched. The choice of contacts says nothing about smoke, a
     /// low battery or the gateway itself.
     pub async fn notify_always(&self, alert: &SentryAlert) -> Result<(), SendError> {
-        let settings = self.settings();
-        if !settings.enabled {
+        if !self.settings().enabled {
             return Ok(());
         }
+        self.notify_unarmed(alert).await
+    }
+
+    /// Notifies also while sentry mode is off, if there is a way to: for what is wrong with the
+    /// home at any time.
+    pub async fn notify_unarmed(&self, alert: &SentryAlert) -> Result<(), SendError> {
+        let settings = self.settings();
         if let Err(err) = settings.validate_for_send() {
             log::warn!(
                 "Skipping sentry notification because provider configuration is invalid: {}",
@@ -189,6 +195,17 @@ mod tests {
         let (service, notifier) = self::service(SentrySettings::default()).await;
         service.notify_always(&alert("")).await.unwrap();
         assert!(notifier.0.lock().unwrap().is_empty(), "sentry mode is off");
+    }
+
+    #[tokio::test]
+    async fn trouble_with_the_home_is_told_also_while_sentry_mode_is_off() {
+        let mut settings = enabled(&[]);
+        settings.enabled = false;
+        let (service, notifier) = service(settings).await;
+        service.notify_unarmed(&alert("")).await.unwrap();
+        assert_eq!(notifier.0.lock().unwrap().len(), 1);
+        let (service, _) = self::service(SentrySettings::default()).await;
+        assert!(service.notify_unarmed(&alert("")).await.is_ok());
     }
 
     #[tokio::test]

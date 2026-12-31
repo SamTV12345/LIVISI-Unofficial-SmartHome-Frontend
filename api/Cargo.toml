@@ -11,6 +11,7 @@ members = [
     "crates/livisi-matter",
     "crates/livisi-mqtt",
     "crates/livisi-snapshots",
+    "crates/livisi-watchdog",
     "crates/livisi-restore",
     "crates/livisi-postgres",
     "crates/livisi-notifiers",
@@ -44,6 +45,7 @@ livisi-history = { path = "crates/livisi-history" }
 livisi-home = { path = "crates/livisi-home" }
 livisi-shc = { path = "crates/livisi-shc" }
 livisi-shc-mode = { path = "crates/livisi-shc-mode" }
+livisi-watchdog = { path = "crates/livisi-watchdog" }
 livisi-snapshots = { path = "crates/livisi-snapshots" }
 livisi-radio = { path = "crates/livisi-radio" }
 getrandom = "0.4"

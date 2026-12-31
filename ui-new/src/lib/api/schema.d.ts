@@ -916,6 +916,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/watchdog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_watchdog_doc"];
+        put: operations["put_watchdog_doc"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1397,6 +1413,18 @@ export interface components {
             text: string;
             title: string;
         };
+        TroubleDoc: {
+            /** @description Id of the device; empty for the controller. */
+            device: string;
+            kind: components["schemas"]["TroubleKindDoc"];
+            name: string;
+            room?: string | null;
+            since: string;
+            /** @description Whether it lasted long enough for a message. */
+            told: boolean;
+        };
+        /** @enum {string} */
+        TroubleKindDoc: "controller" | "device" | "heating";
         /** @description An event of the controller the gateway has no type for. */
         UnrecognizedEventDoc: {
             eventType?: string | null;
@@ -1411,6 +1439,22 @@ export interface components {
         };
         UsbStorageDoc: {
             external_storage: boolean;
+        };
+        WatchdogDoc: {
+            settings: components["schemas"]["WatchdogSettingsDoc"];
+            troubles: components["schemas"]["TroubleDoc"][];
+        };
+        WatchdogSettingsDoc: {
+            /** @description Whether the controller answers. */
+            controller: boolean;
+            /** @description Whether the controller reaches the devices. */
+            devices: boolean;
+            /** @description Whether a room gets warm when it should. */
+            heating: boolean;
+            push: boolean;
+            /** @description Through the provider of sentry mode, whether or not that is armed. */
+            sentry: boolean;
+            sms: boolean;
         };
         WebhookProviderConfigDoc: {
             bearer_token: string;
@@ -3359,6 +3403,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UsbStorageDoc"];
+                };
+            };
+        };
+    };
+    get_watchdog_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What does not work right now, and what is watched */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchdogDoc"];
+                };
+            };
+        };
+    };
+    put_watchdog_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WatchdogSettingsDoc"];
+            };
+        };
+        responses: {
+            /** @description The settings are kept */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchdogDoc"];
                 };
             };
         };

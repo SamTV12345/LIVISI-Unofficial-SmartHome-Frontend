@@ -2105,6 +2105,50 @@
           }
         }
       }
+    },
+    "/watchdog": {
+      "get": {
+        "tags": [],
+        "operationId": "get_watchdog_doc",
+        "responses": {
+          "200": {
+            "description": "What does not work right now, and what is watched",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchdogDoc"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [],
+        "operationId": "put_watchdog_doc",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WatchdogSettingsDoc"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The settings are kept",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchdogDoc"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3810,6 +3854,49 @@
           }
         }
       },
+      "TroubleDoc": {
+        "type": "object",
+        "required": [
+          "kind",
+          "device",
+          "name",
+          "since",
+          "told"
+        ],
+        "properties": {
+          "device": {
+            "type": "string",
+            "description": "Id of the device; empty for the controller."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/TroubleKindDoc"
+          },
+          "name": {
+            "type": "string"
+          },
+          "room": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "since": {
+            "type": "string"
+          },
+          "told": {
+            "type": "boolean",
+            "description": "Whether it lasted long enough for a message."
+          }
+        }
+      },
+      "TroubleKindDoc": {
+        "type": "string",
+        "enum": [
+          "controller",
+          "device",
+          "heating"
+        ]
+      },
       "UnrecognizedEventDoc": {
         "type": "object",
         "description": "An event of the controller the gateway has no type for.",
@@ -3855,6 +3942,59 @@
         ],
         "properties": {
           "external_storage": {
+            "type": "boolean"
+          }
+        }
+      },
+      "WatchdogDoc": {
+        "type": "object",
+        "required": [
+          "settings",
+          "troubles"
+        ],
+        "properties": {
+          "settings": {
+            "$ref": "#/components/schemas/WatchdogSettingsDoc"
+          },
+          "troubles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TroubleDoc"
+            }
+          }
+        }
+      },
+      "WatchdogSettingsDoc": {
+        "type": "object",
+        "required": [
+          "controller",
+          "devices",
+          "heating",
+          "push",
+          "sms",
+          "sentry"
+        ],
+        "properties": {
+          "controller": {
+            "type": "boolean",
+            "description": "Whether the controller answers."
+          },
+          "devices": {
+            "type": "boolean",
+            "description": "Whether the controller reaches the devices."
+          },
+          "heating": {
+            "type": "boolean",
+            "description": "Whether a room gets warm when it should."
+          },
+          "push": {
+            "type": "boolean"
+          },
+          "sentry": {
+            "type": "boolean",
+            "description": "Through the provider of sentry mode, whether or not that is armed."
+          },
+          "sms": {
             "type": "boolean"
           }
         }

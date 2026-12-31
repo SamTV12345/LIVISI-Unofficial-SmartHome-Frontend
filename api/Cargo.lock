@@ -173,6 +173,7 @@ dependencies = [
  "livisi-shc-mock",
  "livisi-shc-mode",
  "livisi-snapshots",
+ "livisi-watchdog",
  "log",
  "path-clean",
  "regex",
@@ -2559,6 +2560,7 @@ dependencies = [
  "livisi-sentry",
  "livisi-shc-mode",
  "livisi-snapshots",
+ "livisi-watchdog",
  "serde_json",
  "tokio",
  "tokio-postgres",
@@ -2641,6 +2643,18 @@ version = "0.1.0"
 dependencies = [
  "async-trait",
  "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "livisi-watchdog"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "chrono",
+ "futures",
+ "log",
+ "serde",
  "tokio",
 ]
 

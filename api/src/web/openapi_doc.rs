@@ -842,6 +842,61 @@ pub struct ExposureSwitchDoc {
 }
 
 #[derive(Serialize, Deserialize, ToSchema)]
+pub struct WatchdogSettingsDoc {
+    /// Whether the controller answers.
+    pub controller: bool,
+    /// Whether the controller reaches the devices.
+    pub devices: bool,
+    /// Whether a room gets warm when it should.
+    pub heating: bool,
+    pub push: bool,
+    pub sms: bool,
+    /// Through the provider of sentry mode, whether or not that is armed.
+    pub sentry: bool,
+}
+
+#[derive(Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum TroubleKindDoc {
+    Controller,
+    Device,
+    Heating,
+}
+
+#[derive(Serialize, Deserialize, ToSchema)]
+pub struct TroubleDoc {
+    pub kind: TroubleKindDoc,
+    /// Id of the device; empty for the controller.
+    pub device: String,
+    pub name: String,
+    pub room: Option<String>,
+    pub since: String,
+    /// Whether it lasted long enough for a message.
+    pub told: bool,
+}
+
+#[derive(Serialize, Deserialize, ToSchema)]
+pub struct WatchdogDoc {
+    pub settings: WatchdogSettingsDoc,
+    pub troubles: Vec<TroubleDoc>,
+}
+
+#[utoipa::path(
+    get,
+    path = "/watchdog",
+    responses((status = 200, description = "What does not work right now, and what is watched", body = WatchdogDoc))
+)]
+fn get_watchdog_doc() {}
+
+#[utoipa::path(
+    put,
+    path = "/watchdog",
+    request_body = WatchdogSettingsDoc,
+    responses((status = 200, description = "The settings are kept", body = WatchdogDoc))
+)]
+fn put_watchdog_doc() {}
+
+#[derive(Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct MqttDoc {
     /// Empty while there is none.
@@ -1300,6 +1355,8 @@ fn get_local_tokens_doc() {}
         get_email_test_doc,
         get_sentry_settings_doc,
         get_restore_doc,
+        get_watchdog_doc,
+        put_watchdog_doc,
         start_restore_doc,
         stop_restore_doc,
         get_receiver_doc,
@@ -1385,6 +1442,10 @@ fn get_local_tokens_doc() {}
             CapabilityHistoryDoc,
             LocationDoc,
             LocalTokenDoc,
+            WatchdogDoc,
+            WatchdogSettingsDoc,
+            TroubleDoc,
+            TroubleKindDoc,
             EmailSettingsDoc,
             HomeSetupDoc,
             HomeSetupConfigDoc,
