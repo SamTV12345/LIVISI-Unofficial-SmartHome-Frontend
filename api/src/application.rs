@@ -15,7 +15,7 @@ use axum::extract::connect_info::IntoMakeServiceWithConnectInfo;
 use livisi_events::{EventBus, EventBusConfig, ProcessorHandle};
 use livisi_exposure::application::{ExposureService, ProtocolStore};
 use livisi_exposure::domain::Protocol;
-use livisi_history::HistoryService;
+use livisi_history::{EnergyHistory, HistoryService};
 use livisi_home::application::{Controller, HomeEvents, HomeService, HomeState};
 use livisi_home::domain::Home;
 use livisi_infrastructure::Database;
@@ -52,7 +52,7 @@ use crate::web::health::shutdown_signal;
 use crate::web::plugin_texts::PluginTextStore;
 use crate::web::ui::{AssetSource, AssetStore};
 use crate::web::ws::LiveFeed;
-use crate::{bridge_watch, history, ingest, rules, watchdog, web};
+use crate::{bridge_watch, energy, history, ingest, rules, watchdog, web};
 
 /// What the web layer needs, handed to every request.
 #[derive(Clone)]
@@ -62,6 +62,7 @@ pub(crate) struct AppState {
     pub mode: Mode,
     pub home: HomeService,
     pub history: HistoryService,
+    pub energy: EnergyHistory,
     pub rules: Arc<RulesService>,
     pub bus: Arc<EventBus>,
     pub sentry: Arc<SentryService>,
@@ -280,8 +281,9 @@ impl Application {
         // Contexts, each behind its ports
         let state = HomeState::new();
         let home = HomeService::new(controller, state.clone());
-        let history =
-            HistoryService::new(Arc::new(PostgresHistoryStore::new(database.clone()).await?));
+        let history_store = Arc::new(PostgresHistoryStore::new(database.clone()).await?);
+        let history = HistoryService::new(history_store.clone());
+        let energy_history = EnergyHistory::new(history_store);
         let sentry = Arc::new(
             SentryService::new(
                 Arc::new(PostgresSettingsRepository::new(database.clone()).await?),
@@ -419,6 +421,9 @@ impl Application {
         subscribe_snapshots(&bus, snapshots.clone());
         let has_records = settings.mode == Mode::Proxy;
         history::subscribe(&bus, history.clone(), home.clone(), has_records);
+        if has_records {
+            energy::subscribe(&bus, energy_history.clone(), home.clone());
+        }
         let processor = bus.spawn_processor();
 
         for (protocol, name, _) in bridges {
@@ -487,6 +492,7 @@ impl Application {
             mode: settings.mode,
             home,
             history,
+            energy: energy_history,
             bus,
             rules,
             sentry,
