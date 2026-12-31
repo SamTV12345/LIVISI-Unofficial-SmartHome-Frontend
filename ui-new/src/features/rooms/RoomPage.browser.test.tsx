@@ -35,7 +35,7 @@ describe("RoomPage", () => {
             return HttpResponse.json([]);
         }));
         worker.use(http.get("/heating-report", () => HttpResponse.json([
-            {location: "Bad", name: "Bad", minutesPerDegree: 24.6, usualStart: 17, warmUps: 9, hasWindows: true, windowMinutes: 95, windowTimes: 4}
+            {location: "Bad", name: "Bad", minutesPerDegree: 24.6, usualStart: 17, warmUps: 9, hasWindows: true, windowMinutes: 95, windowTimes: 4, preheat: true, preheatedAt: "2026-12-31T04:10:00Z"}
         ])));
     });
 

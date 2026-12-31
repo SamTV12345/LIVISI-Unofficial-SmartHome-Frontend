@@ -25,9 +25,11 @@ use livisi_outside::Internet;
 use livisi_postgres::{
     PostgresAssetsRepository, PostgresDeviceKeysRepository, PostgresExposureStore,
     PostgresHistoryStore, PostgresNotificationStore, PostgresPluginTextsRepository,
-    PostgresReceiverKey, PostgresRulesStore, PostgresSettingsRepository, PostgresShcStore,
-    PostgresSnapshotRepository, PostgresUnrecognizedEvents, PostgresWatchdogStore,
+    PostgresPreheatStore, PostgresReceiverKey, PostgresRulesStore, PostgresSettingsRepository,
+    PostgresShcStore, PostgresSnapshotRepository, PostgresUnrecognizedEvents,
+    PostgresWatchdogStore,
 };
+use livisi_preheat::PreheatService;
 use livisi_restore::RestoreService;
 use livisi_rules::RulesService;
 use livisi_sentry::application::SentryService;
@@ -52,7 +54,7 @@ use crate::web::health::shutdown_signal;
 use crate::web::plugin_texts::PluginTextStore;
 use crate::web::ui::{AssetSource, AssetStore};
 use crate::web::ws::LiveFeed;
-use crate::{bridge_watch, history, ingest, rules, watchdog, web};
+use crate::{bridge_watch, history, ingest, preheat, rules, watchdog, web};
 
 /// What the web layer needs, handed to every request.
 #[derive(Clone)]
@@ -63,6 +65,7 @@ pub(crate) struct AppState {
     pub home: HomeService,
     pub history: HistoryService,
     pub rules: Arc<RulesService>,
+    pub preheat: Arc<PreheatService>,
     pub bus: Arc<EventBus>,
     pub sentry: Arc<SentryService>,
     pub notifications: Arc<NotificationService>,
@@ -323,6 +326,17 @@ impl Application {
             )
             .await?,
         );
+        let preheat = Arc::new(
+            PreheatService::new(
+                Arc::new(preheat::Rooms {
+                    home: home.clone(),
+                    history: history.clone(),
+                    access: access.clone(),
+                }),
+                Arc::new(PostgresPreheatStore::new(database.clone()).await?),
+            )
+            .await?,
+        );
         let exposure = Arc::new(ExposureService::new(
             access,
             Arc::new(changes.clone()),
@@ -480,6 +494,7 @@ impl Application {
         }
 
         rules::spawn(rules.clone());
+        preheat::spawn(preheat.clone());
         spawn_daily_refresh(args.restore, home.clone(), published.clone());
 
         let home_of_messages = home.clone();
@@ -489,6 +504,7 @@ impl Application {
             history,
             bus,
             rules,
+            preheat,
             sentry,
             watchdog,
             scenario_messages: ScenarioMessages::new(home_of_messages, notifications.clone()),

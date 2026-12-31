@@ -150,6 +150,7 @@ dependencies = [
  "axum",
  "base64 0.23.1",
  "chrono",
+ "chrono-tz",
  "clap",
  "env_logger",
  "getrandom 0.4.1",
@@ -167,6 +168,7 @@ dependencies = [
  "livisi-notifiers",
  "livisi-outside",
  "livisi-postgres",
+ "livisi-preheat",
  "livisi-radio",
  "livisi-restore",
  "livisi-rules",
@@ -2583,6 +2585,7 @@ dependencies = [
  "livisi-history",
  "livisi-infrastructure",
  "livisi-notifications",
+ "livisi-preheat",
  "livisi-rules",
  "livisi-sentry",
  "livisi-shc-mode",
@@ -2591,6 +2594,19 @@ dependencies = [
  "serde_json",
  "tokio",
  "tokio-postgres",
+]
+
+[[package]]
+name = "livisi-preheat"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "chrono",
+ "chrono-tz",
+ "futures",
+ "log",
+ "serde",
+ "tokio",
 ]
 
 [[package]]

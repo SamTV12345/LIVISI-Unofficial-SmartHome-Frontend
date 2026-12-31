@@ -44,3 +44,19 @@ the UI compares all rooms.
   controller has not turned the heating down (`windowReductionActive`). The first ten minutes of each time do not count.
 
 The calculation is in `api/crates/livisi-history/src/heating.rs`.
+
+### Heating early enough
+
+The page of a room has a switch for it, off at first (`PUT /heating-report/{location}/preheat` with `{"enabled": true}`).
+Every minute the gateway then looks at the next change of the room's plan. If that is a raise, and the time until then is
+no longer than the room needs for it, it sets the target now. How long the room needs is the minutes for 1 °C times the
+degrees that are missing at this moment, at most four hours.
+
+- The plan on the controller stays as it is. Without the gateway everything goes on as planned.
+- It begins once for each change. Whoever turns the heating down again is not overruled until the plan does it.
+- It does not begin with a window open, nor while a thermostat of the room is on manual.
+- Only the very next change counts, so it never begins before the change that comes before the raise.
+- A plan for every other week is left alone, as only the controller knows which week it is.
+- The times of the plan are taken as German time.
+
+The decision is in `api/crates/livisi-preheat/src/domain.rs`, reading the plans in `api/src/preheat.rs`.

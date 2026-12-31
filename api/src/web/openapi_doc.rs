@@ -1305,6 +1305,15 @@ pub struct HeatingReportDoc {
     /// How long it was heated with a window open, without the first ten minutes of each time.
     pub window_minutes: i64,
     pub window_times: u32,
+    /// Whether the heating begins early enough to be warm when the plan says so.
+    pub preheat: bool,
+    /// When it did so last.
+    pub preheated_at: Option<DateTime<Utc>>,
+}
+
+#[derive(Serialize, Deserialize, ToSchema)]
+pub struct PreheatDoc {
+    pub enabled: bool,
 }
 
 #[utoipa::path(
@@ -1314,6 +1323,15 @@ pub struct HeatingReportDoc {
     responses((status = 200, description = "What the history says about the heating, by room", body = Vec<HeatingReportDoc>), (status = 400, description = "Not a number of days"))
 )]
 fn get_heating_report_doc() {}
+
+#[utoipa::path(
+    put,
+    path = "/heating-report/{location}/preheat",
+    params(("location" = String, Path, description = "Id of the room")),
+    request_body = PreheatDoc,
+    responses((status = 200, description = "The room is heated early, or not any more", body = PreheatDoc), (status = 404, description = "No such room with a heating"))
+)]
+fn put_preheat_doc() {}
 
 #[derive(Serialize, Deserialize, ToSchema)]
 pub struct HistoryPointDoc {
@@ -1551,6 +1569,7 @@ fn get_local_tokens_doc() {}
         get_capability_history_doc,
         get_history_doc,
         get_heating_report_doc,
+        put_preheat_doc,
         get_local_tokens_doc
     ),
     components(
@@ -1560,6 +1579,7 @@ fn get_local_tokens_doc() {}
             EnergyPointDoc,
             HistoryPointDoc,
             HeatingReportDoc,
+            PreheatDoc,
             MessageTriggerDoc,
             MessageDoc,
             PushDeviceDoc,

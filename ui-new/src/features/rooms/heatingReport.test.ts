@@ -2,7 +2,7 @@ import {describe, expect, it} from "vitest";
 import type {HeatingToday} from "@/features/automation/heatingToday";
 import {preheatsOf, type HeatingReport} from "@/features/rooms/heatingReport";
 
-const report: HeatingReport = {location: "bad", name: "Bad", minutesPerDegree: 20, usualStart: 17, warmUps: 5, hasWindows: true, windowMinutes: 0, windowTimes: 0};
+const report: HeatingReport = {location: "bad", name: "Bad", minutesPerDegree: 20, usualStart: 17, warmUps: 5, hasWindows: true, windowMinutes: 0, windowTimes: 0, preheat: false};
 const plan = (...segments: [number, number, number][]) =>
     ({segments: segments.map(([startMinutes, endMinutes, temperature]) => ({startMinutes, endMinutes, temperature}))}) as unknown as HeatingToday;
 

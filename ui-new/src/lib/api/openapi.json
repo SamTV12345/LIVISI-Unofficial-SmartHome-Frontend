@@ -827,6 +827,48 @@
         }
       }
     },
+    "/heating-report/{location}/preheat": {
+      "put": {
+        "tags": [],
+        "operationId": "put_preheat_doc",
+        "parameters": [
+          {
+            "name": "location",
+            "in": "path",
+            "description": "Id of the room",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreheatDoc"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The room is heated early, or not any more",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreheatDoc"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such room with a heating"
+          }
+        }
+      }
+    },
     "/history": {
       "get": {
         "tags": [],
@@ -2852,7 +2894,8 @@
           "warmUps",
           "hasWindows",
           "windowMinutes",
-          "windowTimes"
+          "windowTimes",
+          "preheat"
         ],
         "properties": {
           "hasWindows": {
@@ -2872,6 +2915,18 @@
           },
           "name": {
             "type": "string"
+          },
+          "preheat": {
+            "type": "boolean",
+            "description": "Whether the heating begins early enough to be warm when the plan says so."
+          },
+          "preheatedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When it did so last."
           },
           "usualStart": {
             "type": [
@@ -3530,6 +3585,17 @@
           },
           "type": {
             "type": "string"
+          }
+        }
+      },
+      "PreheatDoc": {
+        "type": "object",
+        "required": [
+          "enabled"
+        ],
+        "properties": {
+          "enabled": {
+            "type": "boolean"
           }
         }
       },
