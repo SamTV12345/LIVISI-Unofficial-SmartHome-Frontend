@@ -158,3 +158,94 @@ async fn the_heating_report_knows_the_rooms_and_heating_with_an_open_window() {
         .await;
     assert_eq!(gateway.status_of("/heating-report?days=0").await, 400);
 }
+
+#[tokio::test]
+async fn a_room_is_heated_early_enough_for_its_plan() {
+    const TARGET: &str = "4792d8a152b64f92a7ad7457422e4fd7";
+    const CLIMATE: &str = "c24b35a83a984bafba40ea344608ccb5";
+    const THERMOSTAT: &str = "0a3c2707bbcf4163b4715d104bc3d9f2";
+    const ROOM: &str = "bd3ecc329f3d4bff8d123ac010fa2649";
+    const DAY: i64 = 1440;
+    let gateway = Gateway::start().await;
+    gateway.wait_for_socket().await;
+    // Three days on which four degrees took an hour, and a cold room now.
+    for day in [3, 2, 1] {
+        for (capability, minutes, properties) in [
+            (CLIMATE, day * DAY + 300, json!({"temperature": 17})),
+            (TARGET, day * DAY + 300, json!({"setpointTemperature": 17})),
+            (TARGET, day * DAY + 200, json!({"setpointTemperature": 21})),
+            (CLIMATE, day * DAY + 140, json!({"temperature": 21})),
+        ] {
+            let event = state_changed(capability, minutes, properties);
+            gateway.mock.push_event(event);
+        }
+    }
+    for (capability, properties) in [
+        (TARGET, json!({"setpointTemperature": 17})),
+        (CLIMATE, json!({"temperature": 17})),
+    ] {
+        let event = state_changed(capability, 30, properties);
+        gateway.mock.push_event(event);
+    }
+    let room = |report: &Value| {
+        let rooms = report.as_array().unwrap();
+        let found = rooms.iter().find(|room| room["location"] == ROOM);
+        found.unwrap().clone()
+    };
+    gateway
+        .eventually("/heating-report", |report| {
+            room(report)["minutesPerDegree"] == 15.0
+        })
+        .await;
+
+    let plan = |minutes: i64| {
+        let time = (Utc::now() + Duration::minutes(minutes))
+            .with_timezone(&chrono_tz::Europe::Berlin)
+            .format("%H:%M:00")
+            .to_string();
+        json!({
+            "id": "aa11", "name": "Plan", "created": "2026-01-01T00:00:00Z", "modified": "2026-01-01T00:00:00Z",
+            "rules": [{
+                "id": "bb22", "constraints": [],
+                "triggers": [{"type": "Custom", "subtype": "WeeklyTrigger", "namespace": "core.RWE", "source": "/capability/calendar",
+                    "properties": {"dayOfWeek": 127, "recurrenceInterval": 1, "startTime": time}}],
+                "actions": [{"id": "cc33", "type": "SetState", "namespace": "core.RWE", "target": format!("/capability/{TARGET}"),
+                    "params": {"setpointTemperature": {"type": "Constant", "value": 21}}}]
+            }]
+        })
+    };
+    let created = gateway.post("/interaction", plan(30)).await;
+    assert!(created.0 < 300, "{created:?}");
+    let path = format!("/heating-report/{ROOM}/preheat");
+    let on = json!({"enabled": true});
+    assert_ok(gateway.put(&path, on.clone()).await);
+    // The thermostat keeps what somebody set by hand.
+    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+    assert!(gateway.mock.requests_to("POST", "/action").is_empty());
+    let automatic = json!({"operationMode": "Auto"});
+    let event = state_changed(THERMOSTAT, 0, automatic);
+    gateway.mock.push_event(event);
+    let mode = |home: &Value| home.to_string().matches(r#""value":"Manu""#).count();
+    gateway.eventually("/api/all", |home| mode(home) == 0).await;
+    assert_ok(gateway.put(&path, on).await);
+    gateway
+        .eventually("/heating-report", |report| {
+            room(report)["preheatedAt"].is_string()
+        })
+        .await;
+    let [action] = &gateway.mock.requests_to("POST", "/action")[..] else {
+        panic!("one action");
+    };
+    let body = action.body.as_ref().unwrap();
+    assert_eq!(body["target"], format!("/capability/{TARGET}"));
+    assert_eq!(body["params"]["setpointTemperature"]["value"], 21.0);
+
+    assert_eq!(
+        room(&gateway.get("/heating-report").await.1)["preheat"],
+        true
+    );
+    let (status, _) = gateway
+        .put("/heating-report/nowhere/preheat", json!({"enabled": true}))
+        .await;
+    assert_eq!(status, 404);
+}

@@ -3,7 +3,8 @@ import {Link} from "react-router-dom";
 import {ModernSection} from "@/components/ui/ModernSurface";
 import {minutesToTimeInput} from "@/features/automation/heatingAutomation";
 import type {HeatingToday} from "@/features/automation/heatingToday";
-import {preheatsOf, useHeatingReport, type HeatingReport} from "@/features/rooms/heatingReport";
+import {Switch} from "@/components/ui/Switch";
+import {preheatsOf, useHeatingReport, usePreheatSwitch, type HeatingReport} from "@/features/rooms/heatingReport";
 import {formatDegrees} from "@/lib/format";
 
 /** What the report says about one room, in sentences. */
@@ -25,6 +26,22 @@ export const HeatingFacts = ({report}: {report: HeatingReport}) => {
     </>;
 };
 
+/** Lets the gateway begin early. It can be switched on before the room is known well enough. */
+const PreheatSwitch = ({report}: {report: HeatingReport}) => {
+    const {t, i18n} = useTranslation();
+    const [change, busy] = usePreheatSwitch(report.location);
+    return <div className="flex items-center gap-4 pt-2">
+        <span className="min-w-0 flex-1">
+            <span className="block font-semibold">{t("ui_new.heating_report.preheat_switch")}</span>
+            <span className="block text-sm text-ink-soft">{t(typeof report.minutesPerDegree === "number" ? "ui_new.heating_report.preheat_hint" : "ui_new.heating_report.preheat_waiting")}</span>
+            {report.preheatedAt && <span className="block text-sm text-ink-soft">
+                {t("ui_new.heating_report.preheated", {time: new Date(report.preheatedAt).toLocaleString(i18n.language, {dateStyle: "short", timeStyle: "short"})})}
+            </span>}
+        </span>
+        <Switch label={t("ui_new.heating_report.preheat_switch")} checked={report.preheat} disabled={busy} onChange={change}/>
+    </div>;
+};
+
 /** Comes in later; the room does not wait for it. */
 export const HeatingReportSection = ({room, plan}: {room: string | undefined, plan: HeatingToday | undefined}) => {
     const {t, i18n} = useTranslation();
@@ -40,6 +57,7 @@ export const HeatingReportSection = ({room, plan}: {room: string | undefined, pl
             {plan && preheatsOf(report, plan).map(({time, start, target}) => <p key={time}>
                 {t("ui_new.heating_report.preheat", {time: minutesToTimeInput(time), start: minutesToTimeInput(start), target: formatDegrees(target, i18n.language)})}
             </p>)}
+            <PreheatSwitch report={report}/>
         </div>
     </ModernSection>;
 };

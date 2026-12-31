@@ -9,6 +9,7 @@ members = [
     "crates/livisi-sentry",
     "crates/livisi-exposure",
     "crates/livisi-rules",
+    "crates/livisi-preheat",
     "crates/livisi-outside",
     "crates/livisi-matter",
     "crates/livisi-mqtt",
@@ -43,6 +44,7 @@ livisi-mqtt = { path = "crates/livisi-mqtt" }
 livisi-homekit = { path = "crates/livisi-homekit" }
 livisi-events = { path = "crates/livisi-events" }
 livisi-rules = { path = "crates/livisi-rules" }
+livisi-preheat = { path = "crates/livisi-preheat" }
 livisi-outside = { path = "crates/livisi-outside" }
 livisi-infrastructure = { path = "crates/livisi-infrastructure" }
 livisi-history = { path = "crates/livisi-history" }
@@ -74,6 +76,7 @@ regex = "1"
 utoipa = { version = "6.0.0", features = ["chrono"] }
 
 [dev-dependencies]
+chrono-tz = "0.10.4"
 tokio = { version = "1.52.3", features = ["test-util"] }
 toml = "1.2"
 livisi-shc-mock = { path = "crates/livisi-shc-mock" }

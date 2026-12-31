@@ -356,6 +356,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/heating-report/{location}/preheat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["put_preheat_doc"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/history": {
         parameters: {
             query?: never;
@@ -1184,6 +1200,13 @@ export interface components {
              */
             minutesPerDegree?: number | null;
             name: string;
+            /** @description Whether the heating begins early enough to be warm when the plan says so. */
+            preheat: boolean;
+            /**
+             * Format: date-time
+             * @description When it did so last.
+             */
+            preheatedAt?: string | null;
             /**
              * Format: double
              * @description How warm it usually is when the target is raised.
@@ -1364,6 +1387,9 @@ export interface components {
             room?: string | null;
             serialNo: string;
             type: string;
+        };
+        PreheatDoc: {
+            enabled: boolean;
         };
         ProductDoc: {
             config?: unknown;
@@ -2354,6 +2380,40 @@ export interface operations {
             };
             /** @description Not a number of days */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    put_preheat_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id of the room */
+                location: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreheatDoc"];
+            };
+        };
+        responses: {
+            /** @description The room is heated early, or not any more */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreheatDoc"];
+                };
+            };
+            /** @description No such room with a heating */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

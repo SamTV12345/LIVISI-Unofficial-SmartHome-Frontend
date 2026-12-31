@@ -30,6 +30,14 @@ test("heating with an open window shows up in the room and in the comparison", a
 
     await page.goto(`/ui/rooms/${room.location}`);
     await expect(page.getByText(/^Heated for 1 h 2\d min with a window open/)).toBeVisible();
+    const early = page.getByRole("switch", {name: "Heat early enough"});
+    await expect(page.getByText("Begins once it is known how fast the room gets warm.")).toBeVisible();
+    await early.click();
+    await expect(early).toBeChecked();
+    await page.reload();
+    await expect(early).toBeChecked();
+    await early.click();
+    await expect(early).not.toBeChecked();
     await page.getByRole("link", {name: "Compare all rooms"}).click();
     await expect(page.getByRole("listitem").filter({hasText: "Heated for"}).getByRole("link")).toHaveText(room.name);
     await expect(page.getByText(/^How fast the room gets warm is shown here once/).first()).toBeVisible();

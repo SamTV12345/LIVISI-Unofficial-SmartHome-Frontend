@@ -11,7 +11,7 @@ use crate::web::device_keys::{export_device_keys, get_device_keys, put_device_ke
 use crate::web::energy::get_energy_history;
 use crate::web::handlers::*;
 use crate::web::health::{liveness_probe, readiness_probe};
-use crate::web::heating::get_heating_report;
+use crate::web::heating::{get_heating_report, put_preheat};
 use crate::web::history::get_history;
 use crate::web::images::{delete_image, get_image, get_images_of_camera};
 use crate::web::mqtt::{get_mqtt, put_mqtt};
@@ -102,6 +102,7 @@ pub fn build(state: AppState) -> Router {
         )
         .route("/history", get(get_history))
         .route("/heating-report", get(get_heating_report))
+        .route("/heating-report/{location}/preheat", put(put_preheat))
         .route("/energy-history", get(get_energy_history))
         .route("/image", get(get_images_of_camera))
         .route("/image/{id}", get(get_image).delete(delete_image))

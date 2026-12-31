@@ -12,6 +12,7 @@ livisi-notifications = { path = "../livisi-notifications" }
 livisi-sentry = { path = "../livisi-sentry" }
 livisi-snapshots = { path = "../livisi-snapshots" }
 livisi-rules = { path = "../livisi-rules" }
+livisi-preheat = { path = "../livisi-preheat" }
 livisi-shc-mode = { path = "../livisi-shc-mode" }
 livisi-watchdog = { path = "../livisi-watchdog" }
 async-trait = "0.1"
