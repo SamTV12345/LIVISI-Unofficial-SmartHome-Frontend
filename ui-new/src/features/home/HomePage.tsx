@@ -46,7 +46,7 @@ const RecentChanges = ({devices}: {devices: Device[]}) => {
         <ol className="flex flex-col gap-3">
             {changes.map(({device, time}) => <li key={device.id}>
                 <Link to={deviceLink(device.id)} className="flex gap-3.5 hover:underline">
-                    <time dateTime={time} className="min-w-12 text-ink-soft tabular-nums">{formatTime(time)}</time>
+                    <time dateTime={time} className="min-w-12 shrink-0 text-ink-soft tabular-nums">{formatTime(time)}</time>
                     <span className="min-w-0">{device.config.name}: {statusText(device, t, i18n.language)}</span>
                 </Link>
             </li>)}
