@@ -21,6 +21,9 @@ use crate::web::notifications::{
 use crate::web::plugin_texts::get_message_templates;
 use crate::web::receiver::{get_receiver, pair_device};
 use crate::web::restore::{get_restore, start_restore, stop_restore};
+use crate::web::rules::{
+    call_webhook, delete_rule, get_rules, put_rule, put_rule_sources, run_rule,
+};
 use crate::web::ui::{get_images, get_resources, get_ui_file, index, root_redirect, ui_redirect};
 use crate::web::watchdog::{get_watchdog, put_watchdog};
 use crate::web::ws::start_connection;
@@ -49,6 +52,10 @@ pub fn build(state: AppState) -> Router {
         .route("/notifications/push/{device}", delete(forget_push))
         .route("/notifications/test", post(send_test))
         .route("/device-keys", get(get_device_keys).put(put_device_keys))
+        .route("/rules", get(get_rules))
+        .route("/rules/sources", put(put_rule_sources))
+        .route("/rules/{id}", put(put_rule).delete(delete_rule))
+        .route("/rules/{id}/run", post(run_rule))
         .route("/device-keys/export", get(export_device_keys))
         .route("/watchdog", get(get_watchdog).put(put_watchdog))
         .route("/mqtt/settings", get(get_mqtt).put(put_mqtt))
@@ -141,6 +148,7 @@ pub fn build(state: AppState) -> Router {
         .route("/health/live", get(liveness_probe))
         .route("/health/ready", get(readiness_probe))
         .route("/login", post(login))
+        .route("/hooks/{secret}", post(call_webhook))
         .route("/images/{*tail}", get(get_images))
         .route("/resources/{*tail}", get(get_resources))
         .route("/ui", get(ui_redirect))

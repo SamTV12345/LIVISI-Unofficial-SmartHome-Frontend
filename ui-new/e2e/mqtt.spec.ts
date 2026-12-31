@@ -26,6 +26,9 @@ test("a device is offered to a broker, switched from there and taken back", asyn
     const broker = await startBroker();
     const api = mock(request);
     await api.clear();
+    // A run before this one may have left the device selected.
+    await request.put(`/exposure/mqtt/${PLUG}`, {data: {selected: false}});
+    await request.put("/exposure/mqtt", {data: {enabled: false}});
     await page.goto("/ui/settings/mqtt");
     await page.getByRole("switch").click();
     await page.getByLabel("Address").fill("127.0.0.1");

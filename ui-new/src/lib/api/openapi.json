@@ -893,6 +893,34 @@
         }
       }
     },
+    "/hooks/{secret}": {
+      "post": {
+        "tags": [],
+        "operationId": "call_webhook_doc",
+        "parameters": [
+          {
+            "name": "secret",
+            "in": "path",
+            "description": "The secret of a rule with a webhook",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The rule was run"
+          },
+          "404": {
+            "description": "No such rule"
+          },
+          "502": {
+            "description": "Something did not work"
+          }
+        }
+      }
+    },
     "/image": {
       "get": {
         "tags": [],
@@ -1928,6 +1956,141 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/rules": {
+      "get": {
+        "tags": [],
+        "operationId": "get_rules_doc",
+        "responses": {
+          "200": {
+            "description": "The rules of the gateway and how they are doing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RulesDoc"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rules/sources": {
+      "put": {
+        "tags": [],
+        "operationId": "put_rule_sources_doc",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleSourcesDoc"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Kept"
+          },
+          "400": {
+            "description": "Not an address or not a zone"
+          }
+        }
+      }
+    },
+    "/rules/{id}": {
+      "put": {
+        "tags": [],
+        "operationId": "put_rule_doc",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the rule, chosen by the caller",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleDoc"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The rule as it is kept",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleDoc"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not complete"
+          }
+        }
+      },
+      "delete": {
+        "tags": [],
+        "operationId": "delete_rule_doc",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the rule",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed"
+          },
+          "404": {
+            "description": "No such rule"
+          }
+        }
+      }
+    },
+    "/rules/{id}/run": {
+      "post": {
+        "tags": [],
+        "operationId": "run_rule_doc",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the rule",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Everything was done"
+          },
+          "404": {
+            "description": "No such rule"
+          },
+          "502": {
+            "description": "Something did not work"
           }
         }
       }
@@ -3613,6 +3776,322 @@
           }
         }
       },
+      "RuleActionDoc": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "device",
+              "on",
+              "kind"
+            ],
+            "properties": {
+              "device": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "switch"
+                ]
+              },
+              "on": {
+                "type": "boolean"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "device",
+              "celsius",
+              "kind"
+            ],
+            "properties": {
+              "celsius": {
+                "type": "number",
+                "format": "float"
+              },
+              "device": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "temperature"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "kind"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "scenario"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "text",
+              "push",
+              "sms",
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "message"
+                ]
+              },
+              "push": {
+                "type": "boolean"
+              },
+              "sms": {
+                "type": "boolean"
+              },
+              "text": {
+                "type": "string"
+              }
+            }
+          }
+        ]
+      },
+      "RuleDoc": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "enabled",
+          "trigger",
+          "actions",
+          "afterwards"
+        ],
+        "properties": {
+          "actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RuleActionDoc"
+            },
+            "description": "When it begins to be so."
+          },
+          "afterwards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RuleActionDoc"
+            },
+            "description": "When it is over."
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "trigger": {
+            "$ref": "#/components/schemas/RuleTriggerDoc"
+          }
+        }
+      },
+      "RuleSourcesDoc": {
+        "type": "object",
+        "required": [
+          "calendar",
+          "price_zone"
+        ],
+        "properties": {
+          "calendar": {
+            "type": "string",
+            "description": "Address of an iCalendar file; empty for none."
+          },
+          "price_zone": {
+            "type": "string",
+            "description": "Zone of the power exchange, e.g. DE-LU."
+          }
+        }
+      },
+      "RuleStateDoc": {
+        "type": "object",
+        "required": [
+          "rule"
+        ],
+        "properties": {
+          "actedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What did not work the last time."
+          },
+          "holds": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Whether it is so now; `null` while that is not known."
+          },
+          "rule": {
+            "$ref": "#/components/schemas/RuleDoc"
+          }
+        }
+      },
+      "RuleTriggerDoc": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "°C, gusts in km/h or mm per hour, above or below a limit.",
+            "required": [
+              "value",
+              "above",
+              "limit",
+              "kind"
+            ],
+            "properties": {
+              "above": {
+                "type": "boolean"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "weather"
+                ]
+              },
+              "limit": {
+                "type": "number",
+                "format": "double"
+              },
+              "value": {
+                "$ref": "#/components/schemas/WeatherValueDoc"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Cents per kWh on the exchange.",
+            "required": [
+              "cents",
+              "kind"
+            ],
+            "properties": {
+              "cents": {
+                "type": "number",
+                "format": "double"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "price_below"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "hours",
+              "kind"
+            ],
+            "properties": {
+              "hours": {
+                "type": "integer",
+                "format": "int32",
+                "minimum": 0
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "cheapest_hours"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "While an event with this text in its title runs.",
+            "required": [
+              "text",
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "calendar"
+                ]
+              },
+              "text": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "A POST to `/hooks/{secret}`. The gateway makes the secret.",
+            "required": [
+              "secret",
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "webhook"
+                ]
+              },
+              "secret": {
+                "type": "string"
+              }
+            }
+          }
+        ]
+      },
+      "RulesDoc": {
+        "type": "object",
+        "required": [
+          "rules",
+          "sources",
+          "problems"
+        ],
+        "properties": {
+          "problems": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "What is wrong with the sources."
+          },
+          "rules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RuleStateDoc"
+            }
+          },
+          "sources": {
+            "$ref": "#/components/schemas/RuleSourcesDoc"
+          }
+        }
+      },
       "SentrySettingsDoc": {
         "type": "object",
         "required": [
@@ -3998,6 +4477,14 @@
             "type": "boolean"
           }
         }
+      },
+      "WeatherValueDoc": {
+        "type": "string",
+        "enum": [
+          "temperature",
+          "wind",
+          "rain"
+        ]
       },
       "WebhookProviderConfigDoc": {
         "type": "object",

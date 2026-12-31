@@ -8,6 +8,8 @@ members = [
     "crates/livisi-history",
     "crates/livisi-sentry",
     "crates/livisi-exposure",
+    "crates/livisi-rules",
+    "crates/livisi-outside",
     "crates/livisi-matter",
     "crates/livisi-mqtt",
     "crates/livisi-snapshots",
@@ -40,6 +42,8 @@ livisi-matter = { path = "crates/livisi-matter" }
 livisi-mqtt = { path = "crates/livisi-mqtt" }
 livisi-homekit = { path = "crates/livisi-homekit" }
 livisi-events = { path = "crates/livisi-events" }
+livisi-rules = { path = "crates/livisi-rules" }
+livisi-outside = { path = "crates/livisi-outside" }
 livisi-infrastructure = { path = "crates/livisi-infrastructure" }
 livisi-history = { path = "crates/livisi-history" }
 livisi-home = { path = "crates/livisi-home" }

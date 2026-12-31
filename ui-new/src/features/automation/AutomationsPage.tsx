@@ -1,6 +1,7 @@
 import {useDeferredValue, useMemo, useState} from "react";
 import {useTranslation} from "react-i18next";
-import {Plus, Search, X} from "lucide-react";
+import {ChevronRight, Plus, Search, X} from "lucide-react";
+import {Link} from "react-router-dom";
 import {useAllThings} from "@/app/allThings";
 import {PageComponent} from "@/components/ui/PageComponent";
 import {PrimaryButton} from "@/components/ui/PrimaryButton";
@@ -57,5 +58,12 @@ export const AutomationsPage = () => {
             : <p className="rounded-2xl bg-surface p-8 text-center text-ink-soft">
                 {t(all.length === 0 ? "ui_new.automation.none_yet" : "ui_new.automation.none_found")}
             </p>}
+        <Link to="/automation/rules" className="group flex min-h-16 items-center gap-3 rounded-2xl bg-surface px-5 py-2.5">
+            <span className="min-w-0 flex-1">
+                <span className="block font-semibold group-hover:underline">{t("ui_new.gateway_rules.link")}</span>
+                <span className="block text-sm text-ink-soft">{t("ui_new.gateway_rules.link_hint")}</span>
+            </span>
+            <ChevronRight size={18} aria-hidden className="shrink-0 text-ink-soft"/>
+        </Link>
     </PageComponent>;
 };

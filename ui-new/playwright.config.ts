@@ -15,7 +15,7 @@ const binaries = resolve(process.env.E2E_BIN_DIR ?? "../api/target/debug");
 const exe = process.platform === "win32" ? ".exe" : "";
 const databases = process.env.E2E_DATABASE_URL_BASE ?? "postgres://postgres:postgres@127.0.0.1:5432";
 
-export const PORTS = {shc: 19080, control: 19081, gateway: 18001, basicGateway: 18002, standaloneGateway: 18003, phone: 19082};
+export const PORTS = {shc: 19080, control: 19081, gateway: 18001, basicGateway: 18002, standaloneGateway: 18003, phone: 19082, outside: 19083};
 const shcUrl = `http://127.0.0.1:${PORTS.shc}`;
 
 const gatewayEnv = (listen: number, database: string, extra: Record<string, string>) => ({
@@ -26,6 +26,9 @@ const gatewayEnv = (listen: number, database: string, extra: Record<string, stri
     LISTEN_ADDR: `127.0.0.1:${listen}`,
     KV_PATH: mkdtempSync(join(tmpdir(), "livisi-e2e-")),
     DATABASE_URL: `${databases}/${database}`,
+    // The weather and the price of power; `outside-rules.spec.ts` answers there, and otherwise nobody does.
+    WEATHER_URL: `http://127.0.0.1:${PORTS.outside}`,
+    PRICES_URL: `http://127.0.0.1:${PORTS.outside}`,
     RUST_LOG: "warn",
     ...extra
 });

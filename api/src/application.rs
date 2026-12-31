@@ -21,13 +21,15 @@ use livisi_home::domain::Home;
 use livisi_infrastructure::Database;
 use livisi_notifications::application::NotificationService;
 use livisi_notifiers::{HttpNotifier, SevenSms, WebPush};
+use livisi_outside::Internet;
 use livisi_postgres::{
     PostgresAssetsRepository, PostgresDeviceKeysRepository, PostgresExposureStore,
     PostgresHistoryStore, PostgresNotificationStore, PostgresPluginTextsRepository,
-    PostgresReceiverKey, PostgresSettingsRepository, PostgresShcStore, PostgresSnapshotRepository,
-    PostgresUnrecognizedEvents, PostgresWatchdogStore,
+    PostgresReceiverKey, PostgresRulesStore, PostgresSettingsRepository, PostgresShcStore,
+    PostgresSnapshotRepository, PostgresUnrecognizedEvents, PostgresWatchdogStore,
 };
 use livisi_restore::RestoreService;
+use livisi_rules::RulesService;
 use livisi_sentry::application::SentryService;
 use livisi_shc::{ShcClient, ShcController};
 use livisi_snapshots::{ConfigStore, Snapshots};
@@ -50,7 +52,7 @@ use crate::web::health::shutdown_signal;
 use crate::web::plugin_texts::PluginTextStore;
 use crate::web::ui::{AssetSource, AssetStore};
 use crate::web::ws::LiveFeed;
-use crate::{bridge_watch, history, ingest, watchdog, web};
+use crate::{bridge_watch, history, ingest, rules, watchdog, web};
 
 /// What the web layer needs, handed to every request.
 #[derive(Clone)]
@@ -60,6 +62,7 @@ pub(crate) struct AppState {
     pub mode: Mode,
     pub home: HomeService,
     pub history: HistoryService,
+    pub rules: Arc<RulesService>,
     pub bus: Arc<EventBus>,
     pub sentry: Arc<SentryService>,
     pub notifications: Arc<NotificationService>,
@@ -128,6 +131,9 @@ pub(crate) struct Settings {
     pub radio_port: Option<u16>,
     /// Where SMS are handed in, if not at seven.io itself.
     pub sms_url: Option<String>,
+    /// Where the weather and the price of power are asked for, if not at the usual places.
+    pub weather_url: Option<String>,
+    pub prices_url: Option<String>,
     pub auth: AuthSettings,
 }
 
@@ -165,6 +171,8 @@ impl Settings {
             events_port: port_from_env("SHC_EVENTS_PORT")?,
             radio_port: port_from_env("RADIO_PORT")?,
             sms_url: var("SMS_URL").ok(),
+            weather_url: var("WEATHER_URL").ok(),
+            prices_url: var("PRICES_URL").ok(),
             matter: BridgeSettings::from_env("MATTER", livisi_matter::DEFAULT_PORT)?,
             homekit: BridgeSettings::from_env("HOMEKIT", livisi_homekit::DEFAULT_PORT)?,
             auth: AuthSettings::Environment,
@@ -296,8 +304,27 @@ impl Application {
         let unrecognized_events = PostgresUnrecognizedEvents::new(database.clone()).await?;
         let changes = ChangeBus::new();
         let exposure_store = Arc::new(PostgresExposureStore::new(database.clone()).await?);
+        let access = Arc::new(ShcHomeAccess::new(home.clone(), &changes));
+        let rules = Arc::new(
+            RulesService::new(
+                Arc::new(rules::AroundTheHome {
+                    internet: Internet::new(
+                        settings.weather_url.as_deref(),
+                        settings.prices_url.as_deref(),
+                    )?,
+                    home: home.clone(),
+                }),
+                Arc::new(rules::AtHome {
+                    access: access.clone(),
+                    home: home.clone(),
+                    notifications: notifications.clone(),
+                }),
+                Arc::new(PostgresRulesStore::new(database.clone()).await?),
+            )
+            .await?,
+        );
         let exposure = Arc::new(ExposureService::new(
-            Arc::new(ShcHomeAccess::new(home.clone(), &changes)),
+            access,
             Arc::new(changes.clone()),
             exposure_store.clone(),
         ));
@@ -452,6 +479,7 @@ impl Application {
             watchdog::spawn(watchdog.clone());
         }
 
+        rules::spawn(rules.clone());
         spawn_daily_refresh(args.restore, home.clone(), published.clone());
 
         let home_of_messages = home.clone();
@@ -460,6 +488,7 @@ impl Application {
             home,
             history,
             bus,
+            rules,
             sentry,
             watchdog,
             scenario_messages: ScenarioMessages::new(home_of_messages, notifications.clone()),
