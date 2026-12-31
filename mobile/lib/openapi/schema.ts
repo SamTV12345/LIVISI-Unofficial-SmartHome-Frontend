@@ -4,6 +4,22 @@
  */
 
 export interface paths {
+    "/action": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["post_action_doc"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/all": {
         parameters: {
             query?: never;
@@ -36,6 +52,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/capability/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_capability_doc"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/capability/{id}/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["put_capability_config_doc"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/data/capability": {
         parameters: {
             query?: never;
@@ -47,6 +95,86 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/device": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["post_device_doc"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/device-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_device_keys_doc"];
+        put: operations["put_device_keys_doc"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/device-keys/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["export_device_keys_doc"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/device/states": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_device_states_doc"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/device/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["put_device_doc"];
+        post?: never;
+        delete: operations["delete_device_doc"];
         options?: never;
         head?: never;
         patch?: never;
@@ -84,6 +212,230 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/energy-history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_energy_history_doc"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/events/deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_event_deliveries_doc"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/events/deliveries/{event_seq}/{handler}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["post_event_delivery_retry_doc"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/events/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_event_stats_doc"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/events/unrecognized": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_unrecognized_events_doc"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/exposure/matter/pairing-window": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["post_reopen_matter_pairing_window_doc"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/exposure/{protocol}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_exposure_doc"];
+        put: operations["put_exposure_switch_doc"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/exposure/{protocol}/{device}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["put_exposure_doc"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/heating-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_heating_report_doc"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_history_doc"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/home/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_home_setup_doc"];
+        put: operations["put_home_setup_doc"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/hooks/{secret}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["call_webhook_doc"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_camera_images_doc"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/image/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_camera_image_doc"];
+        put?: never;
+        post?: never;
+        delete: operations["delete_camera_image_doc"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/interaction": {
         parameters: {
             query?: never;
@@ -93,7 +445,7 @@ export interface paths {
         };
         get: operations["get_interactions_doc"];
         put?: never;
-        post?: never;
+        post: operations["post_interaction_doc"];
         delete?: never;
         options?: never;
         head?: never;
@@ -110,7 +462,7 @@ export interface paths {
         get: operations["get_interaction_doc"];
         put: operations["put_interaction_doc"];
         post?: never;
-        delete?: never;
+        delete: operations["delete_interaction_doc"];
         options?: never;
         head?: never;
         patch?: never;
@@ -126,6 +478,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["trigger_interaction_doc"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/localtoken": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_local_tokens_doc"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -164,6 +532,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["post_login_doc"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/message": {
         parameters: {
             query?: never;
@@ -172,6 +556,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["get_messages_doc"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/message-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_message_templates_doc"];
         put?: never;
         post?: never;
         delete?: never;
@@ -191,6 +591,134 @@ export interface paths {
         put: operations["put_message_doc"];
         post?: never;
         delete: operations["delete_message_doc"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mqtt/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_mqtt_doc"];
+        put: operations["put_mqtt_doc"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_notifications_doc"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/messages/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["put_message_rule_doc"];
+        post?: never;
+        delete: operations["delete_message_rule_doc"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/push": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["register_push_doc"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/push/{device}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["forget_push_doc"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/signals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["create_signal_doc"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/sms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["put_sms_doc"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["send_test_message_doc"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -228,6 +756,182 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/product/{product_type}/install": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["install_product_doc"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/receiver": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_receiver_doc"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_restore_doc"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/restore/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["start_restore_doc"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/restore/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["stop_restore_doc"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_rules_doc"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rules/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["put_rule_sources_doc"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rules/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["put_rule_doc"];
+        post?: never;
+        delete: operations["delete_rule_doc"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rules/{id}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["run_rule_doc"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sentry/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_sentry_settings_doc"];
+        put: operations["put_sentry_settings_doc"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sentry/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["post_sentry_test_doc"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/service/sun-times": {
         parameters: {
             query?: never;
@@ -238,6 +942,22 @@ export interface paths {
         get: operations["get_sun_times_doc"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shc/logging": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["set_shc_logging_doc"];
         delete?: never;
         options?: never;
         head?: never;
@@ -292,6 +1012,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/watchdog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_watchdog_doc"];
+        put: operations["put_watchdog_doc"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -299,17 +1035,54 @@ export interface components {
         ApiServerConfigDoc: {
             authMode: components["schemas"]["AuthModeDoc"];
             basicAuth: boolean;
-            oidcConfig?: null | components["schemas"]["OidcConfigDoc"];
+            oidcConfig?: components["schemas"]["OidcConfigDoc"] | null;
             oidcConfigured: boolean;
         };
         /** @enum {string} */
         AuthModeDoc: "none" | "basic" | "oidc";
+        CameraImageDoc: {
+            /** @description The picture as a `data:` address; none if the controller has lost it. */
+            data?: string | null;
+            /** @description The scenario that asked for it, if there was one. */
+            description?: string | null;
+            id: string;
+            timestamp: string;
+        };
         CapabilityHistoryDoc: {
             dataName: string;
             dataValue: string;
             entityId: string;
             eventTime: string;
             eventType: string;
+        };
+        DeviceKeyDoc: {
+            device?: components["schemas"]["PairedDeviceDoc"] | null;
+            serialNo: string;
+            sgtin: string;
+        };
+        DeviceKeysDoc: {
+            /** @description The devices a key is stored for; the keys themselves are not listed. */
+            devices: components["schemas"]["DeviceKeyDoc"][];
+            /** @description Whether the devices of the home are known; if not, a key without a device says nothing. */
+            homeKnown: boolean;
+            /** @description The paired devices that come with a key, but no key is stored for them. */
+            missing: components["schemas"]["PairedDeviceDoc"][];
+        };
+        DeviceKeysStoredDoc: {
+            /** Format: int32 */
+            stored: number;
+        };
+        DeviceStateDoc: {
+            id: string;
+            /** @description Map of state key (e.g. "onState", "isReachable") to its current value */
+            state: {
+                [key: string]: components["schemas"]["DeviceStateEntryDoc"];
+            };
+        };
+        DeviceStateEntryDoc: {
+            lastChanged: string;
+            /** @description Capability value; type depends on the capability (bool, number, string, ...) */
+            value: unknown;
         };
         EmailSettingsDoc: {
             email_password: string;
@@ -324,14 +1097,169 @@ export interface components {
         EmailTestDoc: {
             result: string;
         };
+        EnergyPointDoc: {
+            /**
+             * Format: double
+             * @description In euros, if there is a tariff.
+             */
+            cost?: number | null;
+            time: string;
+            /**
+             * Format: double
+             * @description kWh for energy, W for power, Wh or % for a battery.
+             */
+            value: number;
+        };
+        EventDeliveryDoc: {
+            aggregateId: string;
+            /** Format: int32 */
+            attempts: number;
+            /** Format: int64 */
+            eventSeq: number;
+            eventType: string;
+            /** Format: int32 */
+            eventVersion: number;
+            handler: string;
+            lastError?: string | null;
+            nextAttemptAt: string;
+            occurredAt: string;
+            payload: unknown;
+            status: string;
+        };
+        EventStatsDoc: {
+            /** Format: int64 */
+            dead: number;
+            /** Format: int64 */
+            done: number;
+            /** Format: int64 */
+            failed: number;
+            /** Format: int64 */
+            pending: number;
+            /** Format: int64 */
+            processing: number;
+        };
+        ExposureDeviceDoc: {
+            abilities: string[];
+            id: string;
+            name: string;
+            reachable: boolean;
+            room?: string | null;
+            selected: boolean;
+        };
+        ExposureListDoc: {
+            /** @description Whether the protocol is switched on. */
+            active: boolean;
+            devices: components["schemas"]["ExposureDeviceDoc"][];
+            pairing?: components["schemas"]["ExposurePairingDoc"] | null;
+        };
+        ExposurePairingDoc: {
+            /** @description The code a person types into a controller, e.g. `3497-011-2332`. */
+            manualCode: string;
+            /** @description The modules of the QR code row by row, one character each: `1` dark, `0` light. */
+            qrModules?: string | null;
+            /**
+             * Format: int32
+             * @description The side length of the QR code in modules.
+             */
+            qrSize?: number | null;
+            /** @description The text of the QR code a controller scans: `MT:...` for Matter, `X-HM://...` for HomeKit. */
+            qrText?: string | null;
+        };
+        ExposureSelectionDoc: {
+            selected: boolean;
+        };
+        ExposureSwitchDoc: {
+            enabled: boolean;
+        };
         HashDoc: {
             hash: string;
+        };
+        HeatingReportDoc: {
+            hasWindows: boolean;
+            /** @description Id of the room. */
+            location: string;
+            /**
+             * Format: double
+             * @description How long the room takes for one degree; `null` with too few examples.
+             */
+            minutesPerDegree?: number | null;
+            name: string;
+            /**
+             * Format: double
+             * @description How warm it usually is when the target is raised.
+             */
+            usualStart?: number | null;
+            /** Format: int32 */
+            warmUps: number;
+            /**
+             * Format: int64
+             * @description How long it was heated with a window open, without the first ten minutes of each time.
+             */
+            windowMinutes: number;
+            /** Format: int32 */
+            windowTimes: number;
+        };
+        HistoryPointDoc: {
+            /** Format: date-time */
+            time: string;
+            /**
+             * Format: double
+             * @description 1 and 0 stand for on and off.
+             */
+            value: number;
+        };
+        HomeSetupConfigDoc: {
+            country: string;
+            geoLocation: string;
+            householdType: string;
+            /** Format: int32 */
+            livingArea: number;
+            name: string;
+            /** Format: int32 */
+            numberOfFloors: number;
+            /** Format: int32 */
+            numberOfPersons: number;
+            postCode: string;
+        };
+        HomeSetupDoc: {
+            config: components["schemas"]["HomeSetupConfigDoc"];
+            id?: string | null;
+        };
+        /**
+         * @description One local access token the SHC issued to a local client (`GET /localtoken`).
+         *     The SHC's own local-access mechanism, unrelated to the gateway's Keycloak login.
+         */
+        LocalTokenDoc: {
+            clientId: string;
+            id: string;
+            permissions: string;
+            status: string;
         };
         LocationDoc: {
             config: unknown;
             devices?: string[] | null;
             id: string;
             tags?: unknown;
+        };
+        LoginRequestDoc: {
+            password: string;
+            username: string;
+        };
+        MatterPairingWindowDoc: {
+            result: string;
+        };
+        MessageDoc: {
+            enabled: boolean;
+            id: string;
+            name: string;
+            /** Format: int32 */
+            pause_seconds: number;
+            push: boolean;
+            /** @description Id of the scenario that sends the message, if it belongs to one. */
+            scenario?: string | null;
+            sms: boolean;
+            text: string;
+            trigger: components["schemas"]["MessageTriggerDoc"];
         };
         MessagePropertiesDoc: {
             changeReason?: string | null;
@@ -356,16 +1284,86 @@ export interface components {
             id: string;
             messages?: string[] | null;
             namespace?: string | null;
-            properties?: null | components["schemas"]["MessagePropertiesDoc"];
+            properties?: components["schemas"]["MessagePropertiesDoc"] | null;
             read: boolean;
             timestamp: string;
             type: string;
+        };
+        /** @description The wording of one message type per language, placeholders (`{DeviceName}` …) still in it. */
+        MessageTemplateDoc: {
+            body: {
+                [key: string]: string;
+            };
+            icon?: string | null;
+            title: {
+                [key: string]: string;
+            };
+        };
+        /** @description Keyed `<product type>-<message type>` or `<product type>-<device type>-<message type>`. */
+        MessageTemplatesDoc: {
+            templates: {
+                [key: string]: components["schemas"]["MessageTemplateDoc"];
+            };
+        };
+        /** @description `Changed`, `Equal` (`value`), `Greater` and `Less` (`value`), or `Between` (`min` and `max`). */
+        MessageTriggerDoc: {
+            capability: string;
+            /** @description Something that happens and leaves no state behind, `MotionDetected` for example. */
+            event?: string | null;
+            /** Format: double */
+            max?: number | null;
+            /** Format: double */
+            min?: number | null;
+            operator: string;
+            property: string;
+            value?: unknown;
+        };
+        MqttDoc: {
+            connected: boolean;
+            /** @description Why there is no connection, if it was tried. */
+            error?: string | null;
+            /** @description The password itself is never shown. */
+            hasPassword: boolean;
+            /** @description Empty while there is none. */
+            host: string;
+            /** Format: int32 */
+            port: number;
+            tls: boolean;
+            username: string;
+        };
+        MqttSettingsDoc: {
+            host: string;
+            /** @description Without it the known one stays, as long as the host does. */
+            password?: string | null;
+            /** Format: int32 */
+            port: number;
+            tls: boolean;
+            username: string;
+        };
+        NotificationProviderConfigDoc: (components["schemas"]["TelegramProviderConfigDoc"] & {
+            /** @enum {string} */
+            kind: "telegram";
+        }) | (components["schemas"]["WebhookProviderConfigDoc"] & {
+            /** @enum {string} */
+            kind: "webhook";
+        });
+        NotificationsDoc: {
+            messages: components["schemas"]["MessageDoc"][];
+            push: components["schemas"]["PushDoc"];
+            sms: components["schemas"]["SmsDoc"];
         };
         OidcConfigDoc: {
             authority: string;
             clientId: string;
             redirectUri: string;
             scope: string;
+        };
+        PairedDeviceDoc: {
+            id: string;
+            name: string;
+            room?: string | null;
+            serialNo: string;
+            type: string;
         };
         ProductDoc: {
             config?: unknown;
@@ -375,6 +1373,219 @@ export interface components {
             state?: unknown;
             type: string;
             version?: string | null;
+        };
+        PushDeviceDoc: {
+            added_at: string;
+            /** @description The first 16 bytes of the SHA-256 of the subscription's endpoint, in hex. */
+            id: string;
+            name: string;
+        };
+        PushDoc: {
+            devices: components["schemas"]["PushDeviceDoc"][];
+            public_key: string;
+        };
+        PushRegistrationDoc: {
+            auth: string;
+            endpoint: string;
+            name: string;
+            p256dh: string;
+        };
+        ReceiverAnswerDoc: {
+            receiver?: components["schemas"]["ReceiverDoc"] | null;
+        };
+        ReceiverBoardDoc: {
+            address: string;
+            connectedAt: string;
+            /**
+             * Format: int32
+             * @description Packets the receiver had to throw away while it was not connected.
+             */
+            lost: number;
+            /**
+             * Format: int32
+             * @description The strongest signal in the last ten seconds, packet or not.
+             */
+            strongestDbm?: number | null;
+        };
+        ReceiverDoc: {
+            board?: components["schemas"]["ReceiverBoardDoc"] | null;
+            /** @description The key that has to be entered on the receiver. */
+            key: string;
+            /** @description What was heard last, the newest first. */
+            packets: components["schemas"]["ReceiverPacketDoc"][];
+            /** Format: int32 */
+            port: number;
+        };
+        ReceiverPacketDoc: {
+            at: string;
+            /** @description What the device sent, still encrypted; `null` when the checksum is wrong. */
+            content?: string | null;
+            /**
+             * Format: int32
+             * @description `null` for an answer in the recording of another packet.
+             */
+            dbm?: number | null;
+            /** Format: int64 */
+            number: number;
+            /** @description The recording it was found in: the bytes on air after the preamble. */
+            raw: string;
+        };
+        RestoreDeviceDoc: {
+            name: string;
+            /** @description Why it failed, for `failed`. */
+            reason?: string | null;
+            room?: string | null;
+            serial: string;
+            /** @description `present`, `waiting`, `including`, `configured`, `failed` or `manual`. */
+            status: string;
+            type: string;
+        };
+        RestoreDoc: {
+            devices: components["schemas"]["RestoreDeviceDoc"][];
+            /**
+             * Format: int64
+             * @description The id of the restore; `null` for the plan before any restore.
+             */
+            id?: number | null;
+            /**
+             * Format: int32
+             * @description How many devices are still to be reset.
+             */
+            open: number;
+            running: boolean;
+            scenarios: components["schemas"]["RestoreScenarioDoc"][];
+        };
+        RestoreErrorDoc: {
+            /** @description `NOTHING_SAVED`, `NOTHING_TO_RESTORE`, `ALREADY_RUNNING`, `NOTHING_RUNNING` or `UPSTREAM_FAILED`. */
+            code: string;
+            error: string;
+        };
+        RestoreScenarioDoc: {
+            name: string;
+            /** @description Why it failed, for `failed`. */
+            reason?: string | null;
+            /** @description `present`, `waiting` (until its devices are back), `including`, `configured` or `failed`. */
+            status: string;
+        };
+        RuleActionDoc: {
+            device: string;
+            /** @enum {string} */
+            kind: "switch";
+            on: boolean;
+        } | {
+            /** Format: float */
+            celsius: number;
+            device: string;
+            /** @enum {string} */
+            kind: "temperature";
+        } | {
+            id: string;
+            /** @enum {string} */
+            kind: "scenario";
+        } | {
+            /** @enum {string} */
+            kind: "message";
+            push: boolean;
+            sms: boolean;
+            text: string;
+        };
+        RuleDoc: {
+            /** @description When it begins to be so. */
+            actions: components["schemas"]["RuleActionDoc"][];
+            /** @description When it is over. */
+            afterwards: components["schemas"]["RuleActionDoc"][];
+            enabled: boolean;
+            id: string;
+            name: string;
+            trigger: components["schemas"]["RuleTriggerDoc"];
+        };
+        RuleSourcesDoc: {
+            /** @description Address of an iCalendar file; empty for none. */
+            calendar: string;
+            /** @description Zone of the power exchange, e.g. DE-LU. */
+            price_zone: string;
+        };
+        RuleStateDoc: {
+            actedAt?: string | null;
+            /** @description What did not work the last time. */
+            error?: string | null;
+            /** @description Whether it is so now; `null` while that is not known. */
+            holds?: boolean | null;
+            rule: components["schemas"]["RuleDoc"];
+        };
+        RuleTriggerDoc: {
+            above: boolean;
+            /** @enum {string} */
+            kind: "weather";
+            /** Format: double */
+            limit: number;
+            value: components["schemas"]["WeatherValueDoc"];
+        } | {
+            /** Format: double */
+            cents: number;
+            /** @enum {string} */
+            kind: "price_below";
+        } | {
+            /** Format: int32 */
+            hours: number;
+            /** @enum {string} */
+            kind: "cheapest_hours";
+        } | {
+            /** @enum {string} */
+            kind: "calendar";
+            text: string;
+        } | {
+            /** @enum {string} */
+            kind: "webhook";
+            secret: string;
+        };
+        RulesDoc: {
+            /** @description What is wrong with the sources. */
+            problems: string[];
+            rules: components["schemas"]["RuleStateDoc"][];
+            sources: components["schemas"]["RuleSourcesDoc"];
+        };
+        SentrySettingsDoc: {
+            enabled: boolean;
+            monitored_device_ids: string[];
+            provider: components["schemas"]["NotificationProviderConfigDoc"];
+        };
+        SentryTestDoc: {
+            result: string;
+        };
+        ShcLoggingRequestDoc: {
+            /**
+             * Format: int32
+             * @description core: minutes after which the controller returns to its normal level.
+             */
+            expiresAfterMinutes?: number | null;
+            /**
+             * Format: int32
+             * @description cosip: Serilog level 0=Verbose, 1=Debug, 2=Information, 3=Warning, 4=Error, 5=Fatal.
+             */
+            level?: number | null;
+            /** @description cosip: LoggingGroups member to raise (DeviceCommunication, BackendCommunication, Configuration, StartupInitializationUpdate); defaults to DeviceCommunication. */
+            loggingGroup?: string | null;
+            /** @description core: optional module/add-in to raise the level for; empty means all. */
+            module?: string | null;
+            /** @description "core" (controller, time-limited) or "cosip" (CoSip add-in, explicit level). */
+            target?: string | null;
+        };
+        /** @description The state that a scenario switches on to send a message; `device` is also the id of the message. */
+        SignalDoc: {
+            capability: string;
+            device: string;
+        };
+        SmsDoc: {
+            has_api_key: boolean;
+            recipients: string[];
+            sender: string;
+        };
+        SmsUpdateDoc: {
+            /** @description Without one the stored key stays. */
+            api_key?: string | null;
+            recipients: string[];
+            sender: string;
         };
         SunTimesDoc: {
             geoLocation: string;
@@ -389,8 +1600,66 @@ export interface components {
             sunrise?: string | null;
             sunset?: string | null;
         };
+        TelegramProviderConfigDoc: {
+            bot_token: string;
+            chat_id: string;
+            /** Format: int64 */
+            message_thread_id?: number | null;
+        };
+        TestMessageDoc: {
+            push: boolean;
+            sms: boolean;
+            text: string;
+            title: string;
+        };
+        TroubleDoc: {
+            /** @description Id of the device; empty for the controller. */
+            device: string;
+            kind: components["schemas"]["TroubleKindDoc"];
+            name: string;
+            room?: string | null;
+            since: string;
+            /** @description Whether it lasted long enough for a message. */
+            told: boolean;
+        };
+        /** @enum {string} */
+        TroubleKindDoc: "controller" | "device" | "heating";
+        /** @description An event of the controller the gateway has no type for. */
+        UnrecognizedEventDoc: {
+            eventType?: string | null;
+            /** Format: int64 */
+            id: number;
+            /** @description The event as the controller sent it; a text when it was no JSON. */
+            payload: unknown;
+            /** @description `malformed`, `unknown_properties` or `unknown_data`. */
+            reason: string;
+            receivedAt: string;
+            source?: string | null;
+        };
         UsbStorageDoc: {
             external_storage: boolean;
+        };
+        WatchdogDoc: {
+            settings: components["schemas"]["WatchdogSettingsDoc"];
+            troubles: components["schemas"]["TroubleDoc"][];
+        };
+        WatchdogSettingsDoc: {
+            /** @description Whether the controller answers. */
+            controller: boolean;
+            /** @description Whether the controller reaches the devices. */
+            devices: boolean;
+            /** @description Whether a room gets warm when it should. */
+            heating: boolean;
+            push: boolean;
+            /** @description Through the provider of sentry mode, whether or not that is armed. */
+            sentry: boolean;
+            sms: boolean;
+        };
+        /** @enum {string} */
+        WeatherValueDoc: "temperature" | "wind" | "rain";
+        WebhookProviderConfigDoc: {
+            bearer_token: string;
+            url: string;
         };
     };
     responses: never;
@@ -401,6 +1670,39 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    post_action_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": unknown;
+            };
+        };
+        responses: {
+            /** @description LIVISI action result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description LIVISI rejected the action */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
     get_api_all_doc: {
         parameters: {
             query?: never;
@@ -441,6 +1743,55 @@ export interface operations {
             };
         };
     };
+    get_capability_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Capability id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The capability with all its settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    put_capability_config_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Capability id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description The settings to change; the others stay as they are */
+        requestBody: {
+            content: {
+                "application/json": unknown;
+            };
+        };
+        responses: {
+            /** @description The controller took over the settings */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     get_capability_history_doc: {
         parameters: {
             query: {
@@ -470,6 +1821,174 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CapabilityHistoryDoc"][];
+                };
+            };
+        };
+    };
+    post_device_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": unknown;
+            };
+        };
+        responses: {
+            /** @description Device added to the controller */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    get_device_keys_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The devices a key is stored for, without the keys */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceKeysDoc"];
+                };
+            };
+        };
+    };
+    put_device_keys_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The list with the header `SGTIN,SerialNo,Key` */
+        requestBody: {
+            content: {
+                "text/csv": string;
+            };
+        };
+        responses: {
+            /** @description How many devices were stored; a stored device gets the new key */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceKeysStoredDoc"];
+                };
+            };
+            /** @description The list cannot be read; nothing was stored */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+        };
+    };
+    export_device_keys_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The stored list as a CSV file, with the keys */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+        };
+    };
+    get_device_states_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Live device states from LIVISI */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceStateDoc"][];
+                };
+            };
+        };
+    };
+    put_device_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Device id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": unknown;
+            };
+        };
+        responses: {
+            /** @description Stored device */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    delete_device_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Device id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed device */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
         };
@@ -536,6 +2055,508 @@ export interface operations {
             };
         };
     };
+    get_energy_history_doc: {
+        parameters: {
+            query: {
+                /** @description energy, power or storage */
+                kind: string;
+                /** @description supply, feedin, generation, selfconsumption, twoway or chargedischarge; not for storage */
+                flow?: string;
+                /** @description fifteenminutes, day, month or year; for energy only */
+                step?: string;
+                /** @description The meter's id or the device's serial number */
+                meter: string;
+                /** @description RFC 3339 */
+                start: string;
+                /** @description RFC 3339 */
+                end: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The values in the order of time */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnergyPointDoc"][];
+                };
+            };
+            /** @description Not a valid question */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_event_deliveries_doc: {
+        parameters: {
+            query?: {
+                /** @description pending, processing, done, failed or dead */
+                status?: string;
+                /** @description At most this many deliveries, newest first (default 100, max 500) */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Event deliveries */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventDeliveryDoc"][];
+                };
+            };
+            /** @description Unknown status */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    post_event_delivery_retry_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Sequence number of the event */
+                event_seq: number;
+                /** @description Name of the handler */
+                handler: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The delivery is queued again */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No failed or dead delivery for this event and handler */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_event_stats_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Number of event deliveries per status */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventStatsDoc"];
+                };
+            };
+        };
+    };
+    get_unrecognized_events_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Events of the controller the gateway has no type for, newest first; the newest 20 of each kind are kept */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnrecognizedEventDoc"][];
+                };
+            };
+        };
+    };
+    post_reopen_matter_pairing_window_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A fresh commissioning window is open */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatterPairingWindowDoc"];
+                };
+            };
+            /** @description Matter is not switched on */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description rs-matter refused to open the window */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_exposure_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The protocol, e.g. matter */
+                protocol: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Devices that can be offered to the protocol */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExposureListDoc"];
+                };
+            };
+            /** @description Unknown protocol */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    put_exposure_switch_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The protocol, e.g. matter */
+                protocol: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExposureSwitchDoc"];
+            };
+        };
+        responses: {
+            /** @description The protocol was switched on or off */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExposureSwitchDoc"];
+                };
+            };
+            /** @description Unknown protocol */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    put_exposure_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The protocol, e.g. matter */
+                protocol: string;
+                /** @description The device id */
+                device: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExposureSelectionDoc"];
+            };
+        };
+        responses: {
+            /** @description Selection changed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExposureSelectionDoc"];
+                };
+            };
+            /** @description Unknown protocol or device */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_heating_report_doc: {
+        parameters: {
+            query?: {
+                /** @description How many days back; 30 without it, 366 at most */
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What the history says about the heating, by room */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeatingReportDoc"][];
+                };
+            };
+            /** @description Not a number of days */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_history_doc: {
+        parameters: {
+            query: {
+                /** @description Id of the capability */
+                capability: string;
+                /** @description Which of its values, e.g. temperature */
+                property: string;
+                /** @description RFC 3339 */
+                start: string;
+                /** @description RFC 3339 */
+                end: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What the gateway recorded, in the order of time; means over a stretch for a long period */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoryPointDoc"][];
+                };
+            };
+            /** @description Not a valid period */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such capability */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_home_setup_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Setup of the home */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeSetupDoc"];
+                };
+            };
+        };
+    };
+    put_home_setup_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HomeSetupDoc"];
+            };
+        };
+        responses: {
+            /** @description Setup of the home written */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    call_webhook_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The secret of a rule with a webhook */
+                secret: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The rule was run */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such rule */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Something did not work */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_camera_images_doc: {
+        parameters: {
+            query: {
+                /** @description Id of the camera's capability */
+                camera: string;
+                /** @description From 1, with 12 pictures each */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Small pictures, the newest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CameraImageDoc"][];
+                };
+            };
+            /** @description No valid id */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_camera_image_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id of the picture */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The picture in full size */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CameraImageDoc"];
+                };
+            };
+        };
+    };
+    delete_camera_image_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id of the picture */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     get_interactions_doc: {
         parameters: {
             query?: never;
@@ -546,6 +2567,30 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Interactions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    post_interaction_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": unknown;
+            };
+        };
+        responses: {
+            /** @description Created interaction */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -606,6 +2651,27 @@ export interface operations {
             };
         };
     };
+    delete_interaction_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Interaction id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Interaction deleted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     trigger_interaction_doc: {
         parameters: {
             query?: never;
@@ -625,6 +2691,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    get_local_tokens_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Local access tokens the SHC issued to local clients */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocalTokenDoc"][];
                 };
             };
         };
@@ -746,6 +2832,57 @@ export interface operations {
             };
         };
     };
+    post_login_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginRequestDoc"];
+            };
+        };
+        responses: {
+            /** @description Login successful */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Login endpoint only available in basic auth mode */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Username or password incorrect */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Too many attempts */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+        };
+    };
     get_messages_doc: {
         parameters: {
             query?: never;
@@ -763,6 +2900,33 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["MessageResponseDoc"][];
                 };
+            };
+        };
+    };
+    get_message_templates_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The wording of the controller's messages, from its plugins */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageTemplatesDoc"];
+                };
+            };
+            /** @description The plugins of the controller are not reachable */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -837,6 +3001,286 @@ export interface operations {
             };
         };
     };
+    get_mqtt_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The MQTT broker and the connection to it */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MqttDoc"];
+                };
+            };
+        };
+    };
+    put_mqtt_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MqttSettingsDoc"];
+            };
+        };
+        responses: {
+            /** @description Kept; the connection is made anew */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MqttDoc"];
+                };
+            };
+            /** @description No host or no port */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_notifications_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Messages, devices and the SMS account */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationsDoc"];
+                };
+            };
+        };
+    };
+    put_message_rule_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id of the message, given by the client */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MessageDoc"];
+            };
+        };
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not acceptable */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    delete_message_rule_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id of the message, given by the client */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description There is no such entry */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    register_push_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushRegistrationDoc"];
+            };
+        };
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not acceptable */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    forget_push_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id of the device */
+                device: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description There is no such entry */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    create_signal_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A state for a message of a scenario */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignalDoc"];
+                };
+            };
+            /** @description The controller did not set it up in time */
+            424: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    put_sms_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SmsUpdateDoc"];
+            };
+        };
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not acceptable */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    send_test_message_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestMessageDoc"];
+            };
+        };
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not acceptable */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The push service or the SMS provider refused */
+            424: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     get_product_doc: {
         parameters: {
             query?: never;
@@ -877,6 +3321,382 @@ export interface operations {
             };
         };
     };
+    install_product_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Product type, e.g. CosipDevices.RWE */
+                product_type: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Driver installed on the controller */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    get_receiver_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The radio receiver and what it heard last */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceiverAnswerDoc"];
+                };
+            };
+        };
+    };
+    get_restore_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The running restore or the last one; before any, what a restore would do */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestoreDoc"];
+                };
+            };
+            /** @description No saved configuration with devices */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestoreErrorDoc"];
+                };
+            };
+            /** @description The controller did not answer */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestoreErrorDoc"];
+                };
+            };
+        };
+    };
+    start_restore_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The controller looks for devices; each reset device gets its old name and room */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestoreDoc"];
+                };
+            };
+            /** @description No saved configuration with devices */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestoreErrorDoc"];
+                };
+            };
+            /** @description Already running, or nothing left to restore */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestoreErrorDoc"];
+                };
+            };
+            /** @description The controller did not answer */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestoreErrorDoc"];
+                };
+            };
+        };
+    };
+    stop_restore_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The search is off */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestoreDoc"];
+                };
+            };
+            /** @description No restore has run */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestoreErrorDoc"];
+                };
+            };
+            /** @description The controller did not answer */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestoreErrorDoc"];
+                };
+            };
+        };
+    };
+    get_rules_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The rules of the gateway and how they are doing */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RulesDoc"];
+                };
+            };
+        };
+    };
+    put_rule_sources_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuleSourcesDoc"];
+            };
+        };
+        responses: {
+            /** @description Kept */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not an address or not a zone */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    put_rule_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id of the rule, chosen by the caller */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuleDoc"];
+            };
+        };
+        responses: {
+            /** @description The rule as it is kept */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleDoc"];
+                };
+            };
+            /** @description Not complete */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    delete_rule_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id of the rule */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such rule */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    run_rule_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id of the rule */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Everything was done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such rule */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Something did not work */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_sentry_settings_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sentry settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SentrySettingsDoc"];
+                };
+            };
+        };
+    };
+    put_sentry_settings_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SentrySettingsDoc"];
+            };
+        };
+        responses: {
+            /** @description Sentry settings updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SentrySettingsDoc"];
+                };
+            };
+        };
+    };
+    post_sentry_test_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sentry notification test result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SentryTestDoc"];
+                };
+            };
+        };
+    };
     get_sun_times_doc: {
         parameters: {
             query?: never;
@@ -893,6 +3713,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SunTimesDoc"];
+                };
+            };
+        };
+    };
+    set_shc_logging_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShcLoggingRequestDoc"];
+            };
+        };
+        responses: {
+            /** @description SHC accepted the logging change */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description SHC rejected the action */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description The controller is not known yet */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
         };
@@ -953,6 +3815,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UsbStorageDoc"];
+                };
+            };
+        };
+    };
+    get_watchdog_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What does not work right now, and what is watched */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchdogDoc"];
+                };
+            };
+        };
+    };
+    put_watchdog_doc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WatchdogSettingsDoc"];
+            };
+        };
+        responses: {
+            /** @description The settings are kept */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchdogDoc"];
                 };
             };
         };
