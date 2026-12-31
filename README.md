@@ -285,6 +285,10 @@ Notes:
 9. Run the script with `.\run.bat`
 10. Visit the ip address of your computer on port 8000. You will be redirected to /ui.
 
+## Desktop app
+
+The [desktop app](desktop/README.md) opens your gateway in its own window, sits in the tray and can start with the system. The installers for Windows, macOS and Linux are attached to the [releases](https://github.com/SamTV12345/LIVISI-Unofficial-SmartHome-Frontend/releases). They are not signed, so the system warns once before the first start. The gateway itself still has to run somewhere.
+
 ## Repository
 
 | Folder | Content |
@@ -293,6 +297,7 @@ Notes:
 | `ui-new` | The web interface, written in React |
 | `firmware` | A radio receiver on an ESP32 that hears the devices directly |
 | `mobile` | The mobile app, written with Expo |
+| `desktop` | The desktop app, written with Tauri |
 | `docs` | Notes on the controller's API |
 
 ## License

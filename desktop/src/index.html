@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>LIVISI Unofficial</title>
+        <link rel="stylesheet" href="styles.css" />
+        <script src="main.js" defer></script>
+    </head>
+    <body>
+        <!-- The words come from main.js, in the language of the system. -->
+        <main class="card">
+            <img class="logo" src="logo.png" alt="" width="72" height="72" />
+            <h1 data-text="title"></h1>
+            <p id="hint" class="hint" data-text="hint"></p>
+
+            <form id="connect-form" novalidate>
+                <label for="gateway-url" data-text="label"></label>
+                <input
+                    id="gateway-url"
+                    name="gateway-url"
+                    type="url"
+                    inputmode="url"
+                    autocomplete="url"
+                    autocapitalize="none"
+                    spellcheck="false"
+                    placeholder="http://192.168.1.10:8000"
+                    aria-describedby="hint error"
+                    required
+                    autofocus
+                />
+                <p id="error" class="error" role="alert" hidden></p>
+                <button id="connect" type="submit" data-text="connect"></button>
+            </form>
+
+            <button id="back" class="back" type="button" hidden></button>
+        </main>
+    </body>
+</html>
