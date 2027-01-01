@@ -50,7 +50,7 @@
     "zustand": "^5.1.1"
   },
   "devDependencies": {
-    "@babel/core": "^7.29.20",
+    "@babel/core": "^8.1.9",
     "@types/jest": "30.0.0",
     "@types/react": "~19.3.4",
     "@types/react-test-renderer": "^19.3.1",
